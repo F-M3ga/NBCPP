@@ -1,0 +1,67 @@
+name: Build NBCPP
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Get code
+        uses: actions/checkout@v4
+
+      - name: Get CommonLibSSE-NG
+        run: git clone --depth 1 --branch ng --recurse-submodules --shallow-submodules https://github.com/alandtse/CommonLibVR.git lib/commonlibsse-ng
+
+      - name: CommonLib version
+        id: clib
+        shell: pwsh
+        run: echo "sha=$(git -C lib/commonlibsse-ng rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+
+      - name: Cache xmake packages and compiled CommonLib
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\Users\runneradmin\AppData\Local\.xmake\packages
+            build\.build_cache
+          key: nbcpp-${{ steps.clib.outputs.sha }}-${{ hashFiles('xmake.lua') }}
+          restore-keys: |
+            nbcpp-${{ steps.clib.outputs.sha }}-
+            nbcpp-
+            nbpp-${{ steps.clib.outputs.sha }}-
+            nbpp-
+
+      - name: Install xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Configure
+        run: xmake f -m releasedbg --ccache=y -y
+
+      - name: Build
+        run: xmake -y -v
+
+      - name: Make mod folder
+        shell: pwsh
+        run: |
+          $root = "package/SKSE/Plugins"
+          New-Item -ItemType Directory -Force -Path "$root/NBCPP/Help", "$root/NBCPP/Rules", "$root/NBCPP/Exports" | Out-Null
+          $dll = Get-ChildItem -Recurse -Path build -Filter NBCPP.dll | Select-Object -First 1
+          if (-not $dll) { throw "NBCPP.dll not found" }
+          Copy-Item $dll.FullName $root/
+          $pdb = Get-ChildItem -Recurse -Path build -Filter NBCPP.pdb | Select-Object -First 1
+          if ($pdb) { Copy-Item $pdb.FullName $root/ }
+          Copy-Item NBCPP.ini $root/
+          Copy-Item Guide.txt, Parameters.txt "$root/NBCPP/Help/"
+          Copy-Item Examples.json "$root/NBCPP/Rules/"
+          Copy-Item README.md package/NBCPP_README.md
+          Set-Content -Path "$root/NBCPP/Exports/README_Exports.md" -Value "Put preset files from other players here, then press 'Import all from Exports' in the NBCPP Presets tab."
+          python split_presets.py DefaultPresets.txt "$root/NBCPP/Presets"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: NBCPP
+          path: package/
