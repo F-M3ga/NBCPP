@@ -1,0 +1,3445 @@
+# All shipped presets in one file. The build splits it into SKSE/Plugins/NBCPP/Presets/<Region>/<Name>.txt
+===== Breasts/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Breasts/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Butt/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Butt/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Belly/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Belly/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Legs/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Legs
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Legs/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Legs
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Genitals/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Genitals
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Genitals/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Genitals
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Vagina/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Vagina
+Name = Normal
+Description = Your normal physics. Use it to keep an NPC out of a rule.
+Tags = basic
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Vagina/Off.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Vagina
+Name = Off
+Description = No physics at all for this region (CBPC amplitude x0, SMP frozen)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = true
+
+[Collision]
+===== Breasts/Flat.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Flat
+Description = No CBPC breast movement (SMP unchanged)
+Tags = basic
+
+[CBPC]
+*.amplitude = x0
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Breasts/Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Small
+Description = Small - breasts stay together (no flying apart). Big = 3BA default bounce
+Tags = size
+
+[CBPC]
+*.amplitude = x0.5
+*1.stiffnessX = x1.3
+*1.stiffnessY = x1.3
+*1.stiffnessZ = x1.3
+*1.stiffness2X = x1.3
+*1.stiffness2Y = x1.3
+*1.stiffness2Z = x1.3
+*1.dampingX = x1.2
+*1.dampingY = x1.2
+*1.dampingZ = x1.2
+*1.stiffnessXRot = x1.3
+*1.stiffnessYRot = x1.3
+*1.stiffnessZRot = x1.3
+*1.stiffness2XRot = x1.3
+*1.stiffness2YRot = x1.3
+*1.stiffness2ZRot = x1.3
+*1.dampingXRot = x1.2
+*1.dampingYRot = x1.2
+*1.dampingZRot = x1.2
+*1.Ymaxoffset = x0.6
+*1.Yminoffset = x0.6
+*1.Zmaxoffset = x0.6
+*1.Zminoffset = x0.6
+*1.XmaxoffsetRot = x0.6
+*1.XminoffsetRot = x0.6
+*1.YmaxoffsetRot = x0.6
+*1.YminoffsetRot = x0.6
+*1.ZmaxoffsetRot = x0.6
+*1.ZminoffsetRot = x0.6
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.6
+*1L.Xminoffset = x0.36
+*1R.Xmaxoffset = x0.36
+*1R.Xminoffset = x0.6
+*2.stiffnessX = x1.3
+*2.stiffnessY = x1.3
+*2.stiffnessZ = x1.3
+*2.stiffness2X = x1.3
+*2.stiffness2Y = x1.3
+*2.stiffness2Z = x1.3
+*2.dampingX = x1.2
+*2.dampingY = x1.2
+*2.dampingZ = x1.2
+*2.stiffnessXRot = x1.3
+*2.stiffnessYRot = x1.3
+*2.stiffnessZRot = x1.3
+*2.stiffness2XRot = x1.3
+*2.stiffness2YRot = x1.3
+*2.stiffness2ZRot = x1.3
+*2.dampingXRot = x1.2
+*2.dampingYRot = x1.2
+*2.dampingZRot = x1.2
+*2.Ymaxoffset = x0.6
+*2.Yminoffset = x0.6
+*2.Zmaxoffset = x0.6
+*2.Zminoffset = x0.6
+*2.XmaxoffsetRot = x0.6
+*2.XminoffsetRot = x0.6
+*2.YmaxoffsetRot = x0.6
+*2.YminoffsetRot = x0.6
+*2.ZmaxoffsetRot = x0.6
+*2.ZminoffsetRot = x0.6
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.6
+*2L.Xminoffset = x0.36
+*2R.Xmaxoffset = x0.36
+*2R.Xminoffset = x0.6
+*3.stiffnessX = x1.3
+*3.stiffnessY = x1.3
+*3.stiffnessZ = x1.3
+*3.stiffness2X = x1.3
+*3.stiffness2Y = x1.3
+*3.stiffness2Z = x1.3
+*3.dampingX = x1.2
+*3.dampingY = x1.2
+*3.dampingZ = x1.2
+*3.stiffnessXRot = x1.3
+*3.stiffnessYRot = x1.3
+*3.stiffnessZRot = x1.3
+*3.stiffness2XRot = x1.3
+*3.stiffness2YRot = x1.3
+*3.stiffness2ZRot = x1.3
+*3.dampingXRot = x1.2
+*3.dampingYRot = x1.2
+*3.dampingZRot = x1.2
+*3.Ymaxoffset = x0.6
+*3.Yminoffset = x0.6
+*3.Zmaxoffset = x0.6
+*3.Zminoffset = x0.6
+*3.XmaxoffsetRot = x0.6
+*3.XminoffsetRot = x0.6
+*3.YmaxoffsetRot = x0.6
+*3.YminoffsetRot = x0.6
+*3.ZmaxoffsetRot = x0.6
+*3.ZminoffsetRot = x0.6
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.6
+*3L.Xminoffset = x0.36
+*3R.Xmaxoffset = x0.36
+*3R.Xminoffset = x0.6
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 1.2
+Stiffness = 1.3
+Range = 0.7
+Frozen = false
+
+[Collision]
+===== Breasts/Small_Squeeze.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Small_Squeeze
+Description = Small, breasts and nipples spread even less to the sides
+Tags = size,squeeze
+
+[CBPC]
+*.amplitude = x0.5
+*1.stiffnessX = x1.3
+*1.stiffnessY = x1.3
+*1.stiffnessZ = x1.3
+*1.stiffness2X = x1.3
+*1.stiffness2Y = x1.3
+*1.stiffness2Z = x1.3
+*1.dampingX = x1.2
+*1.dampingY = x1.2
+*1.dampingZ = x1.2
+*1.stiffnessXRot = x1.3
+*1.stiffnessYRot = x1.3
+*1.stiffnessZRot = x1.3
+*1.stiffness2XRot = x1.3
+*1.stiffness2YRot = x1.3
+*1.stiffness2ZRot = x1.3
+*1.dampingXRot = x1.2
+*1.dampingYRot = x1.2
+*1.dampingZRot = x1.2
+*1.Ymaxoffset = x0.6
+*1.Yminoffset = x0.6
+*1.Zmaxoffset = x0.6
+*1.Zminoffset = x0.6
+*1.XmaxoffsetRot = x0.6
+*1.XminoffsetRot = x0.6
+*1.YmaxoffsetRot = x0.6
+*1.YminoffsetRot = x0.6
+*1.ZmaxoffsetRot = x0.6
+*1.ZminoffsetRot = x0.6
+*1.linearX = x0.35
+*1.rotationalZ = x0.35
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.48
+*1L.Xminoffset = x0.126
+*1R.Xmaxoffset = x0.126
+*1R.Xminoffset = x0.48
+*2.stiffnessX = x1.3
+*2.stiffnessY = x1.3
+*2.stiffnessZ = x1.3
+*2.stiffness2X = x1.3
+*2.stiffness2Y = x1.3
+*2.stiffness2Z = x1.3
+*2.dampingX = x1.2
+*2.dampingY = x1.2
+*2.dampingZ = x1.2
+*2.stiffnessXRot = x1.3
+*2.stiffnessYRot = x1.3
+*2.stiffnessZRot = x1.3
+*2.stiffness2XRot = x1.3
+*2.stiffness2YRot = x1.3
+*2.stiffness2ZRot = x1.3
+*2.dampingXRot = x1.2
+*2.dampingYRot = x1.2
+*2.dampingZRot = x1.2
+*2.Ymaxoffset = x0.6
+*2.Yminoffset = x0.6
+*2.Zmaxoffset = x0.6
+*2.Zminoffset = x0.6
+*2.XmaxoffsetRot = x0.6
+*2.XminoffsetRot = x0.6
+*2.YmaxoffsetRot = x0.6
+*2.YminoffsetRot = x0.6
+*2.ZmaxoffsetRot = x0.6
+*2.ZminoffsetRot = x0.6
+*2.linearX = x0.35
+*2.rotationalZ = x0.35
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.48
+*2L.Xminoffset = x0.126
+*2R.Xmaxoffset = x0.126
+*2R.Xminoffset = x0.48
+*3.stiffnessX = x1.3
+*3.stiffnessY = x1.3
+*3.stiffnessZ = x1.3
+*3.stiffness2X = x1.3
+*3.stiffness2Y = x1.3
+*3.stiffness2Z = x1.3
+*3.dampingX = x1.2
+*3.dampingY = x1.2
+*3.dampingZ = x1.2
+*3.stiffnessXRot = x1.3
+*3.stiffnessYRot = x1.3
+*3.stiffnessZRot = x1.3
+*3.stiffness2XRot = x1.3
+*3.stiffness2YRot = x1.3
+*3.stiffness2ZRot = x1.3
+*3.dampingXRot = x1.2
+*3.dampingYRot = x1.2
+*3.dampingZRot = x1.2
+*3.Ymaxoffset = x0.6
+*3.Yminoffset = x0.6
+*3.Zmaxoffset = x0.6
+*3.Zminoffset = x0.6
+*3.XmaxoffsetRot = x0.6
+*3.XminoffsetRot = x0.6
+*3.YmaxoffsetRot = x0.6
+*3.YminoffsetRot = x0.6
+*3.ZmaxoffsetRot = x0.6
+*3.ZminoffsetRot = x0.6
+*3.linearX = x0.35
+*3.rotationalZ = x0.35
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.48
+*3L.Xminoffset = x0.126
+*3R.Xmaxoffset = x0.126
+*3R.Xminoffset = x0.48
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 1.2
+Stiffness = 1.3
+Range = 0.42
+Frozen = false
+
+[Collision]
+===== Breasts/Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Medium
+Description = Medium - breasts stay together (no flying apart). Big = 3BA default bounce
+Tags = size
+
+[CBPC]
+*.amplitude = x0.8
+*1.stiffnessX = x1.1
+*1.stiffnessY = x1.1
+*1.stiffnessZ = x1.1
+*1.stiffness2X = x1.1
+*1.stiffness2Y = x1.1
+*1.stiffness2Z = x1.1
+*1.dampingX = x1.1
+*1.dampingY = x1.1
+*1.dampingZ = x1.1
+*1.stiffnessXRot = x1.1
+*1.stiffnessYRot = x1.1
+*1.stiffnessZRot = x1.1
+*1.stiffness2XRot = x1.1
+*1.stiffness2YRot = x1.1
+*1.stiffness2ZRot = x1.1
+*1.dampingXRot = x1.1
+*1.dampingYRot = x1.1
+*1.dampingZRot = x1.1
+*1.Ymaxoffset = x0.85
+*1.Yminoffset = x0.85
+*1.Zmaxoffset = x0.85
+*1.Zminoffset = x0.85
+*1.XmaxoffsetRot = x0.85
+*1.XminoffsetRot = x0.85
+*1.YmaxoffsetRot = x0.85
+*1.YminoffsetRot = x0.85
+*1.ZmaxoffsetRot = x0.85
+*1.ZminoffsetRot = x0.85
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.85
+*1L.Xminoffset = x0.51
+*1R.Xmaxoffset = x0.51
+*1R.Xminoffset = x0.85
+*2.stiffnessX = x1.1
+*2.stiffnessY = x1.1
+*2.stiffnessZ = x1.1
+*2.stiffness2X = x1.1
+*2.stiffness2Y = x1.1
+*2.stiffness2Z = x1.1
+*2.dampingX = x1.1
+*2.dampingY = x1.1
+*2.dampingZ = x1.1
+*2.stiffnessXRot = x1.1
+*2.stiffnessYRot = x1.1
+*2.stiffnessZRot = x1.1
+*2.stiffness2XRot = x1.1
+*2.stiffness2YRot = x1.1
+*2.stiffness2ZRot = x1.1
+*2.dampingXRot = x1.1
+*2.dampingYRot = x1.1
+*2.dampingZRot = x1.1
+*2.Ymaxoffset = x0.85
+*2.Yminoffset = x0.85
+*2.Zmaxoffset = x0.85
+*2.Zminoffset = x0.85
+*2.XmaxoffsetRot = x0.85
+*2.XminoffsetRot = x0.85
+*2.YmaxoffsetRot = x0.85
+*2.YminoffsetRot = x0.85
+*2.ZmaxoffsetRot = x0.85
+*2.ZminoffsetRot = x0.85
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.85
+*2L.Xminoffset = x0.51
+*2R.Xmaxoffset = x0.51
+*2R.Xminoffset = x0.85
+*3.stiffnessX = x1.1
+*3.stiffnessY = x1.1
+*3.stiffnessZ = x1.1
+*3.stiffness2X = x1.1
+*3.stiffness2Y = x1.1
+*3.stiffness2Z = x1.1
+*3.dampingX = x1.1
+*3.dampingY = x1.1
+*3.dampingZ = x1.1
+*3.stiffnessXRot = x1.1
+*3.stiffnessYRot = x1.1
+*3.stiffnessZRot = x1.1
+*3.stiffness2XRot = x1.1
+*3.stiffness2YRot = x1.1
+*3.stiffness2ZRot = x1.1
+*3.dampingXRot = x1.1
+*3.dampingYRot = x1.1
+*3.dampingZRot = x1.1
+*3.Ymaxoffset = x0.85
+*3.Yminoffset = x0.85
+*3.Zmaxoffset = x0.85
+*3.Zminoffset = x0.85
+*3.XmaxoffsetRot = x0.85
+*3.XminoffsetRot = x0.85
+*3.YmaxoffsetRot = x0.85
+*3.YminoffsetRot = x0.85
+*3.ZmaxoffsetRot = x0.85
+*3.ZminoffsetRot = x0.85
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.85
+*3L.Xminoffset = x0.51
+*3R.Xmaxoffset = x0.51
+*3R.Xminoffset = x0.85
+
+[SMP]
+Weight = 0.85
+Gravity = 1
+Damping = 1.1
+Stiffness = 1.15
+Range = 0.85
+Frozen = false
+
+[Collision]
+===== Breasts/Medium_Squeeze.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Medium_Squeeze
+Description = Medium, breasts and nipples spread even less to the sides
+Tags = size,squeeze
+
+[CBPC]
+*.amplitude = x0.8
+*1.stiffnessX = x1.1
+*1.stiffnessY = x1.1
+*1.stiffnessZ = x1.1
+*1.stiffness2X = x1.1
+*1.stiffness2Y = x1.1
+*1.stiffness2Z = x1.1
+*1.dampingX = x1.1
+*1.dampingY = x1.1
+*1.dampingZ = x1.1
+*1.stiffnessXRot = x1.1
+*1.stiffnessYRot = x1.1
+*1.stiffnessZRot = x1.1
+*1.stiffness2XRot = x1.1
+*1.stiffness2YRot = x1.1
+*1.stiffness2ZRot = x1.1
+*1.dampingXRot = x1.1
+*1.dampingYRot = x1.1
+*1.dampingZRot = x1.1
+*1.Ymaxoffset = x0.85
+*1.Yminoffset = x0.85
+*1.Zmaxoffset = x0.85
+*1.Zminoffset = x0.85
+*1.XmaxoffsetRot = x0.85
+*1.XminoffsetRot = x0.85
+*1.YmaxoffsetRot = x0.85
+*1.YminoffsetRot = x0.85
+*1.ZmaxoffsetRot = x0.85
+*1.ZminoffsetRot = x0.85
+*1.linearX = x0.35
+*1.rotationalZ = x0.35
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.68
+*1L.Xminoffset = x0.1785
+*1R.Xmaxoffset = x0.1785
+*1R.Xminoffset = x0.68
+*2.stiffnessX = x1.1
+*2.stiffnessY = x1.1
+*2.stiffnessZ = x1.1
+*2.stiffness2X = x1.1
+*2.stiffness2Y = x1.1
+*2.stiffness2Z = x1.1
+*2.dampingX = x1.1
+*2.dampingY = x1.1
+*2.dampingZ = x1.1
+*2.stiffnessXRot = x1.1
+*2.stiffnessYRot = x1.1
+*2.stiffnessZRot = x1.1
+*2.stiffness2XRot = x1.1
+*2.stiffness2YRot = x1.1
+*2.stiffness2ZRot = x1.1
+*2.dampingXRot = x1.1
+*2.dampingYRot = x1.1
+*2.dampingZRot = x1.1
+*2.Ymaxoffset = x0.85
+*2.Yminoffset = x0.85
+*2.Zmaxoffset = x0.85
+*2.Zminoffset = x0.85
+*2.XmaxoffsetRot = x0.85
+*2.XminoffsetRot = x0.85
+*2.YmaxoffsetRot = x0.85
+*2.YminoffsetRot = x0.85
+*2.ZmaxoffsetRot = x0.85
+*2.ZminoffsetRot = x0.85
+*2.linearX = x0.35
+*2.rotationalZ = x0.35
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.68
+*2L.Xminoffset = x0.1785
+*2R.Xmaxoffset = x0.1785
+*2R.Xminoffset = x0.68
+*3.stiffnessX = x1.1
+*3.stiffnessY = x1.1
+*3.stiffnessZ = x1.1
+*3.stiffness2X = x1.1
+*3.stiffness2Y = x1.1
+*3.stiffness2Z = x1.1
+*3.dampingX = x1.1
+*3.dampingY = x1.1
+*3.dampingZ = x1.1
+*3.stiffnessXRot = x1.1
+*3.stiffnessYRot = x1.1
+*3.stiffnessZRot = x1.1
+*3.stiffness2XRot = x1.1
+*3.stiffness2YRot = x1.1
+*3.stiffness2ZRot = x1.1
+*3.dampingXRot = x1.1
+*3.dampingYRot = x1.1
+*3.dampingZRot = x1.1
+*3.Ymaxoffset = x0.85
+*3.Yminoffset = x0.85
+*3.Zmaxoffset = x0.85
+*3.Zminoffset = x0.85
+*3.XmaxoffsetRot = x0.85
+*3.XminoffsetRot = x0.85
+*3.YmaxoffsetRot = x0.85
+*3.YminoffsetRot = x0.85
+*3.ZmaxoffsetRot = x0.85
+*3.ZminoffsetRot = x0.85
+*3.linearX = x0.35
+*3.rotationalZ = x0.35
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.68
+*3L.Xminoffset = x0.1785
+*3R.Xmaxoffset = x0.1785
+*3R.Xminoffset = x0.68
+
+[SMP]
+Weight = 0.85
+Gravity = 1
+Damping = 1.1
+Stiffness = 1.15
+Range = 0.51
+Frozen = false
+
+[Collision]
+===== Breasts/Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Big
+Description = Big - breasts stay together (no flying apart). Big = 3BA default bounce
+Tags = size
+
+[CBPC]
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Breasts/Big_Squeeze.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Big_Squeeze
+Description = Big, breasts and nipples spread even less to the sides
+Tags = size,squeeze
+
+[CBPC]
+*1.linearX = x0.35
+*1.rotationalZ = x0.35
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.8
+*1L.Xminoffset = x0.21
+*1R.Xmaxoffset = x0.21
+*1R.Xminoffset = x0.8
+*2.linearX = x0.35
+*2.rotationalZ = x0.35
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.8
+*2L.Xminoffset = x0.21
+*2R.Xmaxoffset = x0.21
+*2R.Xminoffset = x0.8
+*3.linearX = x0.35
+*3.rotationalZ = x0.35
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.8
+*3L.Xminoffset = x0.21
+*3R.Xmaxoffset = x0.21
+*3R.Xminoffset = x0.8
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 0.6
+Frozen = false
+
+[Collision]
+===== Breasts/Huge.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Huge
+Description = Huge - breasts stay together (no flying apart). Big = 3BA default bounce
+Tags = size
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x0.9
+*1.stiffnessY = x0.9
+*1.stiffnessZ = x0.9
+*1.stiffness2X = x0.9
+*1.stiffness2Y = x0.9
+*1.stiffness2Z = x0.9
+*1.dampingX = x0.95
+*1.dampingY = x0.95
+*1.dampingZ = x0.95
+*1.stiffnessXRot = x0.9
+*1.stiffnessYRot = x0.9
+*1.stiffnessZRot = x0.9
+*1.stiffness2XRot = x0.9
+*1.stiffness2YRot = x0.9
+*1.stiffness2ZRot = x0.9
+*1.dampingXRot = x0.95
+*1.dampingYRot = x0.95
+*1.dampingZRot = x0.95
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zminoffset = x1.2
+*1.ZminoffsetRot = x1.2
+*1.linearX = x0.8
+*1.rotationalX = x0.64
+*1.rotationalY = x0.64
+*1.rotationalZ = x0.448
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.stiffnessX = x0.9
+*2.stiffnessY = x0.9
+*2.stiffnessZ = x0.9
+*2.stiffness2X = x0.9
+*2.stiffness2Y = x0.9
+*2.stiffness2Z = x0.9
+*2.dampingX = x0.95
+*2.dampingY = x0.95
+*2.dampingZ = x0.95
+*2.stiffnessXRot = x0.9
+*2.stiffnessYRot = x0.9
+*2.stiffnessZRot = x0.9
+*2.stiffness2XRot = x0.9
+*2.stiffness2YRot = x0.9
+*2.stiffness2ZRot = x0.9
+*2.dampingXRot = x0.95
+*2.dampingYRot = x0.95
+*2.dampingZRot = x0.95
+*2.Ymaxoffset = x1.2
+*2.Yminoffset = x1.2
+*2.Zminoffset = x1.2
+*2.ZminoffsetRot = x1.2
+*2.linearX = x0.8
+*2.rotationalX = x0.64
+*2.rotationalY = x0.64
+*2.rotationalZ = x0.448
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.stiffnessX = x0.9
+*3.stiffnessY = x0.9
+*3.stiffnessZ = x0.9
+*3.stiffness2X = x0.9
+*3.stiffness2Y = x0.9
+*3.stiffness2Z = x0.9
+*3.dampingX = x0.95
+*3.dampingY = x0.95
+*3.dampingZ = x0.95
+*3.stiffnessXRot = x0.9
+*3.stiffnessYRot = x0.9
+*3.stiffnessZRot = x0.9
+*3.stiffness2XRot = x0.9
+*3.stiffness2YRot = x0.9
+*3.stiffness2ZRot = x0.9
+*3.dampingXRot = x0.95
+*3.dampingYRot = x0.95
+*3.dampingZRot = x0.95
+*3.Ymaxoffset = x1.2
+*3.Yminoffset = x1.2
+*3.Zminoffset = x1.2
+*3.ZminoffsetRot = x1.2
+*3.linearX = x0.8
+*3.rotationalX = x0.64
+*3.rotationalY = x0.64
+*3.rotationalZ = x0.448
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1.2
+Gravity = 1
+Damping = 0.95
+Stiffness = 0.9
+Range = 1.2
+Frozen = false
+
+[Collision]
+===== Breasts/Huge_Squeeze.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Huge_Squeeze
+Description = Huge, breasts and nipples spread even less to the sides
+Tags = size,squeeze
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x0.9
+*1.stiffnessY = x0.9
+*1.stiffnessZ = x0.9
+*1.stiffness2X = x0.9
+*1.stiffness2Y = x0.9
+*1.stiffness2Z = x0.9
+*1.dampingX = x0.95
+*1.dampingY = x0.95
+*1.dampingZ = x0.95
+*1.stiffnessXRot = x0.9
+*1.stiffnessYRot = x0.9
+*1.stiffnessZRot = x0.9
+*1.stiffness2XRot = x0.9
+*1.stiffness2YRot = x0.9
+*1.stiffness2ZRot = x0.9
+*1.dampingXRot = x0.95
+*1.dampingYRot = x0.95
+*1.dampingZRot = x0.95
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zminoffset = x1.2
+*1.ZminoffsetRot = x1.2
+*1.linearX = x0.28
+*1.rotationalX = x0.64
+*1.rotationalY = x0.64
+*1.rotationalZ = x0.224
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.8
+*1L.Xminoffset = x0.21
+*1R.Xmaxoffset = x0.21
+*1R.Xminoffset = x0.8
+*2.stiffnessX = x0.9
+*2.stiffnessY = x0.9
+*2.stiffnessZ = x0.9
+*2.stiffness2X = x0.9
+*2.stiffness2Y = x0.9
+*2.stiffness2Z = x0.9
+*2.dampingX = x0.95
+*2.dampingY = x0.95
+*2.dampingZ = x0.95
+*2.stiffnessXRot = x0.9
+*2.stiffnessYRot = x0.9
+*2.stiffnessZRot = x0.9
+*2.stiffness2XRot = x0.9
+*2.stiffness2YRot = x0.9
+*2.stiffness2ZRot = x0.9
+*2.dampingXRot = x0.95
+*2.dampingYRot = x0.95
+*2.dampingZRot = x0.95
+*2.Ymaxoffset = x1.2
+*2.Yminoffset = x1.2
+*2.Zminoffset = x1.2
+*2.ZminoffsetRot = x1.2
+*2.linearX = x0.28
+*2.rotationalX = x0.64
+*2.rotationalY = x0.64
+*2.rotationalZ = x0.224
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.8
+*2L.Xminoffset = x0.21
+*2R.Xmaxoffset = x0.21
+*2R.Xminoffset = x0.8
+*3.stiffnessX = x0.9
+*3.stiffnessY = x0.9
+*3.stiffnessZ = x0.9
+*3.stiffness2X = x0.9
+*3.stiffness2Y = x0.9
+*3.stiffness2Z = x0.9
+*3.dampingX = x0.95
+*3.dampingY = x0.95
+*3.dampingZ = x0.95
+*3.stiffnessXRot = x0.9
+*3.stiffnessYRot = x0.9
+*3.stiffnessZRot = x0.9
+*3.stiffness2XRot = x0.9
+*3.stiffness2YRot = x0.9
+*3.stiffness2ZRot = x0.9
+*3.dampingXRot = x0.95
+*3.dampingYRot = x0.95
+*3.dampingZRot = x0.95
+*3.Ymaxoffset = x1.2
+*3.Yminoffset = x1.2
+*3.Zminoffset = x1.2
+*3.ZminoffsetRot = x1.2
+*3.linearX = x0.28
+*3.rotationalX = x0.64
+*3.rotationalY = x0.64
+*3.rotationalZ = x0.224
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.8
+*3L.Xminoffset = x0.21
+*3R.Xmaxoffset = x0.21
+*3R.Xminoffset = x0.8
+
+[SMP]
+Weight = 1.2
+Gravity = 1
+Damping = 0.95
+Stiffness = 0.9
+Range = 0.72
+Frozen = false
+
+[Collision]
+===== Breasts/Giant.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Giant
+Description = Giant - breasts stay together (no flying apart). Big = 3BA default bounce
+Tags = size
+
+[CBPC]
+*.amplitude = x1.5
+*1.stiffnessX = x0.8
+*1.stiffnessY = x0.8
+*1.stiffnessZ = x0.8
+*1.stiffness2X = x0.8
+*1.stiffness2Y = x0.8
+*1.stiffness2Z = x0.8
+*1.dampingX = x0.9
+*1.dampingY = x0.9
+*1.dampingZ = x0.9
+*1.stiffnessXRot = x0.8
+*1.stiffnessYRot = x0.8
+*1.stiffnessZRot = x0.8
+*1.stiffness2XRot = x0.8
+*1.stiffness2YRot = x0.8
+*1.stiffness2ZRot = x0.8
+*1.dampingXRot = x0.9
+*1.dampingYRot = x0.9
+*1.dampingZRot = x0.9
+*1.Ymaxoffset = x1.4
+*1.Yminoffset = x1.4
+*1.Zminoffset = x1.4
+*1.ZminoffsetRot = x1.4
+*1.linearX = x0.6667
+*1.rotationalX = x0.4444
+*1.rotationalY = x0.4444
+*1.rotationalZ = x0.3111
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.stiffnessX = x0.8
+*2.stiffnessY = x0.8
+*2.stiffnessZ = x0.8
+*2.stiffness2X = x0.8
+*2.stiffness2Y = x0.8
+*2.stiffness2Z = x0.8
+*2.dampingX = x0.9
+*2.dampingY = x0.9
+*2.dampingZ = x0.9
+*2.stiffnessXRot = x0.8
+*2.stiffnessYRot = x0.8
+*2.stiffnessZRot = x0.8
+*2.stiffness2XRot = x0.8
+*2.stiffness2YRot = x0.8
+*2.stiffness2ZRot = x0.8
+*2.dampingXRot = x0.9
+*2.dampingYRot = x0.9
+*2.dampingZRot = x0.9
+*2.Ymaxoffset = x1.4
+*2.Yminoffset = x1.4
+*2.Zminoffset = x1.4
+*2.ZminoffsetRot = x1.4
+*2.linearX = x0.6667
+*2.rotationalX = x0.4444
+*2.rotationalY = x0.4444
+*2.rotationalZ = x0.3111
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.stiffnessX = x0.8
+*3.stiffnessY = x0.8
+*3.stiffnessZ = x0.8
+*3.stiffness2X = x0.8
+*3.stiffness2Y = x0.8
+*3.stiffness2Z = x0.8
+*3.dampingX = x0.9
+*3.dampingY = x0.9
+*3.dampingZ = x0.9
+*3.stiffnessXRot = x0.8
+*3.stiffnessYRot = x0.8
+*3.stiffnessZRot = x0.8
+*3.stiffness2XRot = x0.8
+*3.stiffness2YRot = x0.8
+*3.stiffness2ZRot = x0.8
+*3.dampingXRot = x0.9
+*3.dampingYRot = x0.9
+*3.dampingZRot = x0.9
+*3.Ymaxoffset = x1.4
+*3.Yminoffset = x1.4
+*3.Zminoffset = x1.4
+*3.ZminoffsetRot = x1.4
+*3.linearX = x0.6667
+*3.rotationalX = x0.4444
+*3.rotationalY = x0.4444
+*3.rotationalZ = x0.3111
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1.4
+Gravity = 1
+Damping = 0.9
+Stiffness = 0.8
+Range = 1.4
+Frozen = false
+
+[Collision]
+===== Breasts/Giant_Squeeze.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Giant_Squeeze
+Description = Giant, breasts and nipples spread even less to the sides
+Tags = size,squeeze
+
+[CBPC]
+*.amplitude = x1.5
+*1.stiffnessX = x0.8
+*1.stiffnessY = x0.8
+*1.stiffnessZ = x0.8
+*1.stiffness2X = x0.8
+*1.stiffness2Y = x0.8
+*1.stiffness2Z = x0.8
+*1.dampingX = x0.9
+*1.dampingY = x0.9
+*1.dampingZ = x0.9
+*1.stiffnessXRot = x0.8
+*1.stiffnessYRot = x0.8
+*1.stiffnessZRot = x0.8
+*1.stiffness2XRot = x0.8
+*1.stiffness2YRot = x0.8
+*1.stiffness2ZRot = x0.8
+*1.dampingXRot = x0.9
+*1.dampingYRot = x0.9
+*1.dampingZRot = x0.9
+*1.Ymaxoffset = x1.4
+*1.Yminoffset = x1.4
+*1.Zminoffset = x1.4
+*1.ZminoffsetRot = x1.4
+*1.linearX = x0.2333
+*1.rotationalX = x0.4444
+*1.rotationalY = x0.4444
+*1.rotationalZ = x0.1556
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.8
+*1L.Xminoffset = x0.21
+*1R.Xmaxoffset = x0.21
+*1R.Xminoffset = x0.8
+*2.stiffnessX = x0.8
+*2.stiffnessY = x0.8
+*2.stiffnessZ = x0.8
+*2.stiffness2X = x0.8
+*2.stiffness2Y = x0.8
+*2.stiffness2Z = x0.8
+*2.dampingX = x0.9
+*2.dampingY = x0.9
+*2.dampingZ = x0.9
+*2.stiffnessXRot = x0.8
+*2.stiffnessYRot = x0.8
+*2.stiffnessZRot = x0.8
+*2.stiffness2XRot = x0.8
+*2.stiffness2YRot = x0.8
+*2.stiffness2ZRot = x0.8
+*2.dampingXRot = x0.9
+*2.dampingYRot = x0.9
+*2.dampingZRot = x0.9
+*2.Ymaxoffset = x1.4
+*2.Yminoffset = x1.4
+*2.Zminoffset = x1.4
+*2.ZminoffsetRot = x1.4
+*2.linearX = x0.2333
+*2.rotationalX = x0.4444
+*2.rotationalY = x0.4444
+*2.rotationalZ = x0.1556
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.8
+*2L.Xminoffset = x0.21
+*2R.Xmaxoffset = x0.21
+*2R.Xminoffset = x0.8
+*3.stiffnessX = x0.8
+*3.stiffnessY = x0.8
+*3.stiffnessZ = x0.8
+*3.stiffness2X = x0.8
+*3.stiffness2Y = x0.8
+*3.stiffness2Z = x0.8
+*3.dampingX = x0.9
+*3.dampingY = x0.9
+*3.dampingZ = x0.9
+*3.stiffnessXRot = x0.8
+*3.stiffnessYRot = x0.8
+*3.stiffnessZRot = x0.8
+*3.stiffness2XRot = x0.8
+*3.stiffness2YRot = x0.8
+*3.stiffness2ZRot = x0.8
+*3.dampingXRot = x0.9
+*3.dampingYRot = x0.9
+*3.dampingZRot = x0.9
+*3.Ymaxoffset = x1.4
+*3.Yminoffset = x1.4
+*3.Zminoffset = x1.4
+*3.ZminoffsetRot = x1.4
+*3.linearX = x0.2333
+*3.rotationalX = x0.4444
+*3.rotationalY = x0.4444
+*3.rotationalZ = x0.1556
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.8
+*3L.Xminoffset = x0.21
+*3R.Xmaxoffset = x0.21
+*3R.Xminoffset = x0.8
+
+[SMP]
+Weight = 1.4
+Gravity = 1
+Damping = 0.9
+Stiffness = 0.8
+Range = 0.84
+Frozen = false
+
+[Collision]
+===== Breasts/Firm_Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm_Small
+Description = Small implants: moves as a whole when walking, tip / nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x0.5
+*1.stiffnessX = x2.08
+*1.stiffnessY = x2.08
+*1.stiffnessZ = x2.08
+*1.stiffness2X = x2.08
+*1.stiffness2Y = x2.08
+*1.stiffness2Z = x2.08
+*1.dampingX = x1.8
+*1.dampingY = x1.8
+*1.dampingZ = x1.8
+*1.stiffnessXRot = x2.08
+*1.stiffnessYRot = x2.08
+*1.stiffnessZRot = x2.08
+*1.stiffness2XRot = x2.08
+*1.stiffness2YRot = x2.08
+*1.stiffness2ZRot = x2.08
+*1.dampingXRot = x1.8
+*1.dampingYRot = x1.8
+*1.dampingZRot = x1.8
+*1.Xmaxoffset = x0.45
+*1.Xminoffset = x0.45
+*1.Ymaxoffset = x0.45
+*1.Yminoffset = x0.45
+*1.Zmaxoffset = x0.45
+*1.Zminoffset = x0.45
+*1.XmaxoffsetRot = x0.45
+*1.XminoffsetRot = x0.45
+*1.YmaxoffsetRot = x0.45
+*1.YminoffsetRot = x0.45
+*1.ZmaxoffsetRot = x0.45
+*1.ZminoffsetRot = x0.45
+*2.stiffnessX = x3.9
+*2.stiffnessY = x3.9
+*2.stiffnessZ = x3.9
+*2.stiffness2X = x3.9
+*2.stiffness2Y = x3.9
+*2.stiffness2Z = x3.9
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x3.9
+*2.stiffnessYRot = x3.9
+*2.stiffnessZRot = x3.9
+*2.stiffness2XRot = x3.9
+*2.stiffness2YRot = x3.9
+*2.stiffness2ZRot = x3.9
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Xmaxoffset = x0.21
+*2.Xminoffset = x0.21
+*2.Ymaxoffset = x0.21
+*2.Yminoffset = x0.21
+*2.Zmaxoffset = x0.21
+*2.Zminoffset = x0.21
+*2.XmaxoffsetRot = x0.21
+*2.XminoffsetRot = x0.21
+*2.YmaxoffsetRot = x0.21
+*2.YminoffsetRot = x0.21
+*2.ZmaxoffsetRot = x0.21
+*2.ZminoffsetRot = x0.21
+*2.linearX = x0.3
+*2.linearY = x0.3
+*2.linearZ = x0.3
+*2.rotationalX = x0.3
+*2.rotationalY = x0.3
+*2.rotationalZ = x0.3
+*3.stiffnessX = x3.9
+*3.stiffnessY = x3.9
+*3.stiffnessZ = x3.9
+*3.stiffness2X = x3.9
+*3.stiffness2Y = x3.9
+*3.stiffness2Z = x3.9
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x3.9
+*3.stiffnessYRot = x3.9
+*3.stiffnessZRot = x3.9
+*3.stiffness2XRot = x3.9
+*3.stiffness2YRot = x3.9
+*3.stiffness2ZRot = x3.9
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Xmaxoffset = x0.21
+*3.Xminoffset = x0.21
+*3.Ymaxoffset = x0.21
+*3.Yminoffset = x0.21
+*3.Zmaxoffset = x0.21
+*3.Zminoffset = x0.21
+*3.XmaxoffsetRot = x0.21
+*3.XminoffsetRot = x0.21
+*3.YmaxoffsetRot = x0.21
+*3.YminoffsetRot = x0.21
+*3.ZmaxoffsetRot = x0.21
+*3.ZminoffsetRot = x0.21
+*3.linearX = x0.3
+*3.linearY = x0.3
+*3.linearZ = x0.3
+*3.rotationalX = x0.3
+*3.rotationalY = x0.3
+*3.rotationalZ = x0.3
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 1.8
+Stiffness = 2.6
+Range = 0.35
+Frozen = false
+
+[Collision]
+===== Breasts/Firm_Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm_Medium
+Description = Medium implants: moves as a whole when walking, tip / nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x0.8
+*1.stiffnessX = x1.76
+*1.stiffnessY = x1.76
+*1.stiffnessZ = x1.76
+*1.stiffness2X = x1.76
+*1.stiffness2Y = x1.76
+*1.stiffness2Z = x1.76
+*1.dampingX = x1.65
+*1.dampingY = x1.65
+*1.dampingZ = x1.65
+*1.stiffnessXRot = x1.76
+*1.stiffnessYRot = x1.76
+*1.stiffnessZRot = x1.76
+*1.stiffness2XRot = x1.76
+*1.stiffness2YRot = x1.76
+*1.stiffness2ZRot = x1.76
+*1.dampingXRot = x1.65
+*1.dampingYRot = x1.65
+*1.dampingZRot = x1.65
+*1.Xmaxoffset = x0.6375
+*1.Xminoffset = x0.6375
+*1.Ymaxoffset = x0.6375
+*1.Yminoffset = x0.6375
+*1.Zmaxoffset = x0.6375
+*1.Zminoffset = x0.6375
+*1.XmaxoffsetRot = x0.6375
+*1.XminoffsetRot = x0.6375
+*1.YmaxoffsetRot = x0.6375
+*1.YminoffsetRot = x0.6375
+*1.ZmaxoffsetRot = x0.6375
+*1.ZminoffsetRot = x0.6375
+*2.stiffnessX = x3.3
+*2.stiffnessY = x3.3
+*2.stiffnessZ = x3.3
+*2.stiffness2X = x3.3
+*2.stiffness2Y = x3.3
+*2.stiffness2Z = x3.3
+*2.dampingX = x2.75
+*2.dampingY = x2.75
+*2.dampingZ = x2.75
+*2.stiffnessXRot = x3.3
+*2.stiffnessYRot = x3.3
+*2.stiffnessZRot = x3.3
+*2.stiffness2XRot = x3.3
+*2.stiffness2YRot = x3.3
+*2.stiffness2ZRot = x3.3
+*2.dampingXRot = x2.75
+*2.dampingYRot = x2.75
+*2.dampingZRot = x2.75
+*2.Xmaxoffset = x0.2975
+*2.Xminoffset = x0.2975
+*2.Ymaxoffset = x0.2975
+*2.Yminoffset = x0.2975
+*2.Zmaxoffset = x0.2975
+*2.Zminoffset = x0.2975
+*2.XmaxoffsetRot = x0.2975
+*2.XminoffsetRot = x0.2975
+*2.YmaxoffsetRot = x0.2975
+*2.YminoffsetRot = x0.2975
+*2.ZmaxoffsetRot = x0.2975
+*2.ZminoffsetRot = x0.2975
+*2.linearX = x0.3
+*2.linearY = x0.3
+*2.linearZ = x0.3
+*2.rotationalX = x0.3
+*2.rotationalY = x0.3
+*2.rotationalZ = x0.3
+*3.stiffnessX = x3.3
+*3.stiffnessY = x3.3
+*3.stiffnessZ = x3.3
+*3.stiffness2X = x3.3
+*3.stiffness2Y = x3.3
+*3.stiffness2Z = x3.3
+*3.dampingX = x2.75
+*3.dampingY = x2.75
+*3.dampingZ = x2.75
+*3.stiffnessXRot = x3.3
+*3.stiffnessYRot = x3.3
+*3.stiffnessZRot = x3.3
+*3.stiffness2XRot = x3.3
+*3.stiffness2YRot = x3.3
+*3.stiffness2ZRot = x3.3
+*3.dampingXRot = x2.75
+*3.dampingYRot = x2.75
+*3.dampingZRot = x2.75
+*3.Xmaxoffset = x0.2975
+*3.Xminoffset = x0.2975
+*3.Ymaxoffset = x0.2975
+*3.Yminoffset = x0.2975
+*3.Zmaxoffset = x0.2975
+*3.Zminoffset = x0.2975
+*3.XmaxoffsetRot = x0.2975
+*3.XminoffsetRot = x0.2975
+*3.YmaxoffsetRot = x0.2975
+*3.YminoffsetRot = x0.2975
+*3.ZmaxoffsetRot = x0.2975
+*3.ZminoffsetRot = x0.2975
+*3.linearX = x0.3
+*3.linearY = x0.3
+*3.linearZ = x0.3
+*3.rotationalX = x0.3
+*3.rotationalY = x0.3
+*3.rotationalZ = x0.3
+
+[SMP]
+Weight = 0.85
+Gravity = 1
+Damping = 1.65
+Stiffness = 2.3
+Range = 0.425
+Frozen = false
+
+[Collision]
+===== Breasts/Firm_Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm_Big
+Description = Big implants: moves as a whole when walking, tip / nipple barely moves
+Tags = firm
+
+[CBPC]
+*1.stiffnessX = x1.6
+*1.stiffnessY = x1.6
+*1.stiffnessZ = x1.6
+*1.stiffness2X = x1.6
+*1.stiffness2Y = x1.6
+*1.stiffness2Z = x1.6
+*1.dampingX = x1.5
+*1.dampingY = x1.5
+*1.dampingZ = x1.5
+*1.stiffnessXRot = x1.6
+*1.stiffnessYRot = x1.6
+*1.stiffnessZRot = x1.6
+*1.stiffness2XRot = x1.6
+*1.stiffness2YRot = x1.6
+*1.stiffness2ZRot = x1.6
+*1.dampingXRot = x1.5
+*1.dampingYRot = x1.5
+*1.dampingZRot = x1.5
+*1.Xmaxoffset = x0.75
+*1.Xminoffset = x0.75
+*1.Ymaxoffset = x0.75
+*1.Yminoffset = x0.75
+*1.Zmaxoffset = x0.75
+*1.Zminoffset = x0.75
+*1.XmaxoffsetRot = x0.75
+*1.XminoffsetRot = x0.75
+*1.YmaxoffsetRot = x0.75
+*1.YminoffsetRot = x0.75
+*1.ZmaxoffsetRot = x0.75
+*1.ZminoffsetRot = x0.75
+*2.stiffnessX = x3
+*2.stiffnessY = x3
+*2.stiffnessZ = x3
+*2.stiffness2X = x3
+*2.stiffness2Y = x3
+*2.stiffness2Z = x3
+*2.dampingX = x2.5
+*2.dampingY = x2.5
+*2.dampingZ = x2.5
+*2.stiffnessXRot = x3
+*2.stiffnessYRot = x3
+*2.stiffnessZRot = x3
+*2.stiffness2XRot = x3
+*2.stiffness2YRot = x3
+*2.stiffness2ZRot = x3
+*2.dampingXRot = x2.5
+*2.dampingYRot = x2.5
+*2.dampingZRot = x2.5
+*2.Xmaxoffset = x0.35
+*2.Xminoffset = x0.35
+*2.Ymaxoffset = x0.35
+*2.Yminoffset = x0.35
+*2.Zmaxoffset = x0.35
+*2.Zminoffset = x0.35
+*2.XmaxoffsetRot = x0.35
+*2.XminoffsetRot = x0.35
+*2.YmaxoffsetRot = x0.35
+*2.YminoffsetRot = x0.35
+*2.ZmaxoffsetRot = x0.35
+*2.ZminoffsetRot = x0.35
+*2.linearX = x0.3
+*2.linearY = x0.3
+*2.linearZ = x0.3
+*2.rotationalX = x0.3
+*2.rotationalY = x0.3
+*2.rotationalZ = x0.3
+*3.stiffnessX = x3
+*3.stiffnessY = x3
+*3.stiffnessZ = x3
+*3.stiffness2X = x3
+*3.stiffness2Y = x3
+*3.stiffness2Z = x3
+*3.dampingX = x2.5
+*3.dampingY = x2.5
+*3.dampingZ = x2.5
+*3.stiffnessXRot = x3
+*3.stiffnessYRot = x3
+*3.stiffnessZRot = x3
+*3.stiffness2XRot = x3
+*3.stiffness2YRot = x3
+*3.stiffness2ZRot = x3
+*3.dampingXRot = x2.5
+*3.dampingYRot = x2.5
+*3.dampingZRot = x2.5
+*3.Xmaxoffset = x0.35
+*3.Xminoffset = x0.35
+*3.Ymaxoffset = x0.35
+*3.Yminoffset = x0.35
+*3.Zmaxoffset = x0.35
+*3.Zminoffset = x0.35
+*3.XmaxoffsetRot = x0.35
+*3.XminoffsetRot = x0.35
+*3.YmaxoffsetRot = x0.35
+*3.YminoffsetRot = x0.35
+*3.ZmaxoffsetRot = x0.35
+*3.ZminoffsetRot = x0.35
+*3.linearX = x0.3
+*3.linearY = x0.3
+*3.linearZ = x0.3
+*3.rotationalX = x0.3
+*3.rotationalY = x0.3
+*3.rotationalZ = x0.3
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.5
+Stiffness = 2
+Range = 0.5
+Frozen = false
+
+[Collision]
+===== Breasts/Firm_Huge.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm_Huge
+Description = Huge implants: moves as a whole when walking, tip / nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.44
+*1.stiffnessY = x1.44
+*1.stiffnessZ = x1.44
+*1.stiffness2X = x1.44
+*1.stiffness2Y = x1.44
+*1.stiffness2Z = x1.44
+*1.dampingX = x1.425
+*1.dampingY = x1.425
+*1.dampingZ = x1.425
+*1.stiffnessXRot = x1.44
+*1.stiffnessYRot = x1.44
+*1.stiffnessZRot = x1.44
+*1.stiffness2XRot = x1.44
+*1.stiffness2YRot = x1.44
+*1.stiffness2ZRot = x1.44
+*1.dampingXRot = x1.425
+*1.dampingYRot = x1.425
+*1.dampingZRot = x1.425
+*1.Xmaxoffset = x0.9
+*1.Xminoffset = x0.9
+*1.Ymaxoffset = x0.9
+*1.Yminoffset = x0.9
+*1.Zmaxoffset = x0.9
+*1.Zminoffset = x0.9
+*1.XmaxoffsetRot = x0.9
+*1.XminoffsetRot = x0.9
+*1.YmaxoffsetRot = x0.9
+*1.YminoffsetRot = x0.9
+*1.ZmaxoffsetRot = x0.9
+*1.ZminoffsetRot = x0.9
+*2.stiffnessX = x2.7
+*2.stiffnessY = x2.7
+*2.stiffnessZ = x2.7
+*2.stiffness2X = x2.7
+*2.stiffness2Y = x2.7
+*2.stiffness2Z = x2.7
+*2.dampingX = x2.375
+*2.dampingY = x2.375
+*2.dampingZ = x2.375
+*2.stiffnessXRot = x2.7
+*2.stiffnessYRot = x2.7
+*2.stiffnessZRot = x2.7
+*2.stiffness2XRot = x2.7
+*2.stiffness2YRot = x2.7
+*2.stiffness2ZRot = x2.7
+*2.dampingXRot = x2.375
+*2.dampingYRot = x2.375
+*2.dampingZRot = x2.375
+*2.Xmaxoffset = x0.42
+*2.Xminoffset = x0.42
+*2.Ymaxoffset = x0.42
+*2.Yminoffset = x0.42
+*2.Zmaxoffset = x0.42
+*2.Zminoffset = x0.42
+*2.XmaxoffsetRot = x0.42
+*2.XminoffsetRot = x0.42
+*2.YmaxoffsetRot = x0.42
+*2.YminoffsetRot = x0.42
+*2.ZmaxoffsetRot = x0.42
+*2.ZminoffsetRot = x0.42
+*2.linearX = x0.3
+*2.linearY = x0.3
+*2.linearZ = x0.3
+*2.rotationalX = x0.3
+*2.rotationalY = x0.3
+*2.rotationalZ = x0.3
+*3.stiffnessX = x2.7
+*3.stiffnessY = x2.7
+*3.stiffnessZ = x2.7
+*3.stiffness2X = x2.7
+*3.stiffness2Y = x2.7
+*3.stiffness2Z = x2.7
+*3.dampingX = x2.375
+*3.dampingY = x2.375
+*3.dampingZ = x2.375
+*3.stiffnessXRot = x2.7
+*3.stiffnessYRot = x2.7
+*3.stiffnessZRot = x2.7
+*3.stiffness2XRot = x2.7
+*3.stiffness2YRot = x2.7
+*3.stiffness2ZRot = x2.7
+*3.dampingXRot = x2.375
+*3.dampingYRot = x2.375
+*3.dampingZRot = x2.375
+*3.Xmaxoffset = x0.42
+*3.Xminoffset = x0.42
+*3.Ymaxoffset = x0.42
+*3.Yminoffset = x0.42
+*3.Zmaxoffset = x0.42
+*3.Zminoffset = x0.42
+*3.XmaxoffsetRot = x0.42
+*3.XminoffsetRot = x0.42
+*3.YmaxoffsetRot = x0.42
+*3.YminoffsetRot = x0.42
+*3.ZmaxoffsetRot = x0.42
+*3.ZminoffsetRot = x0.42
+*3.linearX = x0.3
+*3.linearY = x0.3
+*3.linearZ = x0.3
+*3.rotationalX = x0.3
+*3.rotationalY = x0.3
+*3.rotationalZ = x0.3
+
+[SMP]
+Weight = 1.2
+Gravity = 1
+Damping = 1.425
+Stiffness = 1.8
+Range = 0.6
+Frozen = false
+
+[Collision]
+===== Breasts/Firm2_Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm2_Small
+Description = Small 'two balloons': bounces up and down (0.6x Medium vertical), side to side stays small, nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.364
+*1.stiffnessY = x1.364
+*1.stiffnessZ = x1.364
+*1.stiffness2X = x1.364
+*1.stiffness2Y = x1.364
+*1.stiffness2Z = x1.364
+*1.dampingX = x1.14
+*1.dampingY = x1.14
+*1.dampingZ = x1.14
+*1.stiffnessXRot = x1.364
+*1.stiffnessYRot = x1.364
+*1.stiffnessZRot = x1.364
+*1.stiffness2XRot = x1.364
+*1.stiffness2YRot = x1.364
+*1.stiffness2ZRot = x1.364
+*1.dampingXRot = x1.14
+*1.dampingYRot = x1.14
+*1.dampingZRot = x1.14
+*1.Xmaxoffset = x0.9
+*1.Xminoffset = x0.9
+*1.Ymaxoffset = x0.72
+*1.Yminoffset = x0.72
+*1.Zmaxoffset = x1.152
+*1.Zminoffset = x1.152
+*1.XmaxoffsetRot = x0.9
+*1.XminoffsetRot = x0.9
+*1.YmaxoffsetRot = x0.72
+*1.YminoffsetRot = x0.72
+*1.ZmaxoffsetRot = x1.152
+*1.ZminoffsetRot = x1.152
+*1.linearX = x0.81
+*1.linearY = x0.6
+*1.linearZ = x1.32
+*1.rotationalX = x0.6
+*1.rotationalY = x0.6
+*1.rotationalZ = x0.6
+*2.stiffnessX = x6
+*2.stiffnessY = x6
+*2.stiffnessZ = x6
+*2.stiffness2X = x6
+*2.stiffness2Y = x6
+*2.stiffness2Z = x6
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x6
+*2.stiffnessYRot = x6
+*2.stiffnessZRot = x6
+*2.stiffness2XRot = x6
+*2.stiffness2YRot = x6
+*2.stiffness2ZRot = x6
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Xmaxoffset = x0.12
+*2.Xminoffset = x0.12
+*2.Ymaxoffset = x0.12
+*2.Yminoffset = x0.12
+*2.Zmaxoffset = x0.12
+*2.Zminoffset = x0.12
+*2.XmaxoffsetRot = x0.12
+*2.XminoffsetRot = x0.12
+*2.YmaxoffsetRot = x0.12
+*2.YminoffsetRot = x0.12
+*2.ZmaxoffsetRot = x0.12
+*2.ZminoffsetRot = x0.12
+*2.linearX = x0.04
+*2.linearY = x0.04
+*2.linearZ = x0.04
+*2.rotationalX = x0.04
+*2.rotationalY = x0.04
+*2.rotationalZ = x0.04
+*3.stiffnessX = x6
+*3.stiffnessY = x6
+*3.stiffnessZ = x6
+*3.stiffness2X = x6
+*3.stiffness2Y = x6
+*3.stiffness2Z = x6
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x6
+*3.stiffnessYRot = x6
+*3.stiffnessZRot = x6
+*3.stiffness2XRot = x6
+*3.stiffness2YRot = x6
+*3.stiffness2ZRot = x6
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Xmaxoffset = x0.12
+*3.Xminoffset = x0.12
+*3.Ymaxoffset = x0.12
+*3.Yminoffset = x0.12
+*3.Zmaxoffset = x0.12
+*3.Zminoffset = x0.12
+*3.XmaxoffsetRot = x0.12
+*3.XminoffsetRot = x0.12
+*3.YmaxoffsetRot = x0.12
+*3.YminoffsetRot = x0.12
+*3.ZmaxoffsetRot = x0.12
+*3.ZminoffsetRot = x0.12
+*3.linearX = x0.04
+*3.linearY = x0.04
+*3.linearZ = x0.04
+*3.rotationalX = x0.04
+*3.rotationalY = x0.04
+*3.rotationalZ = x0.04
+
+[SMP]
+Weight = 0.6
+Gravity = 1
+Damping = 1.2
+Stiffness = 1.6
+Range = 0.48
+Frozen = false
+
+[Collision]
+===== Breasts/Firm2_Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm2_Medium
+Description = Medium 'two balloons': bounces up and down (1.0x Medium vertical), side to side stays small, nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.17
+*1.stiffnessY = x1.17
+*1.stiffnessZ = x1.17
+*1.stiffness2X = x1.17
+*1.stiffness2Y = x1.17
+*1.stiffness2Z = x1.17
+*1.dampingX = x1.14
+*1.dampingY = x1.14
+*1.dampingZ = x1.14
+*1.stiffnessXRot = x1.17
+*1.stiffnessYRot = x1.17
+*1.stiffnessZRot = x1.17
+*1.stiffness2XRot = x1.17
+*1.stiffness2YRot = x1.17
+*1.stiffness2ZRot = x1.17
+*1.dampingXRot = x1.14
+*1.dampingYRot = x1.14
+*1.dampingZRot = x1.14
+*1.Xmaxoffset = x1.5
+*1.Xminoffset = x1.5
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zmaxoffset = x1.92
+*1.Zminoffset = x1.92
+*1.XmaxoffsetRot = x1.5
+*1.XminoffsetRot = x1.5
+*1.YmaxoffsetRot = x1.2
+*1.YminoffsetRot = x1.2
+*1.ZmaxoffsetRot = x1.92
+*1.ZminoffsetRot = x1.92
+*1.linearX = x1.35
+*1.linearZ = x2.2
+*1.rotationalX = x0.6
+*1.rotationalY = x0.6
+*1.rotationalZ = x0.6
+*2.stiffnessX = x6
+*2.stiffnessY = x6
+*2.stiffnessZ = x6
+*2.stiffness2X = x6
+*2.stiffness2Y = x6
+*2.stiffness2Z = x6
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x6
+*2.stiffnessYRot = x6
+*2.stiffnessZRot = x6
+*2.stiffness2XRot = x6
+*2.stiffness2YRot = x6
+*2.stiffness2ZRot = x6
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Xmaxoffset = x0.12
+*2.Xminoffset = x0.12
+*2.Ymaxoffset = x0.12
+*2.Yminoffset = x0.12
+*2.Zmaxoffset = x0.12
+*2.Zminoffset = x0.12
+*2.XmaxoffsetRot = x0.12
+*2.XminoffsetRot = x0.12
+*2.YmaxoffsetRot = x0.12
+*2.YminoffsetRot = x0.12
+*2.ZmaxoffsetRot = x0.12
+*2.ZminoffsetRot = x0.12
+*2.linearX = x0.04
+*2.linearY = x0.04
+*2.linearZ = x0.04
+*2.rotationalX = x0.04
+*2.rotationalY = x0.04
+*2.rotationalZ = x0.04
+*3.stiffnessX = x6
+*3.stiffnessY = x6
+*3.stiffnessZ = x6
+*3.stiffness2X = x6
+*3.stiffness2Y = x6
+*3.stiffness2Z = x6
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x6
+*3.stiffnessYRot = x6
+*3.stiffnessZRot = x6
+*3.stiffness2XRot = x6
+*3.stiffness2YRot = x6
+*3.stiffness2ZRot = x6
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Xmaxoffset = x0.12
+*3.Xminoffset = x0.12
+*3.Ymaxoffset = x0.12
+*3.Yminoffset = x0.12
+*3.Zmaxoffset = x0.12
+*3.Zminoffset = x0.12
+*3.XmaxoffsetRot = x0.12
+*3.XminoffsetRot = x0.12
+*3.YmaxoffsetRot = x0.12
+*3.YminoffsetRot = x0.12
+*3.ZmaxoffsetRot = x0.12
+*3.ZminoffsetRot = x0.12
+*3.linearX = x0.04
+*3.linearY = x0.04
+*3.linearZ = x0.04
+*3.rotationalX = x0.04
+*3.rotationalY = x0.04
+*3.rotationalZ = x0.04
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.2
+Stiffness = 1.6
+Range = 0.8
+Frozen = false
+
+[Collision]
+===== Breasts/Firm2_Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm2_Big
+Description = Big 'two balloons': bounces up and down (1.5x Medium vertical), side to side stays small, nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.17
+*1.stiffnessY = x1.17
+*1.stiffnessZ = x1.17
+*1.stiffness2X = x1.17
+*1.stiffness2Y = x1.17
+*1.stiffness2Z = x1.17
+*1.dampingX = x1.311
+*1.dampingY = x1.311
+*1.dampingZ = x1.311
+*1.stiffnessXRot = x1.17
+*1.stiffnessYRot = x1.17
+*1.stiffnessZRot = x1.17
+*1.stiffness2XRot = x1.17
+*1.stiffness2YRot = x1.17
+*1.stiffness2ZRot = x1.17
+*1.dampingXRot = x1.311
+*1.dampingYRot = x1.311
+*1.dampingZRot = x1.311
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zmaxoffset = x2.256
+*1.Zminoffset = x2.88
+*1.XmaxoffsetRot = x1.5
+*1.XminoffsetRot = x1.5
+*1.YmaxoffsetRot = x1.2
+*1.YminoffsetRot = x1.2
+*1.ZmaxoffsetRot = x2.256
+*1.ZminoffsetRot = x2.88
+*1.linearX = x1.35
+*1.linearZ = x3.3
+*1.rotationalX = x0.6
+*1.rotationalY = x0.6
+*1.rotationalZ = x0.3
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x1.5
+*1L.Xminoffset = x0.9
+*1R.Xmaxoffset = x0.9
+*1R.Xminoffset = x1.5
+*2.stiffnessX = x6
+*2.stiffnessY = x6
+*2.stiffnessZ = x6
+*2.stiffness2X = x6
+*2.stiffness2Y = x6
+*2.stiffness2Z = x6
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x6
+*2.stiffnessYRot = x6
+*2.stiffnessZRot = x6
+*2.stiffness2XRot = x6
+*2.stiffness2YRot = x6
+*2.stiffness2ZRot = x6
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Ymaxoffset = x0.12
+*2.Yminoffset = x0.12
+*2.Zmaxoffset = x0.12
+*2.Zminoffset = x0.12
+*2.XmaxoffsetRot = x0.12
+*2.XminoffsetRot = x0.12
+*2.YmaxoffsetRot = x0.12
+*2.YminoffsetRot = x0.12
+*2.ZmaxoffsetRot = x0.12
+*2.ZminoffsetRot = x0.12
+*2.linearX = x0.04
+*2.linearY = x0.04
+*2.linearZ = x0.04
+*2.rotationalX = x0.04
+*2.rotationalY = x0.04
+*2.rotationalZ = x0.04
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.12
+*2L.Xminoffset = x0.072
+*2R.Xmaxoffset = x0.072
+*2R.Xminoffset = x0.12
+*3.stiffnessX = x6
+*3.stiffnessY = x6
+*3.stiffnessZ = x6
+*3.stiffness2X = x6
+*3.stiffness2Y = x6
+*3.stiffness2Z = x6
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x6
+*3.stiffnessYRot = x6
+*3.stiffnessZRot = x6
+*3.stiffness2XRot = x6
+*3.stiffness2YRot = x6
+*3.stiffness2ZRot = x6
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Ymaxoffset = x0.12
+*3.Yminoffset = x0.12
+*3.Zmaxoffset = x0.12
+*3.Zminoffset = x0.12
+*3.XmaxoffsetRot = x0.12
+*3.XminoffsetRot = x0.12
+*3.YmaxoffsetRot = x0.12
+*3.YminoffsetRot = x0.12
+*3.ZmaxoffsetRot = x0.12
+*3.ZminoffsetRot = x0.12
+*3.linearX = x0.04
+*3.linearY = x0.04
+*3.linearZ = x0.04
+*3.rotationalX = x0.04
+*3.rotationalY = x0.04
+*3.rotationalZ = x0.04
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.12
+*3L.Xminoffset = x0.072
+*3R.Xmaxoffset = x0.072
+*3R.Xminoffset = x0.12
+
+[SMP]
+Weight = 1.25
+Gravity = 1
+Damping = 1.35
+Stiffness = 1.6
+Range = 0.8
+Frozen = false
+
+[Collision]
+===== Breasts/Firm2_Huge.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm2_Huge
+Description = Huge 'two balloons': bounces up and down (2.0x Medium vertical), side to side stays small, nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.17
+*1.stiffnessY = x1.17
+*1.stiffnessZ = x1.17
+*1.stiffness2X = x1.17
+*1.stiffness2Y = x1.17
+*1.stiffness2Z = x1.17
+*1.dampingX = x1.311
+*1.dampingY = x1.311
+*1.dampingZ = x1.311
+*1.stiffnessXRot = x1.17
+*1.stiffnessYRot = x1.17
+*1.stiffnessZRot = x1.17
+*1.stiffness2XRot = x1.17
+*1.stiffness2YRot = x1.17
+*1.stiffness2ZRot = x1.17
+*1.dampingXRot = x1.311
+*1.dampingYRot = x1.311
+*1.dampingZRot = x1.311
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zmaxoffset = x2.592
+*1.Zminoffset = x3.84
+*1.XmaxoffsetRot = x1.5
+*1.XminoffsetRot = x1.5
+*1.YmaxoffsetRot = x1.2
+*1.YminoffsetRot = x1.2
+*1.ZmaxoffsetRot = x2.592
+*1.ZminoffsetRot = x3.84
+*1.linearX = x1.35
+*1.linearZ = x4.4
+*1.rotationalX = x0.6
+*1.rotationalY = x0.6
+*1.rotationalZ = x0.3
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x1.5
+*1L.Xminoffset = x0.9
+*1R.Xmaxoffset = x0.9
+*1R.Xminoffset = x1.5
+*2.stiffnessX = x6
+*2.stiffnessY = x6
+*2.stiffnessZ = x6
+*2.stiffness2X = x6
+*2.stiffness2Y = x6
+*2.stiffness2Z = x6
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x6
+*2.stiffnessYRot = x6
+*2.stiffnessZRot = x6
+*2.stiffness2XRot = x6
+*2.stiffness2YRot = x6
+*2.stiffness2ZRot = x6
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Ymaxoffset = x0.12
+*2.Yminoffset = x0.12
+*2.Zmaxoffset = x0.12
+*2.Zminoffset = x0.12
+*2.XmaxoffsetRot = x0.12
+*2.XminoffsetRot = x0.12
+*2.YmaxoffsetRot = x0.12
+*2.YminoffsetRot = x0.12
+*2.ZmaxoffsetRot = x0.12
+*2.ZminoffsetRot = x0.12
+*2.linearX = x0.04
+*2.linearY = x0.04
+*2.linearZ = x0.04
+*2.rotationalX = x0.04
+*2.rotationalY = x0.04
+*2.rotationalZ = x0.04
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.12
+*2L.Xminoffset = x0.072
+*2R.Xmaxoffset = x0.072
+*2R.Xminoffset = x0.12
+*3.stiffnessX = x6
+*3.stiffnessY = x6
+*3.stiffnessZ = x6
+*3.stiffness2X = x6
+*3.stiffness2Y = x6
+*3.stiffness2Z = x6
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x6
+*3.stiffnessYRot = x6
+*3.stiffnessZRot = x6
+*3.stiffness2XRot = x6
+*3.stiffness2YRot = x6
+*3.stiffness2ZRot = x6
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Ymaxoffset = x0.12
+*3.Yminoffset = x0.12
+*3.Zmaxoffset = x0.12
+*3.Zminoffset = x0.12
+*3.XmaxoffsetRot = x0.12
+*3.XminoffsetRot = x0.12
+*3.YmaxoffsetRot = x0.12
+*3.YminoffsetRot = x0.12
+*3.ZmaxoffsetRot = x0.12
+*3.ZminoffsetRot = x0.12
+*3.linearX = x0.04
+*3.linearY = x0.04
+*3.linearZ = x0.04
+*3.rotationalX = x0.04
+*3.rotationalY = x0.04
+*3.rotationalZ = x0.04
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.12
+*3L.Xminoffset = x0.072
+*3R.Xmaxoffset = x0.072
+*3R.Xminoffset = x0.12
+
+[SMP]
+Weight = 1.5
+Gravity = 1
+Damping = 1.35
+Stiffness = 1.6
+Range = 0.8
+Frozen = false
+
+[Collision]
+===== Breasts/Firm2_Giant.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Firm2_Giant
+Description = Giant 'two balloons': bounces up and down (2.5x Medium vertical), side to side stays small, nipple barely moves
+Tags = firm
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x1.17
+*1.stiffnessY = x1.17
+*1.stiffnessZ = x1.17
+*1.stiffness2X = x1.17
+*1.stiffness2Y = x1.17
+*1.stiffness2Z = x1.17
+*1.dampingX = x1.311
+*1.dampingY = x1.311
+*1.dampingZ = x1.311
+*1.stiffnessXRot = x1.17
+*1.stiffnessYRot = x1.17
+*1.stiffnessZRot = x1.17
+*1.stiffness2XRot = x1.17
+*1.stiffness2YRot = x1.17
+*1.stiffness2ZRot = x1.17
+*1.dampingXRot = x1.311
+*1.dampingYRot = x1.311
+*1.dampingZRot = x1.311
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zmaxoffset = x2.928
+*1.Zminoffset = x4.8
+*1.XmaxoffsetRot = x1.5
+*1.XminoffsetRot = x1.5
+*1.YmaxoffsetRot = x1.2
+*1.YminoffsetRot = x1.2
+*1.ZmaxoffsetRot = x2.928
+*1.ZminoffsetRot = x4.8
+*1.linearX = x1.35
+*1.linearZ = x5.5
+*1.rotationalX = x0.6
+*1.rotationalY = x0.6
+*1.rotationalZ = x0.3
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x1.5
+*1L.Xminoffset = x0.9
+*1R.Xmaxoffset = x0.9
+*1R.Xminoffset = x1.5
+*2.stiffnessX = x6
+*2.stiffnessY = x6
+*2.stiffnessZ = x6
+*2.stiffness2X = x6
+*2.stiffness2Y = x6
+*2.stiffness2Z = x6
+*2.dampingX = x3
+*2.dampingY = x3
+*2.dampingZ = x3
+*2.stiffnessXRot = x6
+*2.stiffnessYRot = x6
+*2.stiffnessZRot = x6
+*2.stiffness2XRot = x6
+*2.stiffness2YRot = x6
+*2.stiffness2ZRot = x6
+*2.dampingXRot = x3
+*2.dampingYRot = x3
+*2.dampingZRot = x3
+*2.Ymaxoffset = x0.12
+*2.Yminoffset = x0.12
+*2.Zmaxoffset = x0.12
+*2.Zminoffset = x0.12
+*2.XmaxoffsetRot = x0.12
+*2.XminoffsetRot = x0.12
+*2.YmaxoffsetRot = x0.12
+*2.YminoffsetRot = x0.12
+*2.ZmaxoffsetRot = x0.12
+*2.ZminoffsetRot = x0.12
+*2.linearX = x0.04
+*2.linearY = x0.04
+*2.linearZ = x0.04
+*2.rotationalX = x0.04
+*2.rotationalY = x0.04
+*2.rotationalZ = x0.04
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.12
+*2L.Xminoffset = x0.072
+*2R.Xmaxoffset = x0.072
+*2R.Xminoffset = x0.12
+*3.stiffnessX = x6
+*3.stiffnessY = x6
+*3.stiffnessZ = x6
+*3.stiffness2X = x6
+*3.stiffness2Y = x6
+*3.stiffness2Z = x6
+*3.dampingX = x3
+*3.dampingY = x3
+*3.dampingZ = x3
+*3.stiffnessXRot = x6
+*3.stiffnessYRot = x6
+*3.stiffnessZRot = x6
+*3.stiffness2XRot = x6
+*3.stiffness2YRot = x6
+*3.stiffness2ZRot = x6
+*3.dampingXRot = x3
+*3.dampingYRot = x3
+*3.dampingZRot = x3
+*3.Ymaxoffset = x0.12
+*3.Yminoffset = x0.12
+*3.Zmaxoffset = x0.12
+*3.Zminoffset = x0.12
+*3.XmaxoffsetRot = x0.12
+*3.XminoffsetRot = x0.12
+*3.YmaxoffsetRot = x0.12
+*3.YminoffsetRot = x0.12
+*3.ZmaxoffsetRot = x0.12
+*3.ZminoffsetRot = x0.12
+*3.linearX = x0.04
+*3.linearY = x0.04
+*3.linearZ = x0.04
+*3.rotationalX = x0.04
+*3.rotationalY = x0.04
+*3.rotationalZ = x0.04
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.12
+*3L.Xminoffset = x0.072
+*3R.Xmaxoffset = x0.072
+*3R.Xminoffset = x0.12
+
+[SMP]
+Weight = 1.75
+Gravity = 1
+Damping = 1.35
+Stiffness = 1.6
+Range = 0.8
+Frozen = false
+
+[Collision]
+===== Breasts/Bounce_Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Bounce_Small
+Description = Small, keeps bouncing much longer (low damping), still no flying apart
+Tags = bounce
+
+[CBPC]
+*.amplitude = x0.5
+*1.stiffnessX = x1.17
+*1.stiffnessY = x1.17
+*1.stiffnessZ = x1.17
+*1.stiffness2X = x1.17
+*1.stiffness2Y = x1.17
+*1.stiffness2Z = x1.17
+*1.dampingX = x0.48
+*1.dampingY = x0.48
+*1.dampingZ = x0.48
+*1.stiffnessXRot = x1.17
+*1.stiffnessYRot = x1.17
+*1.stiffnessZRot = x1.17
+*1.stiffness2XRot = x1.17
+*1.stiffness2YRot = x1.17
+*1.stiffness2ZRot = x1.17
+*1.dampingXRot = x0.48
+*1.dampingYRot = x0.48
+*1.dampingZRot = x0.48
+*1.Ymaxoffset = x0.6
+*1.Yminoffset = x0.6
+*1.Zmaxoffset = x0.6
+*1.Zminoffset = x0.6
+*1.XmaxoffsetRot = x0.6
+*1.XminoffsetRot = x0.6
+*1.YmaxoffsetRot = x0.6
+*1.YminoffsetRot = x0.6
+*1.ZmaxoffsetRot = x0.6
+*1.ZminoffsetRot = x0.6
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.6
+*1L.Xminoffset = x0.36
+*1R.Xmaxoffset = x0.36
+*1R.Xminoffset = x0.6
+*2.stiffnessX = x1.17
+*2.stiffnessY = x1.17
+*2.stiffnessZ = x1.17
+*2.stiffness2X = x1.17
+*2.stiffness2Y = x1.17
+*2.stiffness2Z = x1.17
+*2.dampingX = x0.48
+*2.dampingY = x0.48
+*2.dampingZ = x0.48
+*2.stiffnessXRot = x1.17
+*2.stiffnessYRot = x1.17
+*2.stiffnessZRot = x1.17
+*2.stiffness2XRot = x1.17
+*2.stiffness2YRot = x1.17
+*2.stiffness2ZRot = x1.17
+*2.dampingXRot = x0.48
+*2.dampingYRot = x0.48
+*2.dampingZRot = x0.48
+*2.Ymaxoffset = x0.6
+*2.Yminoffset = x0.6
+*2.Zmaxoffset = x0.6
+*2.Zminoffset = x0.6
+*2.XmaxoffsetRot = x0.6
+*2.XminoffsetRot = x0.6
+*2.YmaxoffsetRot = x0.6
+*2.YminoffsetRot = x0.6
+*2.ZmaxoffsetRot = x0.6
+*2.ZminoffsetRot = x0.6
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.6
+*2L.Xminoffset = x0.36
+*2R.Xmaxoffset = x0.36
+*2R.Xminoffset = x0.6
+*3.stiffnessX = x1.17
+*3.stiffnessY = x1.17
+*3.stiffnessZ = x1.17
+*3.stiffness2X = x1.17
+*3.stiffness2Y = x1.17
+*3.stiffness2Z = x1.17
+*3.dampingX = x0.48
+*3.dampingY = x0.48
+*3.dampingZ = x0.48
+*3.stiffnessXRot = x1.17
+*3.stiffnessYRot = x1.17
+*3.stiffnessZRot = x1.17
+*3.stiffness2XRot = x1.17
+*3.stiffness2YRot = x1.17
+*3.stiffness2ZRot = x1.17
+*3.dampingXRot = x0.48
+*3.dampingYRot = x0.48
+*3.dampingZRot = x0.48
+*3.Ymaxoffset = x0.6
+*3.Yminoffset = x0.6
+*3.Zmaxoffset = x0.6
+*3.Zminoffset = x0.6
+*3.XmaxoffsetRot = x0.6
+*3.XminoffsetRot = x0.6
+*3.YmaxoffsetRot = x0.6
+*3.YminoffsetRot = x0.6
+*3.ZmaxoffsetRot = x0.6
+*3.ZminoffsetRot = x0.6
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.6
+*3L.Xminoffset = x0.36
+*3R.Xmaxoffset = x0.36
+*3R.Xminoffset = x0.6
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 0.54
+Stiffness = 1.17
+Range = 0.7
+Frozen = false
+
+[Collision]
+===== Breasts/Bounce_Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Bounce_Medium
+Description = Medium, keeps bouncing much longer (low damping), still no flying apart
+Tags = bounce
+
+[CBPC]
+*.amplitude = x0.8
+*1.stiffnessX = x0.99
+*1.stiffnessY = x0.99
+*1.stiffnessZ = x0.99
+*1.stiffness2X = x0.99
+*1.stiffness2Y = x0.99
+*1.stiffness2Z = x0.99
+*1.dampingX = x0.44
+*1.dampingY = x0.44
+*1.dampingZ = x0.44
+*1.stiffnessXRot = x0.99
+*1.stiffnessYRot = x0.99
+*1.stiffnessZRot = x0.99
+*1.stiffness2XRot = x0.99
+*1.stiffness2YRot = x0.99
+*1.stiffness2ZRot = x0.99
+*1.dampingXRot = x0.44
+*1.dampingYRot = x0.44
+*1.dampingZRot = x0.44
+*1.Ymaxoffset = x0.85
+*1.Yminoffset = x0.85
+*1.Zmaxoffset = x0.85
+*1.Zminoffset = x0.85
+*1.XmaxoffsetRot = x0.85
+*1.XminoffsetRot = x0.85
+*1.YmaxoffsetRot = x0.85
+*1.YminoffsetRot = x0.85
+*1.ZmaxoffsetRot = x0.85
+*1.ZminoffsetRot = x0.85
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xmaxoffset = x0.85
+*1L.Xminoffset = x0.51
+*1R.Xmaxoffset = x0.51
+*1R.Xminoffset = x0.85
+*2.stiffnessX = x0.99
+*2.stiffnessY = x0.99
+*2.stiffnessZ = x0.99
+*2.stiffness2X = x0.99
+*2.stiffness2Y = x0.99
+*2.stiffness2Z = x0.99
+*2.dampingX = x0.44
+*2.dampingY = x0.44
+*2.dampingZ = x0.44
+*2.stiffnessXRot = x0.99
+*2.stiffnessYRot = x0.99
+*2.stiffnessZRot = x0.99
+*2.stiffness2XRot = x0.99
+*2.stiffness2YRot = x0.99
+*2.stiffness2ZRot = x0.99
+*2.dampingXRot = x0.44
+*2.dampingYRot = x0.44
+*2.dampingZRot = x0.44
+*2.Ymaxoffset = x0.85
+*2.Yminoffset = x0.85
+*2.Zmaxoffset = x0.85
+*2.Zminoffset = x0.85
+*2.XmaxoffsetRot = x0.85
+*2.XminoffsetRot = x0.85
+*2.YmaxoffsetRot = x0.85
+*2.YminoffsetRot = x0.85
+*2.ZmaxoffsetRot = x0.85
+*2.ZminoffsetRot = x0.85
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xmaxoffset = x0.85
+*2L.Xminoffset = x0.51
+*2R.Xmaxoffset = x0.51
+*2R.Xminoffset = x0.85
+*3.stiffnessX = x0.99
+*3.stiffnessY = x0.99
+*3.stiffnessZ = x0.99
+*3.stiffness2X = x0.99
+*3.stiffness2Y = x0.99
+*3.stiffness2Z = x0.99
+*3.dampingX = x0.44
+*3.dampingY = x0.44
+*3.dampingZ = x0.44
+*3.stiffnessXRot = x0.99
+*3.stiffnessYRot = x0.99
+*3.stiffnessZRot = x0.99
+*3.stiffness2XRot = x0.99
+*3.stiffness2YRot = x0.99
+*3.stiffness2ZRot = x0.99
+*3.dampingXRot = x0.44
+*3.dampingYRot = x0.44
+*3.dampingZRot = x0.44
+*3.Ymaxoffset = x0.85
+*3.Yminoffset = x0.85
+*3.Zmaxoffset = x0.85
+*3.Zminoffset = x0.85
+*3.XmaxoffsetRot = x0.85
+*3.XminoffsetRot = x0.85
+*3.YmaxoffsetRot = x0.85
+*3.YminoffsetRot = x0.85
+*3.ZmaxoffsetRot = x0.85
+*3.ZminoffsetRot = x0.85
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xmaxoffset = x0.85
+*3L.Xminoffset = x0.51
+*3R.Xmaxoffset = x0.51
+*3R.Xminoffset = x0.85
+
+[SMP]
+Weight = 0.85
+Gravity = 1
+Damping = 0.495
+Stiffness = 1.035
+Range = 0.85
+Frozen = false
+
+[Collision]
+===== Breasts/Bounce_Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Bounce_Big
+Description = Big, keeps bouncing much longer (low damping), still no flying apart
+Tags = bounce
+
+[CBPC]
+*1.stiffnessX = x0.9
+*1.stiffnessY = x0.9
+*1.stiffnessZ = x0.9
+*1.stiffness2X = x0.9
+*1.stiffness2Y = x0.9
+*1.stiffness2Z = x0.9
+*1.dampingX = x0.4
+*1.dampingY = x0.4
+*1.dampingZ = x0.4
+*1.stiffnessXRot = x0.9
+*1.stiffnessYRot = x0.9
+*1.stiffnessZRot = x0.9
+*1.stiffness2XRot = x0.9
+*1.stiffness2YRot = x0.9
+*1.stiffness2ZRot = x0.9
+*1.dampingXRot = x0.4
+*1.dampingYRot = x0.4
+*1.dampingZRot = x0.4
+*1.rotationalZ = x0.7
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.stiffnessX = x0.9
+*2.stiffnessY = x0.9
+*2.stiffnessZ = x0.9
+*2.stiffness2X = x0.9
+*2.stiffness2Y = x0.9
+*2.stiffness2Z = x0.9
+*2.dampingX = x0.4
+*2.dampingY = x0.4
+*2.dampingZ = x0.4
+*2.stiffnessXRot = x0.9
+*2.stiffnessYRot = x0.9
+*2.stiffnessZRot = x0.9
+*2.stiffness2XRot = x0.9
+*2.stiffness2YRot = x0.9
+*2.stiffness2ZRot = x0.9
+*2.dampingXRot = x0.4
+*2.dampingYRot = x0.4
+*2.dampingZRot = x0.4
+*2.rotationalZ = x0.7
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.stiffnessX = x0.9
+*3.stiffnessY = x0.9
+*3.stiffnessZ = x0.9
+*3.stiffness2X = x0.9
+*3.stiffness2Y = x0.9
+*3.stiffness2Z = x0.9
+*3.dampingX = x0.4
+*3.dampingY = x0.4
+*3.dampingZ = x0.4
+*3.stiffnessXRot = x0.9
+*3.stiffnessYRot = x0.9
+*3.stiffnessZRot = x0.9
+*3.stiffness2XRot = x0.9
+*3.stiffness2YRot = x0.9
+*3.stiffness2ZRot = x0.9
+*3.dampingXRot = x0.4
+*3.dampingYRot = x0.4
+*3.dampingZRot = x0.4
+*3.rotationalZ = x0.7
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 0.45
+Stiffness = 0.9
+Range = 1
+Frozen = false
+
+[Collision]
+===== Breasts/Bounce_Huge.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Bounce_Huge
+Description = Huge, keeps bouncing much longer (low damping), still no flying apart
+Tags = bounce
+
+[CBPC]
+*.amplitude = x1.25
+*1.stiffnessX = x0.81
+*1.stiffnessY = x0.81
+*1.stiffnessZ = x0.81
+*1.stiffness2X = x0.81
+*1.stiffness2Y = x0.81
+*1.stiffness2Z = x0.81
+*1.dampingX = x0.38
+*1.dampingY = x0.38
+*1.dampingZ = x0.38
+*1.stiffnessXRot = x0.81
+*1.stiffnessYRot = x0.81
+*1.stiffnessZRot = x0.81
+*1.stiffness2XRot = x0.81
+*1.stiffness2YRot = x0.81
+*1.stiffness2ZRot = x0.81
+*1.dampingXRot = x0.38
+*1.dampingYRot = x0.38
+*1.dampingZRot = x0.38
+*1.Ymaxoffset = x1.2
+*1.Yminoffset = x1.2
+*1.Zminoffset = x1.2
+*1.ZminoffsetRot = x1.2
+*1.linearX = x0.8
+*1.rotationalX = x0.64
+*1.rotationalY = x0.64
+*1.rotationalZ = x0.448
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.stiffnessX = x0.81
+*2.stiffnessY = x0.81
+*2.stiffnessZ = x0.81
+*2.stiffness2X = x0.81
+*2.stiffness2Y = x0.81
+*2.stiffness2Z = x0.81
+*2.dampingX = x0.38
+*2.dampingY = x0.38
+*2.dampingZ = x0.38
+*2.stiffnessXRot = x0.81
+*2.stiffnessYRot = x0.81
+*2.stiffnessZRot = x0.81
+*2.stiffness2XRot = x0.81
+*2.stiffness2YRot = x0.81
+*2.stiffness2ZRot = x0.81
+*2.dampingXRot = x0.38
+*2.dampingYRot = x0.38
+*2.dampingZRot = x0.38
+*2.Ymaxoffset = x1.2
+*2.Yminoffset = x1.2
+*2.Zminoffset = x1.2
+*2.ZminoffsetRot = x1.2
+*2.linearX = x0.8
+*2.rotationalX = x0.64
+*2.rotationalY = x0.64
+*2.rotationalZ = x0.448
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.stiffnessX = x0.81
+*3.stiffnessY = x0.81
+*3.stiffnessZ = x0.81
+*3.stiffness2X = x0.81
+*3.stiffness2Y = x0.81
+*3.stiffness2Z = x0.81
+*3.dampingX = x0.38
+*3.dampingY = x0.38
+*3.dampingZ = x0.38
+*3.stiffnessXRot = x0.81
+*3.stiffnessYRot = x0.81
+*3.stiffnessZRot = x0.81
+*3.stiffness2XRot = x0.81
+*3.stiffness2YRot = x0.81
+*3.stiffness2ZRot = x0.81
+*3.dampingXRot = x0.38
+*3.dampingYRot = x0.38
+*3.dampingZRot = x0.38
+*3.Ymaxoffset = x1.2
+*3.Yminoffset = x1.2
+*3.Zminoffset = x1.2
+*3.ZminoffsetRot = x1.2
+*3.linearX = x0.8
+*3.rotationalX = x0.64
+*3.rotationalY = x0.64
+*3.rotationalZ = x0.448
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1.2
+Gravity = 1
+Damping = 0.427
+Stiffness = 0.81
+Range = 1.2
+Frozen = false
+
+[Collision]
+===== Breasts/Bounce_Giant.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = Bounce_Giant
+Description = Giant, keeps bouncing much longer (low damping), still no flying apart
+Tags = bounce
+
+[CBPC]
+*.amplitude = x1.5
+*1.stiffnessX = x0.72
+*1.stiffnessY = x0.72
+*1.stiffnessZ = x0.72
+*1.stiffness2X = x0.72
+*1.stiffness2Y = x0.72
+*1.stiffness2Z = x0.72
+*1.dampingX = x0.36
+*1.dampingY = x0.36
+*1.dampingZ = x0.36
+*1.stiffnessXRot = x0.72
+*1.stiffnessYRot = x0.72
+*1.stiffnessZRot = x0.72
+*1.stiffness2XRot = x0.72
+*1.stiffness2YRot = x0.72
+*1.stiffness2ZRot = x0.72
+*1.dampingXRot = x0.36
+*1.dampingYRot = x0.36
+*1.dampingZRot = x0.36
+*1.Ymaxoffset = x1.4
+*1.Yminoffset = x1.4
+*1.Zminoffset = x1.4
+*1.ZminoffsetRot = x1.4
+*1.linearX = x0.6667
+*1.rotationalX = x0.4444
+*1.rotationalY = x0.4444
+*1.rotationalZ = x0.3111
+*1.linearXspreadforceZ = 0
+*1.linearZspreadforceX = 0
+*1L.Xminoffset = x0.6
+*1R.Xmaxoffset = x0.6
+*2.stiffnessX = x0.72
+*2.stiffnessY = x0.72
+*2.stiffnessZ = x0.72
+*2.stiffness2X = x0.72
+*2.stiffness2Y = x0.72
+*2.stiffness2Z = x0.72
+*2.dampingX = x0.36
+*2.dampingY = x0.36
+*2.dampingZ = x0.36
+*2.stiffnessXRot = x0.72
+*2.stiffnessYRot = x0.72
+*2.stiffnessZRot = x0.72
+*2.stiffness2XRot = x0.72
+*2.stiffness2YRot = x0.72
+*2.stiffness2ZRot = x0.72
+*2.dampingXRot = x0.36
+*2.dampingYRot = x0.36
+*2.dampingZRot = x0.36
+*2.Ymaxoffset = x1.4
+*2.Yminoffset = x1.4
+*2.Zminoffset = x1.4
+*2.ZminoffsetRot = x1.4
+*2.linearX = x0.6667
+*2.rotationalX = x0.4444
+*2.rotationalY = x0.4444
+*2.rotationalZ = x0.3111
+*2.linearXspreadforceZ = 0
+*2.linearZspreadforceX = 0
+*2L.Xminoffset = x0.6
+*2R.Xmaxoffset = x0.6
+*3.stiffnessX = x0.72
+*3.stiffnessY = x0.72
+*3.stiffnessZ = x0.72
+*3.stiffness2X = x0.72
+*3.stiffness2Y = x0.72
+*3.stiffness2Z = x0.72
+*3.dampingX = x0.36
+*3.dampingY = x0.36
+*3.dampingZ = x0.36
+*3.stiffnessXRot = x0.72
+*3.stiffnessYRot = x0.72
+*3.stiffnessZRot = x0.72
+*3.stiffness2XRot = x0.72
+*3.stiffness2YRot = x0.72
+*3.stiffness2ZRot = x0.72
+*3.dampingXRot = x0.36
+*3.dampingYRot = x0.36
+*3.dampingZRot = x0.36
+*3.Ymaxoffset = x1.4
+*3.Yminoffset = x1.4
+*3.Zminoffset = x1.4
+*3.ZminoffsetRot = x1.4
+*3.linearX = x0.6667
+*3.rotationalX = x0.4444
+*3.rotationalY = x0.4444
+*3.rotationalZ = x0.3111
+*3.linearXspreadforceZ = 0
+*3.linearZspreadforceX = 0
+*3L.Xminoffset = x0.6
+*3R.Xmaxoffset = x0.6
+
+[SMP]
+Weight = 1.4
+Gravity = 1
+Damping = 0.405
+Stiffness = 0.72
+Range = 1.4
+Frozen = false
+
+[Collision]
+===== Butt/Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Medium
+Description = Normal values (same as Normal; kept for NBPP presets)
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Belly/Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Medium
+Description = Normal values (same as Normal; kept for NBPP presets)
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Legs/Medium.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Legs
+Name = Medium
+Description = Normal values (same as Normal; kept for NBPP presets)
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Butt/Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Small
+Description = Small butt, little movement
+
+[CBPC]
+*.amplitude = x0.6
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 1
+Stiffness = 1.3
+Range = 0.7
+Frozen = false
+
+[Collision]
+===== Butt/Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Big
+Description = Bigger butt, more bounce
+
+[CBPC]
+*.amplitude = x1.25
+
+[SMP]
+Weight = 1.2
+Gravity = 1
+Damping = 1
+Stiffness = 0.9
+Range = 1.2
+Frozen = false
+
+[Collision]
+===== Butt/Huge.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Huge
+Description = Very big butt
+
+[CBPC]
+*.amplitude = x1.5
+
+[SMP]
+Weight = 1.4
+Gravity = 1
+Damping = 1
+Stiffness = 0.8
+Range = 1.35
+Frozen = false
+
+[Collision]
+===== Butt/Giant.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Giant
+Description = Extreme butt
+
+[CBPC]
+*.amplitude = x1.8
+
+[SMP]
+Weight = 1.6
+Gravity = 1
+Damping = 0.9
+Stiffness = 0.7
+Range = 1.5
+Frozen = false
+
+[Collision]
+===== Butt/Firm.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Butt
+Name = Firm
+Description = Firm / athletic, little jiggle
+
+[CBPC]
+*.amplitude = x0.5
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.5
+Stiffness = 2
+Range = 0.5
+Frozen = false
+
+[Collision]
+===== Belly/Small.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Small
+Description = Flat belly, little movement
+
+[CBPC]
+*.amplitude = x0.6
+
+[SMP]
+Weight = 0.7
+Gravity = 1
+Damping = 1
+Stiffness = 1.3
+Range = 0.7
+Frozen = false
+
+[Collision]
+===== Belly/Big.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Big
+Description = Soft belly, more movement
+
+[CBPC]
+*.amplitude = x1.3
+
+[SMP]
+Weight = 1.25
+Gravity = 1
+Damping = 1
+Stiffness = 0.85
+Range = 1.25
+Frozen = false
+
+[Collision]
+===== Belly/Firm.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Belly
+Name = Firm
+Description = Toned belly
+
+[CBPC]
+*.amplitude = x0.4
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.5
+Stiffness = 2
+Range = 0.5
+Frozen = false
+
+[Collision]
+===== Legs/Firm.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Legs
+Name = Firm
+Description = Muscular legs, little jiggle
+
+[CBPC]
+*.amplitude = x0.5
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.5
+Stiffness = 2
+Range = 0.5
+Frozen = false
+
+[Collision]
+===== Legs/Soft.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Legs
+Name = Soft
+Description = Soft thighs, more jiggle
+
+[CBPC]
+*.amplitude = x1.35
+
+[SMP]
+Weight = 1.25
+Gravity = 1
+Damping = 1
+Stiffness = 0.85
+Range = 1.25
+Frozen = false
+
+[Collision]
+===== Genitals/Stiff.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Genitals
+Name = Stiff
+Description = Barely moves
+
+[CBPC]
+*.amplitude = x0.4
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1.5
+Stiffness = 2.5
+Range = 0.4
+Frozen = false
+
+[Collision]
+===== Genitals/Loose.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Genitals
+Name = Loose
+Description = Swings more
+
+[CBPC]
+*.amplitude = x1.5
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 0.8
+Stiffness = 0.6
+Range = 1.4
+Frozen = false
+
+[Collision]
+===== Genitals/Heavy.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Genitals
+Name = Heavy
+Description = Heavier, sags more and swings slower
+
+[CBPC]
+*.amplitude = x1.2
+
+[SMP]
+Weight = 1.5
+Gravity = 1.5
+Damping = 1.2
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Vagina/Tight.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Vagina
+Name = Tight
+Description = Little movement
+
+[CBPC]
+*.amplitude = x0.5
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1.8
+Range = 0.6
+Frozen = false
+
+[Collision]
+===== Vagina/Soft.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Vagina
+Name = Soft
+Description = More movement
+
+[CBPC]
+*.amplitude = x1.5
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 0.7
+Range = 1.3
+Frozen = false
+
+[Collision]
+===== Hands/Normal.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Hands
+Name = Normal
+Description = Your normal hand collision
+Tags = collision
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+===== Hands/NoCollision.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Hands
+Name = NoCollision
+Description = This NPC's hands do not push any body part (collision spheres x0)
+Tags = collision
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+*.radius = x0
+===== Hands/Gentle.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Hands
+Name = Gentle
+Description = Smaller hand collision spheres (x0.75)
+Tags = collision
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+*.radius = x0.75
+===== Hands/Strong.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Hands
+Name = Strong
+Description = Bigger hand collision spheres (x1.3)
+Tags = collision
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+*.radius = x1.3
+===== Breasts/NoCollision.txt =====
+# NBCPP generated - shipped preset (your own changes are saved in UserPresets and win over this file)
+Format = 2
+Region = Breasts
+Name = NoCollision
+Description = Normal bounce, but no breast collision spheres (hands / arms go through)
+Tags = collision
+
+[CBPC]
+
+[SMP]
+Weight = 1
+Gravity = 1
+Damping = 1
+Stiffness = 1
+Range = 1
+Frozen = false
+
+[Collision]
+*.radius = x0

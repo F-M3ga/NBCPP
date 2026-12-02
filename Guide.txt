@@ -1,0 +1,83 @@
+# What NBCPP does
+NBCPP gives NPCs (and you) their own body physics: one preset per body region, so you can mix a big butt with small firm breasts. It changes CBPC bounce, CBPC collision and (optionally) Faster HDT-SMP physics.
+NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite.
+
+# Quick start
+- NPCs tab: choose an NPC (Player, Console selection or the nearby list).
+- Pick a preset per region (Breasts, Butt, ...). (none) = not assigned.
+- Press Apply. CBPC reloads and SMP is updated a moment later.
+- Not happy? Choose another preset, or Normal, and Apply again.
+
+# Presets
+A preset only says what is DIFFERENT from your normal physics. Everything it does not mention stays as your CBPC configs (3BA, CBBE, Softbody, SPS ...) set it.
+Every value has a mode:
+- Exact (0.5): exactly this value.
+- +/- normal (+=0.2, -=0.2): your normal value plus or minus this.
+- x normal (x1.5): your normal value times this. x1 = unchanged, x0 = off.
+Use +/- and x for presets you want to share: they work with every body and CBPC setup. The shipped presets are all x presets.
+Simple mode = a few sliders (bounce, up/down, side to side, stiffness, damping, range, tip movement, clothing). Advanced mode = every CBPC parameter. Both can be used together; simple sliders work on top.
+
+# Parts and selectors
+A preset value belongs to a part. A part is either one exact CBPC alias (ExtraBreast1L) or a group:
+- * = every part of the region
+- *L / *R = all left / right parts
+- *1, *2, *3 = chain bone 1, 2, 3 (for breasts: 1 = whole breast, 2 and 3 = towards the nipple)
+- *0 = parts without a number (LBreast, RBreast)
+- *1L = chain bone 1, left side only
+When several parts match, the most exact one wins: alias > *1L > *1 > *L > *.
+Copy right -> left / left -> right copies one side to the other and mirrors side movement (Xmaxoffset and Xminoffset swap).
+Link X / Y / Z: changing linearX also changes linearY and linearZ.
+
+# Tuning tips
+- Too much bounce: lower amplitude (Bounce slider) or linearZ (Up / down).
+- Breasts fly apart: lower linearX (Side to side), Xminoffset (left) / Xmaxoffset (right) and linearZspreadforceX.
+- Keeps wobbling forever: raise damping. Want more bounce that lasts: lower damping a bit (Bounce_ presets).
+- Feels like jelly: raise stiffness. Feels like a rock: lower stiffness.
+- Nipples flip up or fold in: lower rotational X/Y/Z and Zmaxoffset of chain bone 1.
+- Implant look: high stiffness and damping on *2 and *3, small offsets (Firm_ and Firm2_ presets).
+- Clothing: the Clothed / Light armor / Heavy armor sliders scale bounce when the NPC wears something.
+- Weight 0 column: values for thin NPCs. CBPC blends between weight 0 and weight 100.
+
+# Rules
+Rules give presets to many NPCs at once: by sex, race, faction, keyword, follower, unique, player, specific NPCs, NPC weight (0..100) and, optionally, a BodySlide morph (needs RaceMenu; works with OBody / BodyGen).
+An NPC assignment always wins over rules. Of several matching rules, the one with the highest priority decides each region.
+Rules from rule packs (NBCPP\Rules\*.json, for example from other mods) are read only: switch them on / off or Duplicate them into your own rules.
+Weight and morph rules are checked a few seconds after an NPC loads; CBPC then reloads once.
+
+# Collision
+The Collision part of a preset scales the collision spheres of a region (x0 = no collision, x1.3 = bigger). NBCPP writes a copy of your collision config for those NPCs; your files are not changed.
+An NPC assignment's collision replaces rule collision for that NPC.
+
+# SMP
+The SMP part of a preset multiplies weight, gravity, damping, stiffness and range of SMP bones of the region, or freezes them. NBCPP writes an adjusted copy of the physics xml and tells FSMP to use it for that NPC only (needs Faster HDT-SMP with DynamicHDT).
+With Schlong Physics Swapper installed NBCPP leaves genital SMP files alone (setting).
+
+# Inspect: who moves this?
+The Inspect tab shows for one NPC, per region: which CBPC aliases and skeleton nodes move, every config file that changes them (later files win), the final values, which SMP files and bones are active and which collision config is used.
+The test buttons switch CBPC, SMP or both off for 6 seconds for that region only. What still moves is driven by the other system. If CBPC and SMP both move a region, they fight (twitching).
+Console: nbcpp test Breasts cbpc
+
+# Turning NBCPP off
+Settings & Status: Disable NBCPP. All NBCPP files are removed and everybody has your normal physics again. Your presets, NPCs and rules are kept. Optional hotkey (unbound by default).
+Console: nbcpp off / nbcpp on
+
+# Console commands
+- nbcpp help
+- nbcpp status
+- nbcpp set Breasts Big   (selected NPC, or you)
+- nbcpp clear  /  nbcpp clear Breasts
+- nbcpp who
+- nbcpp presets Breasts
+- nbcpp apply  /  nbcpp reload
+- nbcpp test Breasts both
+
+# Updating NBCPP
+Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json and Settings.ini are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
+
+# Sharing presets
+Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files from others in NBCPP\Exports and press Import all. Existing presets are never replaced (imported ones get _imported).
+
+# Problems
+- Nothing changes: check Settings & Status (CBPC found? errors?), use Inspect to see which file wins, and check that the region's CBPC aliases exist in your setup.
+- A new preset file you added while the game runs cannot be read: MO2 only shows files that existed when the game started. Restart the game.
+- Error codes (NBCPP-E0xx / W1xx) are in the Status tab and in Documents\My Games\Skyrim Special Edition\SKSE\NBCPP.log. "Write diagnostic report" makes NBCPP\Report.txt for bug reports.

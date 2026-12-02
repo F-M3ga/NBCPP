@@ -1,0 +1,78 @@
+#include "Apply.h"
+#include "CBPCApi.h"
+#include "Commands.h"
+#include "Config.h"
+#include "Data.h"
+#include "Game.h"
+#include "Log.h"
+#include "Papyrus.h"
+#include "SMP.h"
+#include "UI.h"
+
+namespace
+{
+	void SetupLog()
+	{
+		auto dir = logger::log_directory();
+		if (!dir) {
+			return;
+		}
+		auto path = *dir / "NBCPP.log";
+		auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path.string(), true);
+		auto log = std::make_shared<spdlog::logger>("NBCPP", std::move(sink));
+		log->set_level(spdlog::level::info);
+		log->flush_on(spdlog::level::debug);
+		log->set_pattern("[%H:%M:%S.%e] [%l] %v");
+		spdlog::set_default_logger(std::move(log));
+	}
+
+	void OnMessage(SKSE::MessagingInterface::Message* a_msg)
+	{
+		NBCPP_TRY_BEGIN
+		switch (a_msg->type) {
+		case SKSE::MessagingInterface::kPostPostLoad:
+			// CBPC registers its API listener at kPostLoad, so it can answer now.
+			if (!CBPC::GetInterface()) {
+				NBCPP::Log::Issue(NBCPP::Log::Code::E001_CBPCNotFound, "at startup");
+			}
+			break;
+		case SKSE::MessagingInterface::kDataLoaded:
+			NBCPP::Log::Info("Environment: " + NBCPP::Env::Describe());
+			if (NBCPP::Env::OldNbppLoaded()) {
+				NBCPP::Log::Issue(NBCPP::Log::Code::W110_OldNbppActive, "NBPP.dll (the old mod) is also loaded - disable it in your mod manager");
+			}
+			NBCPP::Scheduler::Start();
+			NBCPP::Store::Get().LoadAll();
+			NBCPP::SMP::Init();
+			NBCPP::Apply::Init();
+			NBCPP::Commands::Install();
+			NBCPP::Commands::InstallHotkey();
+			NBCPP::UI::Register();
+			break;
+		case SKSE::MessagingInterface::kPostLoadGame:
+		case SKSE::MessagingInterface::kNewGame:
+			NBCPP::Apply::OnGameLoaded();
+			if (NBCPP::Config().smpEnabled && NBCPP::Config().smpAutoApply) {
+				NBCPP::SMP::ScheduleAll(NBCPP::Config().smpApplyDelaySeconds);
+			}
+			break;
+		default:
+			break;
+		}
+		NBCPP_TRY_END("OnMessage")
+	}
+}
+
+SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
+{
+	SKSE::Init(a_skse);
+	SetupLog();
+	logger::info("NBCPP - NPC Body and Collision Physics Presets {} loaded", SKSE::PluginDeclaration::GetSingleton()->GetVersion().string());
+
+	auto messaging = SKSE::GetMessagingInterface();
+	if (!messaging || !messaging->RegisterListener(OnMessage)) {
+		logger::error("Could not register the SKSE messaging listener");
+		return false;
+	}
+	return true;
+}

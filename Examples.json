@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "_info": "NBCPP example rule pack. All rules are OFF: switch one on in the Rules tab (your choice is saved in UserRules.json, this file is never changed). Packs from other mods go in this folder too. Fields: name, enabled, priority (0-39), sex (any/female/male), races, factions, keywords, npcs, actorBases (lists, Plugin.esp|FormID or names), player/follower/unique (true/false/null), weightMin/weightMax (0-100), bodyMorph {name,min,max}, presets {Region: Preset}.",
+  "rules": [
+    {
+      "name": "Example - Heavy women bounce more",
+      "enabled": false,
+      "priority": 10,
+      "sex": "female",
+      "weightMin": 70,
+      "presets": { "Breasts": "Huge", "Butt": "Big", "Belly": "Big" }
+    },
+    {
+      "name": "Example - Thin women move less",
+      "enabled": false,
+      "priority": 10,
+      "sex": "female",
+      "weightMax": 30,
+      "presets": { "Breasts": "Small", "Butt": "Small" }
+    },
+    {
+      "name": "Example - Followers firm",
+      "enabled": false,
+      "priority": 20,
+      "sex": "female",
+      "follower": true,
+      "presets": { "Breasts": "Firm_Big", "Butt": "Firm", "Legs": "Firm" }
+    },
+    {
+      "name": "Example - Generic NPCs calm",
+      "enabled": false,
+      "priority": 0,
+      "sex": "female",
+      "unique": false,
+      "presets": { "Breasts": "Medium_Squeeze" }
+    },
+    {
+      "name": "Example - Nord women",
+      "enabled": false,
+      "priority": 5,
+      "sex": "female",
+      "races": [ "Nord" ],
+      "presets": { "Breasts": "Big" }
+    },
+    {
+      "name": "Example - Big breast morph (OBody, needs RaceMenu)",
+      "enabled": false,
+      "priority": 15,
+      "sex": "female",
+      "bodyMorph": { "name": "Breasts", "min": 0.6, "max": 100 },
+      "presets": { "Breasts": "Huge" }
+    },
+    {
+      "name": "Example - Player keeps bouncing",
+      "enabled": false,
+      "priority": 30,
+      "player": true,
+      "presets": { "Breasts": "Bounce_Big" }
+    }
+  ]
+}

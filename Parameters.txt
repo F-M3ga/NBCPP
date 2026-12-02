@@ -1,0 +1,37 @@
+# NBCPP tooltip texts for CBPC parameters: name = text. A * stands for the axis letter (X = side to side, Y = front / back, Z = up / down).
+# You may add or change lines; NBCPP only reads this file.
+amplitude = Overall strength of the movement. CBPC multiplies position movement by it and rotation by it squared. 0 = no CBPC movement.
+stiffness = Spring that pulls the bone back to its rest position. Higher = firmer and faster. Lower = softer and slower.
+stiffness* = Spring that pulls the bone back to its rest position on this axis. Higher = firmer and faster. Lower = softer and slower.
+stiffness*rot = Spring that turns the bone back to its rest angle around this axis. Higher = firmer.
+stiffness2 = Second spring that gets stronger the further the bone moved (stops big swings). Higher = big swings are cut off sooner.
+stiffness2* = Second spring on this axis that gets stronger the further the bone moved. Higher = big swings are cut off sooner.
+stiffness2*rot = Second rotation spring that gets stronger the further the bone turned.
+damping = Friction (0..1). Higher = the movement dies out sooner. Lower = keeps bouncing.
+damping* = Friction on this axis (0..1). Higher = the movement dies out sooner. Lower = keeps bouncing longer.
+damping*rot = Friction of the rotation around this axis (0..1). Higher = stops swinging sooner.
+maxoffset = How far the bone may move from its rest position (all axes).
+*maxoffset = Furthest the bone may move in the + direction of this axis (X: to the right, Y: forward, Z: up).
+*minoffset = Furthest the bone may move in the - direction of this axis (X: to the left, Y: backward, Z: down). Usually negative.
+*maxoffsetrot = Largest rotation in the + direction around this axis.
+*minoffsetrot = Largest rotation in the - direction around this axis.
+linear* = How much of the body's movement becomes position movement on this axis. 0 = no movement on this axis.
+rotational* = How much of the movement becomes rotation (tilting / swinging) around this axis.
+timetick = Simulation step (advanced). Leave it unless you know why.
+timetickrot = Simulation step of the rotation (advanced).
+timestep = Simulation step size (advanced). Leave it unless you know why.
+timesteprot = Simulation step size of the rotation (advanced).
+gravitybias = Extra pull down (sag) when standing still.
+gravitycorrection = Moves the rest position up or down to compensate for gravity sag.
+linearxspreadforcez = Side to side movement also pushes up / down. 0 = off.
+linearzspreadforcex = Up / down movement also pushes to the sides (breasts spreading apart when bouncing). 0 = off.
+collision*maxoffset = How far collisions may push the bone in the + direction of this axis.
+collision*minoffset = How far collisions may push the bone in the - direction of this axis.
+collisionfriction = Friction while something touches the bone (0..1).
+collisionelastic = 1 = collision pushes the bone back elastically, 0 = it just stops.
+collisionmultipler = Strength of collision pushes.
+collisionmultiplerrot = Strength of collision rotation.
+breastclothedamplitude = Bounce factor when the NPC wears clothes on the body slot. 1 = like naked.
+breastlightarmoredamplitude = Bounce factor in light armor. 1 = like naked.
+breastheavyarmoredamplitude = Bounce factor in heavy armor. 1 = like naked.
+radius = Size of the collision spheres / capsules (x1 = unchanged, x0 = no collision).
