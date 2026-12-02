@@ -19,8 +19,9 @@ jobs:
         shell: pwsh
         run: echo "sha=$(git -C lib/commonlibsse-ng rev-parse HEAD)" >> $env:GITHUB_OUTPUT
 
-      - name: Cache xmake packages and compiled CommonLib
-        uses: actions/cache@v4
+      - name: Restore cache (xmake packages and compiled CommonLib)
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             C:\Users\runneradmin\AppData\Local\.xmake\packages
@@ -42,6 +43,15 @@ jobs:
 
       - name: Build
         run: xmake -y -v
+
+      - name: Save cache (also when the build failed, so the next build is fast)
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            C:\Users\runneradmin\AppData\Local\.xmake\packages
+            build\.build_cache
+          key: nbcpp-${{ steps.clib.outputs.sha }}-${{ hashFiles('xmake.lua') }}-${{ github.run_id }}
 
       - name: Make mod folder
         shell: pwsh
