@@ -564,7 +564,9 @@ namespace NBCPP::Apply
 	void ToggleEnabled()
 	{
 		auto msg = SetEnabled(!Config().enabled);
-		RE::DebugNotification(Config().enabled ? "NBCPP: ON" : "NBCPP: OFF (normal physics)");
+		// on-screen message through Papyrus Debug.Notification (works with every CommonLib version)
+		auto args = RE::MakeFunctionArguments(RE::BSFixedString(Config().enabled ? "NBCPP: ON" : "NBCPP: OFF (normal physics)"));
+		Papyrus::Call("Debug", "Notification", args, [](const RE::BSScript::Variable&) {});
 		(void)msg;
 	}
 
