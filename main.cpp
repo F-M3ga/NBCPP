@@ -51,6 +51,7 @@ namespace
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
+			NBCPP::SMP::ClearBlocked();
 			NBCPP::Apply::OnGameLoaded();
 			if (NBCPP::Config().smpEnabled && NBCPP::Config().smpAutoApply) {
 				NBCPP::SMP::ScheduleAll(NBCPP::Config().smpApplyDelaySeconds);

@@ -36,6 +36,21 @@ namespace NBCPP::Resolve
 		std::vector<std::string> skipped;  // "alias.param" that needed a base value but had none
 	};
 
+	// ---- CBPC parameter aliases ----
+	// "stiffness", "stiffness2", "damping", "maxoffset", "rotational" are shorthands CBPC expands itself.
+	// NBCPP never writes them (a shorthand in a conditional file would overwrite the explicit values).
+	bool IsGenericParam(const std::string& a_param);
+	// CBPC's built-in default values (what an alias has when no config sets a parameter). Adds only missing ones.
+	void AddCbpcDefaults(ParamMap& a_params);
+	// Same as CBPC's ResolveBounceConfigAliases: fills the explicit parameters from the shorthands.
+	void ResolveGenericParams(ParamMap& a_params);
+	// Replaces shorthand entries by their explicit parameters (explicit entries of the same part win).
+	EntryMap ExpandGenericEntries(const EntryMap& a_entries);
+
+	// Applies simple sliders to resolved values (a_simple.onNormal: start from the normal value, not the preset's).
+	void ApplySimple(AliasMap& a_values, const SimpleParams& a_simple, const std::vector<std::string>& a_regionAliases,
+		const BaseLookup& a_base, const BaseParams& a_baseParams);
+
 	// Turns preset entries + simple sliders into concrete CBPC values for the given region aliases.
 	Result ResolveCbpc(const EntryMap& a_entries, const SimpleParams& a_simple,
 		const std::vector<std::string>& a_regionAliases, const BaseLookup& a_base, const BaseParams& a_baseParams);

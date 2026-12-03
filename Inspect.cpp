@@ -211,6 +211,9 @@ namespace NBCPP::Inspect
 					}
 				}
 				ri.collisionNodes = data.CollisionNodesForRegion(region.name);
+				if (Env::PPALoaded() && (Util::IContains(region.name, "genital") || Util::IContains(region.name, "vagina"))) {
+					ri.notes.push_back("PPA (Procedural Penis Animations) is loaded: during sex scenes PPA moves the penis and opens vagina / anus itself - CBPC / SMP tuning shows mainly outside scenes.");
+				}
 				if (Env::SPSLoaded() && Util::IContains(region.name, "genital")) {
 					ri.notes.push_back("Schlong Physics Swapper is loaded: it swaps the genital SMP files and CBPC map itself (by default only for the player and its managed NPC list).");
 				}

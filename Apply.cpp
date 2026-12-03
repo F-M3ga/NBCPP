@@ -46,6 +46,7 @@ namespace NBCPP::Apply
 			std::string conditions;  // CBPC condition string
 			int rank{ 0 };           // higher wins (managed NPCs above all rules)
 			std::map<std::string, std::string> presets;  // region -> preset
+			std::optional<SimpleParams> tweak;           // per NPC sliders (bounce targets only)
 			std::string describe;    // for the file header
 		};
 
@@ -91,19 +92,31 @@ namespace NBCPP::Apply
 		std::vector<Target> BounceTargets(const Store& a_store, int a_rankManaged, const std::vector<const Rule*>& a_rules)
 		{
 			std::vector<Target> out;
-			std::map<std::pair<std::string, std::string>, std::vector<std::string>> groups;
+			// (region, preset, tweak signature) -> conditions; NPCs with their own sliders get their own file
+			std::map<std::tuple<std::string, std::string, std::string>, std::pair<std::vector<std::string>, std::optional<SimpleParams>>> groups;
 			for (auto& [key, npc] : a_store.npcs) {
 				for (auto& [region, preset] : npc.regions) {
-					groups[{ region, preset }].push_back(Store::ConditionFor(key));
+					std::optional<SimpleParams> tweak;
+					if (auto tw = npc.tweaks.find(region); tw != npc.tweaks.end() && !tw->second.simple.IsNeutral()) {
+						tweak = tw->second.simple;
+					}
+					auto& g = groups[{ region, preset, tweak ? tweak->Signature() : std::string{} }];
+					g.first.push_back(Store::ConditionFor(key));
+					g.second = tweak;
 				}
 			}
-			for (auto& [id, conds] : groups) {
+			for (auto& [id, group] : groups) {
+				const auto& [region, preset, sig] = id;
 				Target t;
-				t.tag = "N_" + Util::SafeName(id.first) + "_" + Util::SafeName(id.second);
-				t.conditions = OrJoin(conds);
+				t.tag = "N_" + Util::SafeName(region) + "_" + Util::SafeName(preset);
+				if (!sig.empty()) {
+					t.tag += std::format("_T{:08X}", static_cast<std::uint32_t>(Util::Fnv1a(sig) & 0xFFFFFFFF));
+				}
+				t.conditions = OrJoin(group.first);
 				t.rank = a_rankManaged;
-				t.presets[id.first] = id.second;
-				t.describe = std::format("{} NPC assignment(s), region {}, preset {}", conds.size(), id.first, id.second);
+				t.presets[region] = preset;
+				t.tweak = group.second;
+				t.describe = std::format("{} NPC assignment(s), region {}, preset {}{}", group.first.size(), region, preset, sig.empty() ? "" : " + NPC sliders");
 				out.push_back(std::move(t));
 			}
 			if (!Config().rulesEnabled) {
@@ -195,6 +208,9 @@ namespace NBCPP::Apply
 					active[i] = true;  // even an empty preset: it puts the region back to normal for these NPCs
 					auto aliases = data.AliasesForRegion(region);
 					auto res = Resolve::ResolveCbpc(preset->cbpc, preset->simple, aliases, baseLookup, baseParams);
+					if (t.tweak) {
+						Resolve::ApplySimple(res.values, *t.tweak, aliases, baseLookup, baseParams);
+					}
 					for (auto& s : res.skipped) {
 						// normal for shared presets (your configs may not use every parameter) -> debug only
 						if (WarnOnce("nobase:" + region + "/" + presetName + "/" + s)) {
@@ -254,8 +270,8 @@ namespace NBCPP::Apply
 				out << "Priority = " << priority << "\n\n";
 				for (auto& [alias, params] : values) {
 					for (auto& [param, v] : params) {
-						if (!std::isfinite(v.w100) || !std::isfinite(v.w0)) {
-							continue;
+						if (!std::isfinite(v.w100) || !std::isfinite(v.w0) || Resolve::IsGenericParam(param)) {
+							continue;  // a shorthand would overwrite explicit values in CBPC
 						}
 						// keep CBPC stable: damping above 1 makes bones explode, negative amplitude flips forces
 						const bool damping = Util::IStartsWith(param, "damping");

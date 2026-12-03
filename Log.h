@@ -41,6 +41,7 @@ namespace NBCPP::Log
 		W110_OldNbppActive = 110,
 		W111_MorphUnavailable = 111,
 		W112_RuleSkipped = 112,
+		W113_SmpPingPong = 113,
 	};
 
 	struct Entry

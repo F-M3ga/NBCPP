@@ -35,3 +35,37 @@ breastclothedamplitude = Bounce factor when the NPC wears clothes on the body sl
 breastlightarmoredamplitude = Bounce factor in light armor. 1 = like naked.
 breastheavyarmoredamplitude = Bounce factor in heavy armor. 1 = like naked.
 radius = Size of the collision spheres / capsules (x1 = unchanged, x0 = no collision).
+# ---- SMP (per bone, Faster HDT-SMP xml) ----
+mass = SMP bone mass. 0 = the bone only follows the animation. Higher = heavier, swings more and slower.
+gravity = SMP gravity factor of the bone (gravity-factor). 0 = no gravity, 1 = normal, higher = hangs lower.
+lineardamping = SMP: how fast the bone's movement dies out (0..1). Higher = settles faster.
+angulardamping = SMP: how fast the bone's swinging dies out (0..1). Higher = settles faster.
+friction = SMP: friction when this bone touches something (0..1).
+rollingfriction = SMP: rolling friction when touching something (0..1).
+restitution = SMP: bounciness on contact (0 = none, 1 = full bounce).
+inertia = SMP: resistance against turning. Higher = turns slower.
+inertia* = SMP: resistance against turning around this axis.
+jointangularlower = SMP joint: lowest angle the bone may turn to (radians, 1 = 57 degrees). Together with Upper this is how far it can swing.
+jointangularlower* = SMP joint: lowest angle around this axis (radians). X = up / down, Y = twist, Z = side to side for most rigs.
+jointangularupper = SMP joint: highest angle the bone may turn to (radians).
+jointangularupper* = SMP joint: highest angle around this axis (radians).
+jointangularrest = SMP joint: rest angle the spring pulls to (angularEquilibrium, radians). For a schlong X sets how high or low it hangs.
+jointangularrest* = SMP joint: rest angle around this axis (radians).
+jointangularstiffness = SMP joint: spring that pulls back to the rest angle. Higher = firmer.
+jointangularstiffness* = SMP joint: angular spring on this axis. Higher = firmer.
+jointangulardamping = SMP joint: damping of the angular spring. Higher = less wobble.
+jointangulardamping* = SMP joint: damping of the angular spring on this axis.
+jointlinearlower = SMP joint: how far the bone may move in the - direction (game units, usually 0 = no stretching).
+jointlinearlower* = SMP joint: lowest position on this axis.
+jointlinearupper = SMP joint: how far the bone may move in the + direction (game units).
+jointlinearupper* = SMP joint: highest position on this axis.
+jointlinearstiffness = SMP joint: spring that pulls the bone back to its rest position.
+jointlinearstiffness* = SMP joint: position spring on this axis.
+jointlineardamping = SMP joint: damping of the position spring.
+jointlineardamping* = SMP joint: damping of the position spring on this axis.
+jointlinearrest = SMP joint: rest position the spring pulls to (linearEquilibrium).
+jointlinearrest* = SMP joint: rest position on this axis.
+jointangularbounce = SMP joint: bounce when the angle limit is hit.
+jointangularbounce* = SMP joint: bounce at the angle limit on this axis.
+jointlinearbounce = SMP joint: bounce when the position limit is hit.
+jointlinearbounce* = SMP joint: bounce at the position limit on this axis.

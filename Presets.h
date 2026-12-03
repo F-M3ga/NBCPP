@@ -13,6 +13,9 @@ namespace NBCPP
 		EntryMap cbpc;             // [CBPC]      selector/alias.param = value
 		SimpleParams simple;       // [Simple]    sliders on top of [CBPC]
 		SmpParams smp;             // [SMP]       multipliers
+		EntryMap smpBones;         // [SMP]       per bone: Gen01.mass = x1.2
+
+		SmpTuning Smp() const { return { smp, smpBones }; }
 		EntryMap collision;        // [Collision] selector/node.radius = x1.2
 		bool builtin{ false };     // shipped in NBCPP/Presets
 		bool user{ false };        // saved in NBCPP/UserPresets (overrides a shipped one with the same name)

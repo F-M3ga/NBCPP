@@ -17,6 +17,15 @@ Every value has a mode:
 Use +/- and x for presets you want to share: they work with every body and CBPC setup. The shipped presets are all x presets.
 Simple mode = a few sliders (bounce, up/down, side to side, stiffness, damping, range, tip movement, clothing). Advanced mode = every CBPC parameter. Both can be used together; simple sliders work on top.
 
+# Simple sliders: on the preset or on your normal values
+Every simple slider block has two modes:
+- On the values of this preset (default): x1.2 = 20% more than what the preset gives. For Firm_Big, 20% more than Firm_Big.
+- On your normal values: x1.2 = 20% more than your installed CBPC values; the preset's own value for that slider is ignored.
+Sag adds a constant pull downwards (CBPC gravityBias), Lift moves the rest position up or down (gravityCorrection). They are amounts, not factors, because most configs use 0.
+
+# Sliders for one NPC
+NPCs tab: after choosing a preset for a region, open "Sliders for this NPC". These sliders work only for that NPC, on top of the preset (or on your normal values). The preset itself is not changed. They are saved in ManagedNPCs.json.
+
 # Parts and selectors
 A preset value belongs to a part. A part is either one exact CBPC alias (ExtraBreast1L) or a group:
 - * = every part of the region
@@ -49,8 +58,18 @@ The Collision part of a preset scales the collision spheres of a region (x0 = no
 An NPC assignment's collision replaces rule collision for that NPC.
 
 # SMP
-The SMP part of a preset multiplies weight, gravity, damping, stiffness and range of SMP bones of the region, or freezes them. NBCPP writes an adjusted copy of the physics xml and tells FSMP to use it for that NPC only (needs Faster HDT-SMP with DynamicHDT).
-With Schlong Physics Swapper installed NBCPP leaves genital SMP files alone (setting).
+The SMP part of a preset has multipliers for the whole region (weight, gravity, damping, stiffness, range, frozen) and values per bone:
+- Per bone: mass, gravity, damping, inertia, friction of the bone, and the joint to its parent: angle limits (how far it may swing), rest angle (where the spring pulls to), stiffness and damping of the spring. Angles are radians (1 = 57 degrees).
+- A bone entry matches every SMP bone whose name contains it: Gen01 = NPC Genitals01 [Gen01]. * = all bones of the region.
+- +/- and x work on the value in the SMP xml the NPC uses, so the same preset works for MaleGenitals.xml, MaleGenitalsSoft.xml and MaleGenitalsToAnus.xml.
+NBCPP writes an adjusted copy of the physics xml and tells FSMP to use it for that NPC only (needs Faster HDT-SMP with DynamicHDT).
+Export SMP xml writes tuned copies of every xml with bones of the region to NBCPP\Exports\SMP. Copy them into your own mod to use the tuning for everybody without any runtime switching.
+
+# Schlong Physics Swapper (SPS)
+SPS decides WHO moves the schlong (CBPC when erect, SMP when soft, PPA in scenes) and WHEN. NBCPP only changes HOW MUCH it moves:
+- Hard / erect (CBPC): NBCPP's per-NPC files win over SPS's CBPC config automatically. Use the Genitals region (UBEPS01-06 or *1..*6).
+- Soft (SMP): by default NBCPP leaves genital SMP to SPS. Tune soft for everybody with Export SMP xml, or turn off "leave genitals to SPS" to let NBCPP follow SPS per NPC. NBCPP never switches CBPC / SMP itself and stops for an NPC when another mod keeps switching the file back.
+- Do not use "Apply automatically while editing" for genitals: every CBPC reload makes SPS re-check ownership.
 
 # Inspect: who moves this?
 The Inspect tab shows for one NPC, per region: which CBPC aliases and skeleton nodes move, every config file that changes them (later files win), the final values, which SMP files and bones are active and which collision config is used.

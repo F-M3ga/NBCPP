@@ -9,6 +9,7 @@
 #include "Log.h"
 #include "Resolve.h"
 #include "SMP.h"
+#include "SmpXml.h"
 #include "Util.h"
 
 #include "SKSEMenuFramework.h"
@@ -114,6 +115,7 @@ namespace NBCPP::UI
 			if (auto task = SKSE::GetTaskInterface()) {
 				task->AddTask([]() {
 					Store::Get().LoadAll();
+					SMP::ScanFiles();
 					Apply::ApplyAll();
 				});
 			}
@@ -214,6 +216,11 @@ namespace NBCPP::UI
 			EndChild();
 		}
 
+		bool SimpleSliders(SimpleParams& s, bool a_forNpc);
+		bool SmpSliders(SmpParams& s);
+		std::string CbpcLabel(const std::string& a_region);
+		std::string SmpLabel(const std::string& a_region);
+
 		// ------------------------------------------------------------ NPC tab
 		void __stdcall RenderNpcs()
 		{
@@ -237,9 +244,9 @@ namespace NBCPP::UI
 					TextColored(kYellow, "Spawned NPC: an assignment only works in the current save.");
 				}
 				TextDisabled("(none) = not assigned: rules (Rules tab) or your normal physics decide.");
-				auto it = store.npcs.find(g_target.key);
 				for (auto& region : Config().regions) {
 					PushID(region.name.c_str());
+					auto it = store.npcs.find(g_target.key);  // looked up again: Assign below may change the map
 					std::string current;
 					if (it != store.npcs.end()) {
 						if (auto r = it->second.regions.find(region.name); r != it->second.regions.end()) {
@@ -266,6 +273,29 @@ namespace NBCPP::UI
 					if (!current.empty() && !lib.Find(region.name, current)) {
 						SameLine();
 						TextColored(kYellow, "preset missing");
+					}
+					it = store.npcs.find(g_target.key);
+					if (it != store.npcs.end() && it->second.regions.count(region.name)) {
+						current = it->second.regions.at(region.name);
+						NBCPP::Tweak tweak;
+						if (auto tw = it->second.tweaks.find(region.name); tw != it->second.tweaks.end()) {
+							tweak = tw->second;
+						}
+						SameLine();
+						const auto label = std::format("Sliders for this NPC{}###tweak", tweak.IsNeutral() ? "" : " (changed)");
+						if (TreeNode(label.c_str())) {
+							bool ch = false;
+							TextDisabled("Only for %s, on top of %s. The preset itself is not changed.", g_target.name.c_str(), current.c_str());
+							SeparatorText(CbpcLabel(region.name).c_str());
+							ch |= SimpleSliders(tweak.simple, true);
+							SeparatorText(SmpLabel(region.name).c_str());
+							ch |= SmpSliders(tweak.smp);
+							if (ch) {
+								store.SetTweak(g_target.key, region.name, tweak);
+								Apply::NotifyEdited();
+							}
+							TreePop();
+						}
 					}
 					PopID();
 				}
@@ -685,11 +715,63 @@ namespace NBCPP::UI
 			return changed;
 		}
 
-		void RenderSimple()
+		bool AddSlider(const char* a_label, float& a_v, float a_lo, float a_hi, const std::string& a_tip)
 		{
-			auto& s = g_edit.simple;
+			bool changed = false;
+			PushID(a_label);
+			SetNextItemWidth(260.0f);
+			if (SliderFloat(a_label, &a_v, a_lo, a_hi, "%+.3f")) {
+				changed = true;
+			}
+			Tip(a_tip + "\n0 = unchanged. Ctrl+click to type.");
+			SameLine();
+			if (SmallButton("0")) {
+				a_v = 0.0f;
+				changed = true;
+			}
+			Tip("Reset to 0");
+			if (!std::isfinite(a_v)) {
+				a_v = 0.0f;
+			}
+			a_v = std::clamp(a_v, -100.0f, 100.0f);
+			PopID();
+			return changed;
+		}
+
+		std::string CbpcLabel(const std::string& a_region)
+		{
+			auto r = Config().FindRegion(a_region);
+			if (r && !r->cbpcLabel.empty()) {
+				return r->cbpcLabel;
+			}
+			return Util::IContains(a_region, "genital") ? "Hard / erect (CBPC)" : "CBPC (bounce)";
+		}
+
+		std::string SmpLabel(const std::string& a_region)
+		{
+			auto r = Config().FindRegion(a_region);
+			if (r && !r->smpLabel.empty()) {
+				return r->smpLabel;
+			}
+			return Util::IContains(a_region, "genital") ? "Soft (SMP)" : "SMP (Faster HDT-SMP)";
+		}
+
+		// a_forNpc: sliders of one NPC on top of its preset
+		bool SimpleSliders(SimpleParams& s, bool a_forNpc)
+		{
 			bool ch = false;
-			TextDisabled("Simple sliders work on top of the advanced values (and on your normal values for everything else).");
+			if (RadioButton(a_forNpc ? "On the preset" : "On the values of this preset", !s.onNormal)) {
+				s.onNormal = false;
+				ch = true;
+			}
+			SameLine();
+			if (RadioButton("On your normal values", s.onNormal)) {
+				s.onNormal = true;
+				ch = true;
+			}
+			HelpMarker(a_forNpc ?
+			               "On the preset: x1.2 = 20% more than the preset gives (e.g. 20% more than Firm_Big).\nOn your normal values: x1.2 = 20% more than your installed CBPC values, the preset's own value for that slider is ignored." :
+			               "On the values of this preset: the sliders scale what the advanced values give.\nOn your normal values: the sliders scale your installed CBPC values and replace the advanced value for the same parameter.");
 			ch |= FactorSlider("Bounce (overall)", s.bounce, 0.0f, 3.0f, "amplitude: how strongly everything reacts to movement.");
 			ch |= FactorSlider("Up / down", s.upDown, 0.0f, 3.0f, "linearZ: vertical jiggle.");
 			ch |= FactorSlider("Side to side", s.sideToSide, 0.0f, 3.0f, "linearX: sideways jiggle (and how far breasts spread apart).");
@@ -699,17 +781,46 @@ namespace NBCPP::UI
 			ch |= FactorSlider("Damping (settle)", s.damping, 0.1f, 4.0f, "damping: higher = stops wobbling sooner. Lower = keeps bouncing.");
 			ch |= FactorSlider("Range (how far)", s.range, 0.0f, 3.0f, "max/min offsets: how far the part may move from rest.");
 			ch |= FactorSlider("Spread", s.spread, 0.0f, 3.0f, "spread forces: movement on one axis pushing another (e.g. breasts moving apart when bouncing).");
-			ch |= FactorSlider("Tip movement", s.tipMovement, 0.0f, 3.0f, "Movement of chain bones 2 and 3 (nipple / tip area) only.");
+			ch |= FactorSlider("Tip movement", s.tipMovement, 0.0f, 3.0f, "Movement of chain bones 2 and higher (nipple / tip area) only.");
+			SeparatorText("Gravity");
+			ch |= AddSlider("Sag (pull down)", s.sag, -0.5f, 1.0f, "Added to CBPC gravityBias: a constant pull downwards. Higher = hangs lower and swings around a lower point.\nMost configs use 0, so this is an amount, not a factor.");
+			ch |= AddSlider("Lift (rest height)", s.lift, -5.0f, 5.0f, "Added to CBPC gravityCorrection: moves the rest position up (+) or down (-), in game units.");
 			SeparatorText("Clothing");
 			TextDisabled("CBPC lowers or raises bounce automatically depending on what the NPC wears.");
 			ch |= FactorSlider("Clothed", s.clothed, 0.0f, 3.0f, "breastClothedAmplitude: bounce when wearing clothes.");
 			ch |= FactorSlider("Light armor", s.lightArmor, 0.0f, 3.0f, "breastLightArmoredAmplitude: bounce in light armor.");
 			ch |= FactorSlider("Heavy armor", s.heavyArmor, 0.0f, 3.0f, "breastHeavyArmoredAmplitude: bounce in heavy armor.");
-			if (Button("Reset simple sliders")) {
+			if (Button("Reset sliders")) {
+				const bool mode = s.onNormal;
+				s = {};
+				s.onNormal = mode;
+				ch = true;
+			}
+			return ch;
+		}
+
+		bool SmpSliders(SmpParams& s)
+		{
+			bool ch = false;
+			ch |= FactorSlider("Weight##smp", s.weight, 0.0f, 3.0f, "Bone mass. Higher = heavier, swings more and slower.");
+			ch |= FactorSlider("Gravity##smp", s.gravity, 0.0f, 3.0f, "How much gravity pulls (sag).");
+			ch |= FactorSlider("Damping##smp", s.damping, 0.25f, 4.0f, "Higher = settles faster / less wobble.");
+			ch |= FactorSlider("Stiffness##smp", s.stiffness, 0.1f, 4.0f, "Spring strength back to rest. Higher = firmer.");
+			ch |= FactorSlider("Range##smp", s.range, 0.0f, 3.0f, "How far it may move (joint limits). Lower = less swing / spread.");
+			if (Checkbox("Frozen (no SMP movement)", &s.frozen)) {
+				ch = true;
+			}
+			if (SmallButton("Reset SMP sliders")) {
 				s = {};
 				ch = true;
 			}
-			if (ch) {
+			return ch;
+		}
+
+		void RenderSimple()
+		{
+			TextDisabled("A few sliders that scale values. They work together with the advanced values.");
+			if (SimpleSliders(g_edit.simple, false)) {
 				g_editDirty = true;
 			}
 		}
@@ -767,27 +878,248 @@ namespace NBCPP::UI
 			HelpMarker("A part is either a group (*, *L, *1 ...) or one exact CBPC alias. When several match, the most exact wins: alias > chain+side > chain > side > all.");
 		}
 
+		// ---- SMP per bone ----
+		std::string BoneShort(const std::string& a_bone)
+		{
+			// "NPC Genitals01 [Gen01]" -> "Gen01"
+			auto lb = a_bone.rfind('[');
+			auto rb = a_bone.rfind(']');
+			if (lb != std::string::npos && rb != std::string::npos && rb > lb + 1) {
+				return a_bone.substr(lb + 1, rb - lb - 1);
+			}
+			return a_bone;
+		}
+
+		std::vector<std::string> BonesOfSelector(const std::string& a_sel)
+		{
+			std::vector<std::string> out;
+			for (auto& b : SMP::RegionBones(g_region)) {
+				if (a_sel == "*" || Util::IEquals(a_sel, b) || Util::IContains(b, a_sel)) {
+					out.push_back(b);
+				}
+			}
+			return out;
+		}
+
+		std::optional<float> SmpBase(const std::string& a_sel, const std::string& a_param)
+		{
+			for (auto& b : BonesOfSelector(a_sel)) {
+				if (auto info = SMP::FindBone(b)) {
+					for (auto key : { a_param, a_param + "X" }) {
+						if (auto it = info->values.find(key); it != info->values.end()) {
+							return it->second;
+						}
+					}
+				}
+			}
+			return std::nullopt;
+		}
+
+		bool IsAngle(const std::string& p)
+		{
+			return Util::IStartsWith(p, "jointAngularLower") || Util::IStartsWith(p, "jointAngularUpper") || Util::IStartsWith(p, "jointAngularRest");
+		}
+
+		bool SmpNumSlider(const char* a_id, NBCPP::Num& a_num, std::optional<float> a_base, const std::string& a_param)
+		{
+			float lo = 0.0f, hi = 1.0f;
+			const char* fmt = "%.4g";
+			const float b = a_base ? std::fabs(*a_base) : 0.0f;
+			switch (a_num.mode) {
+			case NBCPP::Mode::Factor:
+				hi = std::max(3.0f, a_num.v * 1.5f);
+				fmt = "x%.3g";
+				break;
+			case NBCPP::Mode::Relative:
+				hi = IsAngle(a_param) ? 1.0f : std::max({ b * 2.0f, std::fabs(a_num.v) * 1.5f, 0.5f });
+				lo = -hi;
+				fmt = "%+.4g";
+				break;
+			case NBCPP::Mode::Absolute:
+				if (IsAngle(a_param)) {
+					lo = -3.1416f;
+					hi = 3.1416f;
+				} else if (a_param == "linearDamping" || a_param == "angularDamping" || a_param == "friction" || a_param == "rollingFriction" || a_param == "restitution") {
+					hi = 1.0f;
+				} else if (a_param == "gravity") {
+					lo = -1.0f;
+					hi = 3.0f;
+				} else {
+					hi = std::max({ b * 3.0f, std::fabs(a_num.v) * 1.5f, 1.0f });
+					lo = (Util::IContains(a_param, "Lower") || Util::IContains(a_param, "Rest") || a_num.v < 0.0f) ? -hi : 0.0f;
+				}
+				break;
+			}
+			SetNextItemWidth(-1.0f);
+			bool changed = SliderFloat(a_id, &a_num.v, lo, hi, fmt);
+			Tip("Drag, or Ctrl+click to type any value.");
+			if (!std::isfinite(a_num.v)) {
+				a_num.v = 0.0f;
+			}
+			return changed;
+		}
+
+		void RenderSmpBones()
+		{
+			auto bones = SMP::RegionBones(g_region);
+			if (bones.empty()) {
+				TextDisabled("No SMP xml in SKSE\\Plugins\\hdtSkinnedMeshConfigs has moving bones of this region.");
+			}
+			std::vector<std::string> parts;
+			for (auto& [k, _] : g_edit.smpBones) {
+				parts.push_back(k);
+			}
+			std::string removePart;
+			for (auto& part : parts) {
+				auto& params = g_edit.smpBones[part];
+				auto matched = BonesOfSelector(part);
+				auto header = std::format("{}  ({} bone(s), {} value(s))###smpbone_{}", part == "*" ? std::string("All bones of the region (*)") : part, matched.size(), params.size(), part);
+				if (!CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+					continue;
+				}
+				PushID(part.c_str());
+				std::string list;
+				for (auto& b : matched) {
+					list += (list.empty() ? "" : ", ") + b;
+				}
+				TextDisabled("Bones: %s", list.empty() ? "none of your SMP files" : list.c_str());
+				SameLine();
+				if (SmallButton("Remove")) {
+					removePart = part;
+				}
+				if (!params.empty() && BeginTable("smpparams", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+					TableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthFixed, 170.0f);
+					TableSetupColumn("How", ImGuiTableColumnFlags_WidthFixed, 105.0f);
+					TableSetupColumn("Value");
+					TableSetupColumn("File -> result", ImGuiTableColumnFlags_WidthFixed, 170.0f);
+					TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 24.0f);
+					TableHeadersRow();
+					std::string toRemove;
+					for (auto& [param, e] : params) {
+						PushID(param.c_str());
+						const auto base = SmpBase(part, param);
+						TableNextRow();
+						TableNextColumn();
+						TextS(param);
+						Tip(ParamHelp(param));
+						TableNextColumn();
+						SetNextItemWidth(-1.0f);
+						int mode = static_cast<int>(e.w100.mode);
+						if (BeginCombo("##mode", kModeNames[mode])) {
+							for (int m = 0; m < 3; ++m) {
+								if (Selectable(kModeNames[m], m == mode)) {
+									ConvertMode(e.w100, static_cast<NBCPP::Mode>(m), base);
+									e.w0 = e.w100;
+									g_editDirty = true;
+								}
+							}
+							EndCombo();
+						}
+						Tip("Exact: this value. +/- and x: on the value in the SMP xml file the NPC uses (\"normal\" = your installed file).");
+						TableNextColumn();
+						if (SmpNumSlider("##v", e.w100, base, param)) {
+							e.w0 = e.w100;
+							g_editDirty = true;
+						}
+						TableNextColumn();
+						float r = 0.0f;
+						if (Resolve::Apply(e.w100, base, r)) {
+							if (IsAngle(param)) {
+								TextDisabled("%s -> %s (%.0f deg)", base ? Util::FormatFloat(*base).c_str() : "?", Util::FormatFloat(r).c_str(), r * 57.2958f);
+							} else {
+								TextDisabled("%s -> %s", base ? Util::FormatFloat(*base).c_str() : "?", Util::FormatFloat(r).c_str());
+							}
+						} else {
+							TextColored(kYellow, "not in file");
+							Tip("The xml has no value for this, so +/- and x do nothing. Use Exact.");
+						}
+						TableNextColumn();
+						if (SmallButton("x")) {
+							toRemove = param;
+						}
+						PopID();
+					}
+					EndTable();
+					if (!toRemove.empty()) {
+						params.erase(toRemove);
+						g_editDirty = true;
+					}
+				}
+				SetNextItemWidth(260.0f);
+				if (BeginCombo("Add parameter##smp", "choose...")) {
+					std::vector<std::string> all;
+					for (auto& p : SmpXml::BoneParams()) {
+						all.push_back(p);
+						if (Util::IStartsWith(p, "joint") || p == "inertia") {
+							for (const char* ax : { "X", "Y", "Z" }) {
+								all.push_back(p + ax);
+							}
+						}
+					}
+					for (auto& p : all) {
+						if (params.count(p)) {
+							continue;
+						}
+						if (Selectable(p.c_str())) {
+							params[p] = { { NBCPP::Mode::Factor, 1.0f }, { NBCPP::Mode::Factor, 1.0f } };
+							if (!SmpBase(part, p)) {
+								params[p] = { { NBCPP::Mode::Absolute, 0.0f }, { NBCPP::Mode::Absolute, 0.0f } };
+							}
+							g_editDirty = true;
+						}
+						Tip(ParamHelp(p));
+					}
+					EndCombo();
+				}
+				PopID();
+			}
+			if (!removePart.empty()) {
+				g_edit.smpBones.erase(removePart);
+				g_editDirty = true;
+			}
+			SetNextItemWidth(260.0f);
+			if (BeginCombo("Add bone", "choose...")) {
+				std::vector<std::string> options{ "*" };
+				for (auto& b : bones) {
+					options.push_back(BoneShort(b));
+				}
+				for (auto& o : options) {
+					if (g_edit.smpBones.count(o)) {
+						continue;
+					}
+					if (Selectable(o == "*" ? "All bones of the region (*)" : o.c_str())) {
+						g_edit.smpBones[o];
+						g_editDirty = true;
+					}
+				}
+				EndCombo();
+			}
+			HelpMarker("A bone entry matches every SMP bone whose name contains it (Gen01 = NPC Genitals01 [Gen01]). The longest match wins, * is for all bones.\n"
+					   "Joint values belong to the joint that connects the bone to its parent: limits and rest angle are in radians (1 = 57 degrees).");
+		}
+
 		void RenderSmp()
 		{
-			auto& s = g_edit.smp;
-			bool ch = false;
 			if (!SMP::Available()) {
-				TextColored(kYellow, "Faster HDT-SMP not found (or SMP disabled in settings): these values are kept but not used.");
+				TextColored(kYellow, "Faster HDT-SMP not found (or SMP disabled in settings): these values are kept but not used in game.");
 			}
-			ch |= FactorSlider("Weight##smp", s.weight, 0.0f, 3.0f, "Bone mass. Higher = heavier, swings more and slower.");
-			ch |= FactorSlider("Gravity##smp", s.gravity, 0.0f, 3.0f, "How much gravity pulls (sag).");
-			ch |= FactorSlider("Damping##smp", s.damping, 0.25f, 4.0f, "Higher = settles faster / less wobble.");
-			ch |= FactorSlider("Stiffness##smp", s.stiffness, 0.1f, 4.0f, "Spring strength back to rest. Higher = firmer.");
-			ch |= FactorSlider("Range##smp", s.range, 0.0f, 3.0f, "How far it may move. Lower = less squish / spread.");
-			if (Checkbox("Frozen (no SMP movement for this region)", &s.frozen)) {
-				ch = true;
+			if (Env::SPSLoaded() && Util::IContains(g_region, "genital") && Config().smpSkipGenitalsWithSPS) {
+				TextColored(kYellow, "Schlong Physics Swapper: genital SMP is left to SPS (setting). Use 'Export SMP xml' below for everybody, or switch the setting to follow SPS.");
 			}
-			if (Button("Reset SMP")) {
-				s = {};
-				ch = true;
-			}
-			if (ch) {
+			SeparatorText("Multipliers (whole region)");
+			if (SmpSliders(g_edit.smp)) {
 				g_editDirty = true;
+			}
+			SeparatorText("Per bone");
+			RenderSmpBones();
+			SeparatorText("Export");
+			if (Button("Export SMP xml")) {
+				g_status = SMP::ExportRegion(g_region, g_edit.Smp(), std::format("preset {}/{}", g_region, g_presetName));
+			}
+			Tip("Writes tuned copies of every SMP xml with bones of this region to NBCPP\\Exports\\SMP.\nCopy them into your own mod to use this SMP tuning for everybody, without NBCPP switching files at runtime.");
+			SameLine();
+			if (SmallButton("Rescan SMP files")) {
+				SMP::ScanFiles();
 			}
 		}
 
@@ -1062,7 +1394,7 @@ namespace NBCPP::UI
 			}
 			TextDisabled("Used by %d NPC(s) and %d rule(s). Everything you do not set keeps your normal physics.", users, ruleUsers);
 
-			SeparatorText("CBPC (bounce)");
+			SeparatorText(CbpcLabel(g_region).c_str());
 			if (RadioButton("Simple", !g_advanced)) {
 				g_advanced = false;
 			}
@@ -1077,7 +1409,7 @@ namespace NBCPP::UI
 				RenderSimple();
 			}
 
-			if (CollapsingHeader("SMP (Faster HDT-SMP) - multipliers")) {
+			if (CollapsingHeader((SmpLabel(g_region) + "###smpsection").c_str())) {
 				RenderSmp();
 			}
 			if (CollapsingHeader("Collision")) {
@@ -1558,6 +1890,9 @@ namespace NBCPP::UI
 			SameLine();
 			ch |= Checkbox("SMP: apply when NPCs load / change clothes", &cfg.smpAutoApply);
 			ch |= Checkbox("SMP: leave genitals to Schlong Physics Swapper", &cfg.smpSkipGenitalsWithSPS);
+			Tip("On: NBCPP never touches genital SMP while SPS is installed (use Export SMP xml to tune soft for everybody).\n"
+				"Off = follow SPS: NBCPP tunes the genital SMP file each NPC uses. It never switches CBPC / SMP itself and stops for an NPC\n"
+				"when another mod keeps switching the file back. Test it on yourself first.");
 			ch |= Checkbox("Collision presets", &cfg.collisionEnabled);
 			ch |= Checkbox("Debug log", &cfg.debugLog);
 			SetNextItemWidth(160.0f);

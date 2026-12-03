@@ -58,7 +58,7 @@ namespace NBCPP
 		}
 	};
 
-	// Simple mode sliders (factors, 1 = unchanged). Applied on top of the advanced values.
+	// Simple mode sliders (factors, 1 = unchanged). Sag / Lift are added (0 = unchanged).
 	struct SimpleParams
 	{
 		float bounce{ 1.0f };      // amplitude
@@ -74,6 +74,15 @@ namespace NBCPP
 		float clothed{ 1.0f };     // breastClothedAmplitude
 		float lightArmor{ 1.0f };  // breastLightArmoredAmplitude
 		float heavyArmor{ 1.0f };  // breastHeavyArmoredAmplitude
+		float sag{ 0.0f };         // + gravityBias (pull down)
+		float lift{ 0.0f };        // + gravityCorrection (rest position up)
+		bool onNormal{ false };    // false: on top of the preset values, true: on your normal (installed) values
+
+		std::string Signature() const
+		{
+			return std::format("{}{}{}{}{}{}{}{}{}{}{}{}{}|{}|{}|{}", bounce, upDown, sideToSide, frontBack, rotation, stiffness, damping, range, spread,
+				tipMovement, clothed, lightArmor, heavyArmor, sag, lift, onNormal ? 1 : 0);
+		}
 
 		bool IsNeutral() const
 		{
@@ -82,7 +91,36 @@ namespace NBCPP
 					return false;
 				}
 			}
-			return true;
+			return std::fabs(sag) < 1e-6f && std::fabs(lift) < 1e-6f;
 		}
+	};
+
+	// SMP tuning of one region for one NPC: multipliers + per bone values ([SMP] "Gen01.mass = x1.2").
+	struct SmpTuning
+	{
+		SmpParams mult;
+		EntryMap bones;  // bone selector -> param -> value (weight 100 value is used)
+
+		bool IsNeutral() const { return mult.IsNeutral() && bones.empty(); }
+		std::string Signature() const
+		{
+			std::string s = mult.Signature();
+			for (auto& [sel, params] : bones) {
+				for (auto& [p, e] : params) {
+					s += std::format("|{}.{}={}:{}", sel, p, static_cast<int>(e.w100.mode), e.w100.v);
+				}
+			}
+			return s;
+		}
+	};
+
+	// Per NPC adjustments on top of the assigned preset of one region.
+	struct Tweak
+	{
+		SimpleParams simple;  // CBPC sliders (on the preset, or on your normal values)
+		SmpParams smp;        // SMP multipliers (on the preset's SMP)
+
+		bool IsNeutral() const { return simple.IsNeutral() && smp.IsNeutral(); }
+		std::string Signature() const { return simple.Signature() + "#" + smp.Signature(); }
 	};
 }

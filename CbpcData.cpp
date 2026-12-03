@@ -1,4 +1,5 @@
 #include "CbpcData.h"
+#include "Resolve.h"
 #include "Config.h"
 #include "Log.h"
 #include "Util.h"
@@ -185,6 +186,16 @@ namespace NBCPP
 				}
 			}
 			bounce.push_back(std::move(bf));
+		}
+		// what CBPC itself does: every mapped alias starts with CBPC's defaults, shorthands fill the explicit values
+		std::set<std::string> mapped;
+		for (auto& l : map) {
+			mapped.insert(l.alias);
+		}
+		for (auto& alias : mapped) {
+			auto& params = base[alias];
+			Resolve::AddCbpcDefaults(params);
+			Resolve::ResolveGenericParams(params);
 		}
 		for (auto& p : collisions) {
 			if (!Util::ReadText(p, text)) {

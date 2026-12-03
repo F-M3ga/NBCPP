@@ -260,6 +260,76 @@ namespace NBCPP
 		loaded = true;
 	}
 
+	namespace
+	{
+		struct TweakField
+		{
+			const char* key;
+			float SimpleParams::*simple;
+			float SmpParams::*smp;
+			float def;
+		};
+		const TweakField kTweakFields[] = {
+			{ "bounce", &SimpleParams::bounce, nullptr, 1 },
+			{ "upDown", &SimpleParams::upDown, nullptr, 1 },
+			{ "sideToSide", &SimpleParams::sideToSide, nullptr, 1 },
+			{ "frontBack", &SimpleParams::frontBack, nullptr, 1 },
+			{ "rotation", &SimpleParams::rotation, nullptr, 1 },
+			{ "stiffness", &SimpleParams::stiffness, nullptr, 1 },
+			{ "damping", &SimpleParams::damping, nullptr, 1 },
+			{ "range", &SimpleParams::range, nullptr, 1 },
+			{ "spread", &SimpleParams::spread, nullptr, 1 },
+			{ "tipMovement", &SimpleParams::tipMovement, nullptr, 1 },
+			{ "clothed", &SimpleParams::clothed, nullptr, 1 },
+			{ "lightArmor", &SimpleParams::lightArmor, nullptr, 1 },
+			{ "heavyArmor", &SimpleParams::heavyArmor, nullptr, 1 },
+			{ "sag", &SimpleParams::sag, nullptr, 0 },
+			{ "lift", &SimpleParams::lift, nullptr, 0 },
+			{ "smpWeight", nullptr, &SmpParams::weight, 1 },
+			{ "smpGravity", nullptr, &SmpParams::gravity, 1 },
+			{ "smpDamping", nullptr, &SmpParams::damping, 1 },
+			{ "smpStiffness", nullptr, &SmpParams::stiffness, 1 },
+			{ "smpRange", nullptr, &SmpParams::range, 1 },
+		};
+
+		Tweak TweakFromJson(const Json::Value& j)
+		{
+			Tweak t;
+			for (auto& f : kTweakFields) {
+				float v = static_cast<float>(j.GetNumber(f.key, f.def));
+				if (!std::isfinite(v)) {
+					v = f.def;
+				}
+				v = f.def == 0 ? std::clamp(v, -100.0f, 100.0f) : std::clamp(v, 0.0f, 20.0f);
+				if (f.simple) {
+					t.simple.*(f.simple) = v;
+				} else {
+					t.smp.*(f.smp) = v;
+				}
+			}
+			t.simple.onNormal = Util::IEquals(j.GetString("mode", "preset"), "normal");
+			t.smp.frozen = j.GetBool("smpFrozen", false);
+			t.smp.damping = std::max(t.smp.damping, 0.05f);
+			return t;
+		}
+
+		Json::Value TweakToJson(const Tweak& t)
+		{
+			auto j = Json::Value::MakeObject();
+			j.Set("mode", Json::Value::Str(t.simple.onNormal ? "normal" : "preset"));
+			for (auto& f : kTweakFields) {
+				const float v = f.simple ? t.simple.*(f.simple) : t.smp.*(f.smp);
+				if (std::fabs(v - f.def) > 1e-6f) {
+					j.Set(f.key, Json::Value::Num(v));
+				}
+			}
+			if (t.smp.frozen) {
+				j.Set("smpFrozen", Json::Value::Bool(true));
+			}
+			return j;
+		}
+	}
+
 	void Store::LoadManaged()
 	{
 		std::lock_guard g(lock);
@@ -293,6 +363,17 @@ namespace NBCPP
 					}
 				}
 			}
+			if (auto tw = j.Get("tweaks"); tw && tw->IsObject()) {
+				for (std::size_t k = 0; k < tw->keys.size(); ++k) {
+					auto region = Util::SafeName(tw->keys[k]);
+					if (npc.regions.count(region) && tw->items[k].IsObject()) {
+						auto t = TweakFromJson(tw->items[k]);
+						if (!t.IsNeutral()) {
+							npc.tweaks[region] = t;
+						}
+					}
+				}
+			}
 			if (!npc.regions.empty()) {
 				npcs[key] = std::move(npc);
 			}
@@ -323,6 +404,13 @@ namespace NBCPP
 				p.Set(region, Json::Value::Str(preset));
 			}
 			j.Set("presets", p);
+			auto tw = Json::Value::MakeObject();
+			for (auto& [region, t] : npc.tweaks) {
+				if (npc.regions.count(region) && !t.IsNeutral()) {
+					tw.Set(region, TweakToJson(t));
+				}
+			}
+			j.Set("tweaks", tw);
 			list.Set(key, j);
 		}
 		root.Set("npcs", list);
@@ -462,6 +550,7 @@ namespace NBCPP
 		if (a_preset.empty()) {
 			if (auto it = npcs.find(a_key); it != npcs.end()) {
 				it->second.regions.erase(a_region);
+				it->second.tweaks.erase(a_region);
 				if (it->second.regions.empty()) {
 					npcs.erase(it);
 				}
@@ -472,6 +561,21 @@ namespace NBCPP
 				npc.name = a_name;
 			}
 			npc.regions[a_region] = a_preset;
+		}
+		dirty = true;
+	}
+
+	void Store::SetTweak(const std::string& a_key, const std::string& a_region, const Tweak& a_tweak)
+	{
+		std::lock_guard g(lock);
+		auto it = npcs.find(a_key);
+		if (it == npcs.end() || !it->second.regions.count(a_region)) {
+			return;
+		}
+		if (a_tweak.IsNeutral()) {
+			it->second.tweaks.erase(a_region);
+		} else {
+			it->second.tweaks[a_region] = a_tweak;
 		}
 		dirty = true;
 	}

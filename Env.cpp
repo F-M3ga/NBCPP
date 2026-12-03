@@ -15,6 +15,11 @@ namespace NBCPP::Env
 		return GetModuleHandleW(L"SchlongPhysicsSwapper.dll") != nullptr;
 	}
 
+	bool PPALoaded()
+	{
+		return GetModuleHandleW(L"AccuratePenetration.dll") != nullptr;
+	}
+
 	bool MenuFrameworkLoaded()
 	{
 		return GetModuleHandleW(L"SKSEMenuFramework.dll") != nullptr;
@@ -33,9 +38,10 @@ namespace NBCPP::Env
 
 	std::string Describe()
 	{
-		return std::format("FSMP {}, SPS {}, SKSE Menu Framework {}",
+		return std::format("FSMP {}, SPS {}, PPA {}, SKSE Menu Framework {}",
 			FSMPLoaded() ? "loaded" : "not found",
 			SPSLoaded() ? "loaded" : "not found",
+			PPALoaded() ? "loaded" : "not found",
 			MenuFrameworkLoaded() ? "loaded" : "not found");
 	}
 }

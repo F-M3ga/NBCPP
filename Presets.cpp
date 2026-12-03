@@ -108,6 +108,19 @@ namespace NBCPP
 				(Util::IEquals(section, "CBPC") ? p.cbpc : p.collision)[a][prm] = e;
 			} else if (Util::IEquals(section, "Simple")) {
 				bool found = false;
+				if (Util::IEquals(key, "Sag") || Util::IEquals(key, "Lift")) {
+					float v{};
+					if (Util::ParseFloat(value, v)) {
+						(Util::IEquals(key, "Sag") ? p.simple.sag : p.simple.lift) = std::clamp(v, -100.0f, 100.0f);
+					} else {
+						a_errors.push_back(std::format("{} line {}: '{} = {}'", a_fileName, lineNo, key, value));
+					}
+					continue;
+				}
+				if (Util::IEquals(key, "Mode")) {
+					p.simple.onNormal = Util::IEquals(value, "normal");
+					continue;
+				}
 				for (auto& f : kSimpleFields) {
 					if (Util::IEquals(key, f.key)) {
 						found = true;
@@ -120,6 +133,17 @@ namespace NBCPP
 					a_errors.push_back(std::format("{} line {}: unknown simple slider '{}'", a_fileName, lineNo, key));
 				}
 			} else if (Util::IEquals(section, "SMP")) {
+				if (key.find('.') != std::string::npos) {
+					// per bone: "Gen01.mass = x1.2"
+					std::string bone, prm;
+					Entry e;
+					if (!SplitKey(key, bone, prm) || !Resolve::ParseEntry(value, e)) {
+						a_errors.push_back(std::format("{} line {}: '{} = {}'", a_fileName, lineNo, key, value));
+						continue;
+					}
+					p.smpBones[bone][prm] = e;
+					continue;
+				}
 				if (Util::IEquals(key, "Frozen")) {
 					p.smp.frozen = Util::ParseBool(value, false);
 					continue;
@@ -167,9 +191,14 @@ namespace NBCPP
 			}
 		}
 		out << "\n[Simple]\n";
+		out << "# Mode = preset: sliders work on the values above | normal: sliders work on your installed values\n";
+		out << "Mode = " << (a_preset.simple.onNormal ? "normal" : "preset") << "\n";
 		for (auto& f : kSimpleFields) {
 			out << f.key << " = " << Util::FormatFloat(a_preset.simple.*(f.member)) << "\n";
 		}
+		out << "# Sag / Lift are added to gravityBias / gravityCorrection (0 = unchanged)\n";
+		out << "Sag = " << Util::FormatFloat(a_preset.simple.sag) << "\n";
+		out << "Lift = " << Util::FormatFloat(a_preset.simple.lift) << "\n";
 		const auto& s = a_preset.smp;
 		out << "\n[SMP]\n";
 		out << "Weight = " << Util::FormatFloat(s.weight) << "\n";
@@ -178,6 +207,14 @@ namespace NBCPP
 		out << "Stiffness = " << Util::FormatFloat(s.stiffness) << "\n";
 		out << "Range = " << Util::FormatFloat(s.range) << "\n";
 		out << "Frozen = " << (s.frozen ? "true" : "false") << "\n";
+		if (!a_preset.smpBones.empty()) {
+			out << "# per bone: <bone>.<parameter> = value (bone = part of the SMP bone name, e.g. Gen01, or * for every bone of the region)\n";
+		}
+		for (auto& [b, params] : a_preset.smpBones) {
+			for (auto& [prm, e] : params) {
+				out << b << "." << prm << " = " << Resolve::FormatNum(e.w100) << "\n";
+			}
+		}
 		out << "\n[Collision]\n";
 		for (auto& [a, params] : a_preset.collision) {
 			for (auto& [p, e] : params) {

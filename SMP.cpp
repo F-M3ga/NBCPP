@@ -9,9 +9,68 @@
 
 namespace NBCPP::SMP
 {
+	SmpParams Combine(const SmpParams& a, const SmpParams& b)
+	{
+		SmpParams r;
+		r.weight = a.weight * b.weight;
+		r.gravity = a.gravity * b.gravity;
+		r.damping = a.damping * b.damping;
+		r.stiffness = a.stiffness * b.stiffness;
+		r.range = a.range * b.range;
+		r.frozen = a.frozen || b.frozen;
+		return r;
+	}
+
+	std::map<std::string, Num> BoneValues(const EntryMap& a_bones, const std::string& a_bone)
+	{
+		// "*" = every bone of the region, otherwise a part of the bone name; the longest match wins
+		std::map<std::string, std::pair<int, Num>> chosen;
+		for (auto& [sel, params] : a_bones) {
+			int spec = -1;
+			if (sel == "*") {
+				spec = 0;
+			} else if (Util::IEquals(sel, a_bone)) {
+				spec = 1000;
+			} else if (Util::IContains(a_bone, sel)) {
+				spec = static_cast<int>(sel.size());
+			}
+			if (spec < 0) {
+				continue;
+			}
+			for (auto& [p, e] : params) {
+				auto it = chosen.find(p);
+				if (it == chosen.end() || spec >= it->second.first) {
+					chosen[p] = { spec, e.w100 };
+				}
+			}
+		}
+		std::map<std::string, Num> out;
+		for (auto& [p, v] : chosen) {
+			out[p] = v.second;
+		}
+		return out;
+	}
+
+	SmpXml::TuningFor MakeTuning(const std::map<std::string, SmpTuning>& a_regions)
+	{
+		return [a_regions](const std::string& a_bone, SmpXml::BoneTuning& a_out) {
+			auto region = Config().RegionForBone(a_bone);
+			if (!region) {
+				return false;
+			}
+			auto it = a_regions.find(region->name);
+			if (it == a_regions.end()) {
+				return false;
+			}
+			a_out.mult = it->second.mult;
+			a_out.values = BoneValues(it->second.bones, a_bone);
+			return true;
+		};
+	}
+
 	namespace
 	{
-		using RegionParams = std::map<std::string, SmpParams>;  // only non-neutral regions
+		using RegionParams = std::map<std::string, SmpTuning>;  // only non-neutral regions
 
 		std::mutex g_indexLock;
 		std::map<std::string, std::string> g_index;  // lower(generated rel path) -> original rel path
@@ -105,9 +164,23 @@ namespace NBCPP::SMP
 			auto& store = Store::Get();
 			std::lock_guard g(store.lock);
 			auto& lib = PresetLibrary::Get();
+			const ManagedNpc* npc = nullptr;
+			if (auto it = store.npcs.find(Game::KeyFor(a_actor)); it != store.npcs.end()) {
+				npc = &it->second;
+			}
 			for (auto& [region, presetName] : eff) {
-				if (auto p = lib.Find(region, presetName); p && !p->smp.IsNeutral()) {
-					out[region] = p->smp;
+				auto p = lib.Find(region, presetName);
+				if (!p) {
+					continue;
+				}
+				SmpTuning t = p->Smp();
+				if (npc) {
+					if (auto tw = npc->tweaks.find(region); tw != npc->tweaks.end()) {
+						t.mult = Combine(t.mult, tw->second.smp);
+					}
+				}
+				if (!t.IsNeutral()) {
+					out[region] = std::move(t);
 				}
 			}
 			return out;
@@ -127,6 +200,7 @@ namespace NBCPP::SMP
 			for (auto& [region, p] : params) {
 				sig += "|" + region + ":" + p.Signature();
 			}
+			sig += "|v2";
 			const auto hash = Util::Fnv1a(sig + "#" + content);
 			auto stem = Util::SafeName(DiskPath(original).stem().string());
 			const auto fname = std::format("{}_{:016X}.xml", stem.empty() ? "physics" : stem, hash);
@@ -135,15 +209,7 @@ namespace NBCPP::SMP
 
 			std::error_code ec;
 			if (!std::filesystem::exists(disk, ec)) {
-				const auto& cfg = Config();
-				auto result = SmpXml::Adjust(content, [&](const std::string& bone) -> const SmpParams* {
-					auto region = cfg.RegionForBone(bone);
-					if (!region) {
-						return nullptr;
-					}
-					auto it = params.find(region->name);
-					return it == params.end() ? nullptr : &it->second;
-				});
+				auto result = SmpXml::Adjust(content, MakeTuning(params));
 				if (!result.error.empty()) {
 					Log::Issue(Log::Code::E012_SMPXmlInvalid, original + ": " + result.error);
 					return std::nullopt;
@@ -214,8 +280,37 @@ namespace NBCPP::SMP
 			return current;
 		}
 
+		// keys whose physics file keeps being switched back by another mod -> NBCPP stops for them until the next load
+		std::map<std::string, std::deque<std::chrono::steady_clock::time_point>> g_reloadTimes;
+		std::set<std::string> g_blocked;
+
+		bool AllowReload(const std::string& a_key)
+		{
+			std::lock_guard l(g_stateLock);
+			if (g_blocked.count(a_key)) {
+				return false;
+			}
+			auto now = std::chrono::steady_clock::now();
+			auto& q = g_reloadTimes[a_key];
+			q.push_back(now);
+			while (!q.empty() && now - q.front() > std::chrono::seconds(60)) {
+				q.pop_front();
+			}
+			if (q.size() > 6) {  // more than 6 reloads a minute: something keeps undoing it
+				g_blocked.insert(a_key);
+				return false;
+			}
+			return true;
+		}
+
 		void Reload(RE::FormID a_actorId, RE::FormID a_armaId, const std::string& a_key, const std::string& a_target, bool a_targetIsOurs)
 		{
+			if (!AllowReload(a_key)) {
+				if (WarnOnce("pingpong:" + a_key)) {
+					Log::Issue(Log::Code::W113_SmpPingPong, a_key + ": another mod keeps switching this NPC's SMP file back - NBCPP stops for this NPC until the next load (no fight)");
+				}
+				return;
+			}
 			RE::Actor* actor = RE::TESForm::LookupByID<RE::Actor>(a_actorId);
 			RE::TESObjectARMA* arma = RE::TESForm::LookupByID<RE::TESObjectARMA>(a_armaId);
 			if (!actor || !arma) {
@@ -253,7 +348,7 @@ namespace NBCPP::SMP
 				return;
 			}
 			RegionParams params = a_params;
-			if (Config().smpSkipGenitalsWithSPS && Env::SPSLoaded()) {
+			if (Config().smpSkipGenitalsWithSPS && Env::SPSLoaded()) {  // false = "follow SPS": tune the file SPS / the mesh uses
 				// SPS swaps the genital physics itself: never touch genital bones, in any file
 				const bool genitalFile = Util::IContains(original, "genital");
 				std::erase_if(params, [](const auto& kv) { return Util::IContains(kv.first, "genital"); });
@@ -535,5 +630,153 @@ namespace NBCPP::SMP
 	{
 		bool ours = false;
 		return DiskPath(OriginalOf(Normalize(a_fsmpPath), ours));
+	}
+
+	// ------------------------------------------------------------------ installed SMP files
+	namespace
+	{
+		std::mutex g_scanLock;
+		bool g_scanned{ false };
+		std::vector<std::pair<std::string, std::vector<SmpXml::BoneInfo>>> g_files;  // relative name -> dynamic bones
+		std::map<std::string, BoneBase> g_bones;
+		const std::filesystem::path kHdtDir = std::filesystem::path("Data") / "SKSE" / "Plugins" / "hdtSkinnedMeshConfigs";
+	}
+
+	void ScanFiles()
+	{
+		std::lock_guard l(g_scanLock);
+		g_files.clear();
+		g_bones.clear();
+		g_scanned = true;
+		std::error_code ec;
+		std::vector<std::filesystem::path> paths;
+		for (std::filesystem::directory_iterator it(kHdtDir, ec), end; !ec && it != end; it.increment(ec)) {
+			if (it->is_regular_file() && Util::IEquals(it->path().extension().string(), ".xml")) {
+				paths.push_back(it->path());
+			}
+		}
+		std::sort(paths.begin(), paths.end());
+		for (auto& p : paths) {
+			std::string text;
+			if (!Util::ReadText(p, text) || text.size() > 4 * 1024 * 1024) {
+				continue;
+			}
+			auto bones = SmpXml::Describe(text);
+			if (bones.empty()) {
+				continue;
+			}
+			const auto name = "hdtSkinnedMeshConfigs\\" + p.filename().string();
+			for (auto& b : bones) {
+				g_bones.try_emplace(b.name, BoneBase{ name, b.values });
+			}
+			g_files.emplace_back(name, std::move(bones));
+		}
+		Log::Debug(std::format("SMP scan: {} xml files with dynamic bones, {} bones", g_files.size(), g_bones.size()));
+	}
+
+	namespace
+	{
+		void EnsureScanned()
+		{
+			bool need = false;
+			{
+				std::lock_guard l(g_scanLock);
+				need = !g_scanned;
+			}
+			if (need) {
+				ScanFiles();
+			}
+		}
+	}
+
+	std::vector<std::string> RegionBones(const std::string& a_region)
+	{
+		EnsureScanned();
+		std::lock_guard l(g_scanLock);
+		std::vector<std::string> out;
+		for (auto& [name, _] : g_bones) {
+			if (auto r = Config().RegionForBone(name); r && Util::IEquals(r->name, a_region)) {
+				out.push_back(name);
+			}
+		}
+		return out;
+	}
+
+	std::optional<BoneBase> FindBone(const std::string& a_bone)
+	{
+		EnsureScanned();
+		std::lock_guard l(g_scanLock);
+		auto it = g_bones.find(a_bone);
+		if (it == g_bones.end()) {
+			return std::nullopt;
+		}
+		return it->second;
+	}
+
+	std::vector<std::string> FilesWithRegion(const std::string& a_region)
+	{
+		EnsureScanned();
+		std::lock_guard l(g_scanLock);
+		std::vector<std::string> out;
+		for (auto& [file, bones] : g_files) {
+			for (auto& b : bones) {
+				if (auto r = Config().RegionForBone(b.name); r && Util::IEquals(r->name, a_region)) {
+					out.push_back(file);
+					break;
+				}
+			}
+		}
+		return out;
+	}
+
+	std::string ExportRegion(const std::string& a_region, const SmpTuning& a_tuning, const std::string& a_label)
+	{
+		const auto files = FilesWithRegion(a_region);
+		if (files.empty()) {
+			return "No SMP xml in SKSE\\Plugins\\hdtSkinnedMeshConfigs has bones of " + a_region + ".";
+		}
+		const auto dir = kExportDir / "SMP";
+		std::map<std::string, SmpTuning> regions{ { a_region, a_tuning } };
+		const auto tuning = MakeTuning(regions);
+		int written = 0, failed = 0;
+		std::string names;
+		for (auto& f : files) {
+			std::string text;
+			const auto base = f.substr(f.find_last_of("\\/") + 1);  // "hdtSkinnedMeshConfigs\\X.xml" -> "X.xml"
+			if (!Util::ReadText(kHdtDir / base, text)) {
+				Log::Issue(Log::Code::E008_SMPFileMissing, f);
+				++failed;
+				continue;
+			}
+			auto r = SmpXml::Adjust(text, tuning);
+			if (!r.error.empty()) {
+				Log::Issue(Log::Code::E012_SMPXmlInvalid, f + ": " + r.error);
+				++failed;
+				continue;
+			}
+			const auto fileName = std::filesystem::path(base);
+			const auto out = SmpXml::MarkCopy(r.text, std::format("{} - copy of {} with {} (copy it into your own mod to use it for everybody)", kMarker, f, a_label));
+			std::string err;
+			if (!Util::IsOursOrMissing(dir / fileName, kMarker) || !Util::WriteTextAtomic(dir / fileName, out, err)) {
+				Log::Issue(Log::Code::E003_WriteFailed, (dir / fileName).string() + " " + err);
+				++failed;
+				continue;
+			}
+			++written;
+			names += (names.empty() ? "" : ", ") + fileName.string();
+		}
+		auto msg = std::format("Exported {} file(s) to Data\\SKSE\\Plugins\\NBCPP\\Exports\\SMP (MO2: Overwrite): {}.", written, names);
+		if (failed) {
+			msg += std::format(" {} failed (see log).", failed);
+		}
+		msg += " Copy them into your own mod's SKSE\\Plugins\\hdtSkinnedMeshConfigs to use them for every NPC.";
+		return msg;
+	}
+
+	void ClearBlocked()
+	{
+		std::lock_guard l(g_stateLock);
+		g_blocked.clear();
+		g_reloadTimes.clear();
 	}
 }

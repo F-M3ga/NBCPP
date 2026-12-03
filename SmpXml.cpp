@@ -1,4 +1,5 @@
 #include "SmpXml.h"
+#include "Resolve.h"
 
 namespace NBCPP::SmpXml
 {
@@ -198,24 +199,105 @@ namespace NBCPP::SmpXml
 			return std::clamp(out, 0.0f, 0.999f);
 		}
 
-		float ElementValue(const std::vector<Element>& elems, const std::string& tag, float def)
+		bool ReadText(const std::string& elementText, float& v)
 		{
-			for (auto& e : elems) {
-				if (e.tag == tag) {
-					auto copy = e.text;
-					float v = def;
-					auto gt = copy.find('>');
-					auto lt = copy.find('<', gt == std::string::npos ? 0 : gt);
-					if (gt != std::string::npos && lt != std::string::npos && ParseNum(copy.substr(gt + 1, lt - gt - 1), v)) {
-						return v;
-					}
-				}
-			}
-			return def;
+			auto gt = elementText.find('>');
+			auto lt = elementText.find('<', gt == std::string::npos ? 0 : gt);
+			return gt != std::string::npos && lt != std::string::npos && ParseNum(elementText.substr(gt + 1, lt - gt - 1), v);
 		}
 
-		// Builds a full bone body: default elements overridden by the bone's own elements, then scaled.
-		std::string BuildBone(const std::vector<Element>& defaults, const std::vector<Element>& own, const SmpParams& p)
+		bool ReadAxis(const std::string& elementText, char axis, float& v)
+		{
+			std::string key = std::string(" ") + axis + "=\"";
+			auto pos = elementText.find(key);
+			if (pos == std::string::npos) {
+				return false;
+			}
+			auto start = pos + key.size();
+			auto end = elementText.find('"', start);
+			return end != std::string::npos && ParseNum(elementText.substr(start, end - start), v);
+		}
+
+		// <tag x="1" y="2" z="3"/>: fn(axisIndex, value) -> new value
+		void EditXYZ(std::string& elementText, const std::function<float(int, float)>& fn)
+		{
+			int i = 0;
+			for (const char* axis : { "x", "y", "z" }) {
+				std::string key = std::string(" ") + axis + "=\"";
+				auto pos = elementText.find(key);
+				if (pos != std::string::npos) {
+					auto start = pos + key.size();
+					auto end = elementText.find('"', start);
+					float v{};
+					if (end != std::string::npos && ParseNum(elementText.substr(start, end - start), v)) {
+						elementText = elementText.substr(0, start) + Num(fn(i, v)) + elementText.substr(end);
+					}
+				}
+				++i;
+			}
+		}
+
+		float ApplyNum(const NBCPP::Num& n, float base)
+		{
+			float out = base;
+			Resolve::Apply(n, base, out);
+			return std::isfinite(out) ? out : base;
+		}
+
+		// bone parameter name -> xml element
+		struct BoneField
+		{
+			const char* param;
+			const char* tag;
+			bool xyz;
+		};
+		constexpr BoneField kBoneFields[] = {
+			{ "mass", "mass", false },
+			{ "gravity", "gravity-factor", false },
+			{ "linearDamping", "linearDamping", false },
+			{ "angularDamping", "angularDamping", false },
+			{ "friction", "friction", false },
+			{ "rollingFriction", "rollingFriction", false },
+			{ "restitution", "restitution", false },
+			{ "inertia", "inertia", true },
+		};
+
+		struct JointField
+		{
+			const char* param;
+			const char* tag;
+		};
+		constexpr JointField kJointFields[] = {
+			{ "jointLinearLower", "linearLowerLimit" },
+			{ "jointLinearUpper", "linearUpperLimit" },
+			{ "jointAngularLower", "angularLowerLimit" },
+			{ "jointAngularUpper", "angularUpperLimit" },
+			{ "jointLinearStiffness", "linearStiffness" },
+			{ "jointAngularStiffness", "angularStiffness" },
+			{ "jointLinearDamping", "linearDamping" },
+			{ "jointAngularDamping", "angularDamping" },
+			{ "jointLinearRest", "linearEquilibrium" },
+			{ "jointAngularRest", "angularEquilibrium" },
+			{ "jointLinearBounce", "linearBounce" },
+			{ "jointAngularBounce", "angularBounce" },
+		};
+
+		// value for "param" or "paramX"/"paramY"/"paramZ" (axis wins)
+		const NBCPP::Num* FindValue(const std::map<std::string, NBCPP::Num>& values, const std::string& param, int axis)
+		{
+			if (axis >= 0) {
+				static const char* ax[] = { "X", "Y", "Z" };
+				if (auto it = values.find(param + ax[axis]); it != values.end()) {
+					return &it->second;
+				}
+			}
+			if (auto it = values.find(param); it != values.end()) {
+				return &it->second;
+			}
+			return nullptr;
+		}
+
+		std::vector<Element> Merge(const std::vector<Element>& defaults, const std::vector<Element>& own)
 		{
 			std::vector<Element> merged = defaults;
 			for (auto& e : own) {
@@ -226,6 +308,52 @@ namespace NBCPP::SmpXml
 					merged.push_back(e);
 				}
 			}
+			return merged;
+		}
+
+		Element* FindElem(std::vector<Element>& elems, const std::string& tag)
+		{
+			auto it = std::find_if(elems.begin(), elems.end(), [&](const Element& e) { return e.tag == tag; });
+			return it == elems.end() ? nullptr : &*it;
+		}
+
+		// Builds a full bone body: default elements overridden by the bone's own elements, then tuned.
+		std::string BuildBone(const std::vector<Element>& defaults, const std::vector<Element>& own, const BoneTuning& t)
+		{
+			auto merged = Merge(defaults, own);
+			// 1. per bone values (exact / +- / x of the file's value)
+			for (auto& f : kBoneFields) {
+				bool any = false;
+				for (int a = -1; a < 3; ++a) {
+					any = any || FindValue(t.values, f.param, a) != nullptr;
+				}
+				if (!any) {
+					continue;
+				}
+				Element* e = FindElem(merged, f.tag);
+				if (!e) {
+					merged.push_back({ f.tag, f.xyz ? std::format("<{} x=\"0\" y=\"0\" z=\"0\"/>", f.tag) :
+					                                   std::format("<{}>{}</{}>", f.tag, f.param == std::string("gravity") ? "1" : "0", f.tag) });
+					e = &merged.back();
+				}
+				if (f.xyz) {
+					EditXYZ(e->text, [&](int axis, float v) {
+						const auto* n = FindValue(t.values, f.param, axis);
+						return n ? ApplyNum(*n, v) : v;
+					});
+				} else {
+					const auto* n = FindValue(t.values, f.param, -1);
+					ScaleText(e->text, [&](float v) {
+						float out = ApplyNum(*n, v);
+						if (f.param == std::string("linearDamping") || f.param == std::string("angularDamping")) {
+							out = std::clamp(out, 0.0f, 0.999f);
+						}
+						return std::max(out, f.param == std::string("gravity") ? -100.0f : 0.0f);
+					});
+				}
+			}
+			// 2. region multipliers (preset sliders) on top
+			const auto& p = t.mult;
 			bool hasGravity = false;
 			for (auto& e : merged) {
 				if (e.tag == "mass") {
@@ -247,24 +375,37 @@ namespace NBCPP::SmpXml
 			return out + "\n    ";
 		}
 
-		std::string BuildConstraint(const std::vector<Element>& defaults, const std::vector<Element>& own, const SmpParams& p)
+		// a_own: tuning of bodyA (per bone values used), a_mult: multipliers (from bodyA or bodyB)
+		std::string BuildConstraint(const std::vector<Element>& defaults, const std::vector<Element>& own, const BoneTuning* a_own, const SmpParams& a_mult)
 		{
-			std::vector<Element> merged = defaults;
-			for (auto& e : own) {
-				auto it = std::find_if(merged.begin(), merged.end(), [&](const Element& m) { return m.tag == e.tag; });
-				if (it != merged.end()) {
-					it->text = e.text;
-				} else {
-					merged.push_back(e);
+			auto merged = Merge(defaults, own);
+			if (a_own) {
+				for (auto& f : kJointFields) {
+					bool any = false;
+					for (int a = -1; a < 3; ++a) {
+						any = any || FindValue(a_own->values, f.param, a) != nullptr;
+					}
+					if (!any) {
+						continue;
+					}
+					Element* e = FindElem(merged, f.tag);
+					if (!e) {
+						merged.push_back({ f.tag, std::format("<{} x=\"0\" y=\"0\" z=\"0\"/>", f.tag) });
+						e = &merged.back();
+					}
+					EditXYZ(e->text, [&](int axis, float v) {
+						const auto* n = FindValue(a_own->values, f.param, axis);
+						return n ? ApplyNum(*n, v) : v;
+					});
 				}
 			}
 			for (auto& e : merged) {
 				if (e.tag == "linearLowerLimit" || e.tag == "linearUpperLimit" || e.tag == "angularLowerLimit" || e.tag == "angularUpperLimit") {
-					ScaleXYZ(e.text, p.range);
+					EditXYZ(e.text, [&](int, float v) { return v * a_mult.range; });
 				} else if (e.tag == "linearStiffness" || e.tag == "angularStiffness") {
-					ScaleXYZ(e.text, p.stiffness);
+					EditXYZ(e.text, [&](int, float v) { return v * a_mult.stiffness; });
 				} else if (e.tag == "linearDamping" || e.tag == "angularDamping") {
-					ScaleXYZ(e.text, p.damping);
+					EditXYZ(e.text, [&](int, float v) { return v * a_mult.damping; });
 				}
 			}
 			std::string out;
@@ -273,180 +414,297 @@ namespace NBCPP::SmpXml
 			}
 			return out + "\n        ";
 		}
-	}
 
-	Result Adjust(const std::string& a_xml, const ParamsForBone& a_paramsFor)
-	{
-		Result r;
-		std::string& out = r.text;
-		out.reserve(a_xml.size() + 4096);
-
-		std::vector<Element> boneDefault;        // current <bone-default>
-		std::vector<Element> constraintDefault;  // current <generic-constraint-default>
-
-		auto fail = [&](const std::string& why, std::size_t at) {
-			r.error = std::format("{} (at byte {})", why, at);
-			r.text.clear();
-			return r;
-		};
-
-		std::size_t pos = 0;
-		const auto& s = a_xml;
-		while (pos < s.size()) {
-			auto lt = s.find('<', pos);
-			if (lt == std::string::npos) {
-				out.append(s, pos, std::string::npos);
-				break;
+		std::string OpenOf(const std::string& tagText)
+		{
+			auto open = tagText.substr(0, tagText.size() - 2);
+			while (!open.empty() && std::isspace(static_cast<unsigned char>(open.back()))) {
+				open.pop_back();
 			}
-			out.append(s, pos, lt - pos);
-
-			if (s.compare(lt, 4, "<!--") == 0) {
-				auto end = s.find("-->", lt + 4);
-				if (end == std::string::npos) {
-					return fail("unterminated comment", lt);
-				}
-				out.append(s, lt, end + 3 - lt);
-				pos = end + 3;
-				continue;
-			}
-			if (s.compare(lt, 2, "<?") == 0 || s.compare(lt, 2, "<!") == 0) {
-				auto end = s.find('>', lt);
-				if (end == std::string::npos) {
-					return fail("unterminated declaration", lt);
-				}
-				out.append(s, lt, end + 1 - lt);
-				pos = end + 1;
-				continue;
-			}
-
-			auto gt = FindTagEnd(s, lt);
-			if (gt == std::string::npos) {
-				return fail("unterminated tag", lt);
-			}
-			const bool closing = s[lt + 1] == '/';
-			const bool selfClosing = s[gt - 1] == '/';
-			const auto tag = TagName(s, lt);
-			const auto tagText = s.substr(lt, gt - lt + 1);
-
-			if (closing || tag.empty()) {
-				out += tagText;
-				pos = gt + 1;
-				continue;
-			}
-
-			// elements with a body we care about
-			if (!selfClosing && (tag == "bone-default" || tag == "generic-constraint-default" || tag == "bone" || tag == "generic-constraint" ||
-									tag == "stiffspring-constraint" || tag == "conetwist-constraint")) {
-				auto close = FindClose(s, tag, gt + 1);
-				if (close == std::string::npos) {
-					return fail("missing </" + tag + ">", lt);
-				}
-				const auto inner = s.substr(gt + 1, close - gt - 1);
-				const auto endPos = close + tag.size() + 3;
-				const auto whole = s.substr(lt, endPos - lt);
-
-				std::vector<Element> elems;
-				const bool splitOk = SplitElements(inner, elems);
-
-				if (tag == "bone-default") {
-					if (splitOk) {
-						boneDefault = elems;
-					}
-					out += whole;
-				} else if (tag == "generic-constraint-default") {
-					if (splitOk) {
-						constraintDefault = elems;
-					}
-					out += whole;
-				} else if (tag == "bone") {
-					const auto name = Attr(tagText, "name");
-					const SmpParams* p = name.empty() ? nullptr : a_paramsFor(name);
-					if (p && !p->IsNeutral() && splitOk) {
-						out += tagText + BuildBone(boneDefault, elems, *p) + "</bone>";
-						++r.bones;
-					} else {
-						out += whole;
-					}
-				} else if (tag == "generic-constraint") {
-					auto a = Attr(tagText, "bodyA");
-					auto b = Attr(tagText, "bodyB");
-					const SmpParams* p = a.empty() ? nullptr : a_paramsFor(a);
-					if (!p && !b.empty()) {
-						p = a_paramsFor(b);
-					}
-					if (p && !p->IsNeutral() && splitOk) {
-						out += tagText + BuildConstraint(constraintDefault, elems, *p) + "</generic-constraint>";
-						++r.constraints;
-					} else {
-						out += whole;
-					}
-				} else {
-					// stiffspring / conetwist: unchanged (different parameters)
-					auto a = Attr(tagText, "bodyA");
-					if (!a.empty() && a_paramsFor(a)) {
-						++r.skippedOther;
-					}
-					out += whole;
-				}
-				pos = endPos;
-				continue;
-			}
-
-			// self closing elements that inherit defaults
-			if (selfClosing && tag == "bone") {
-				const auto name = Attr(tagText, "name");
-				const SmpParams* p = name.empty() ? nullptr : a_paramsFor(name);
-				const float defMass = ElementValue(boneDefault, "mass", 0.0f);
-				if (p && !p->IsNeutral() && defMass > 0.0f) {
-					auto open = tagText.substr(0, tagText.size() - 2);
-					while (!open.empty() && std::isspace(static_cast<unsigned char>(open.back()))) {
-						open.pop_back();
-					}
-					out += open + ">" + BuildBone(boneDefault, {}, *p) + "</bone>";
-					++r.bones;
-				} else {
-					out += tagText;
-				}
-				pos = gt + 1;
-				continue;
-			}
-			if (selfClosing && tag == "generic-constraint") {
-				auto a = Attr(tagText, "bodyA");
-				auto b = Attr(tagText, "bodyB");
-				const SmpParams* p = a.empty() ? nullptr : a_paramsFor(a);
-				if (!p && !b.empty()) {
-					p = a_paramsFor(b);
-				}
-				if (p && !p->IsNeutral()) {
-					auto open = tagText.substr(0, tagText.size() - 2);
-					while (!open.empty() && std::isspace(static_cast<unsigned char>(open.back()))) {
-						open.pop_back();
-					}
-					out += open + ">" + BuildConstraint(constraintDefault, {}, *p) + "</generic-constraint>";
-					++r.constraints;
-				} else {
-					out += tagText;
-				}
-				pos = gt + 1;
-				continue;
-			}
-
-			out += tagText;
-			pos = gt + 1;
+			return open + ">";
 		}
 
-		// sanity: same number of bone / constraint openings as before
-		auto count = [](const std::string& t, const char* what) {
+		// Walks the file. Callbacks get the merged elements; their return value replaces the element (empty = unchanged).
+		struct Walker
+		{
+			std::function<std::string(const std::string& name, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults)> bone;
+			std::function<std::string(const std::string& a, const std::string& b, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults)> constraint;
+			std::function<void(const std::string& a)> otherConstraint;
+		};
+
+		std::string Walk(const std::string& s, const Walker& w, std::string& error)
+		{
+			std::string out;
+			out.reserve(s.size() + 4096);
+			std::vector<Element> boneDefault;
+			std::vector<Element> constraintDefault;
+			auto fail = [&](const std::string& why, std::size_t at) {
+				error = std::format("{} (at byte {})", why, at);
+				return std::string{};
+			};
+			std::size_t pos = 0;
+			while (pos < s.size()) {
+				auto lt = s.find('<', pos);
+				if (lt == std::string::npos) {
+					out.append(s, pos, std::string::npos);
+					break;
+				}
+				out.append(s, pos, lt - pos);
+				if (s.compare(lt, 4, "<!--") == 0) {
+					auto end = s.find("-->", lt + 4);
+					if (end == std::string::npos) {
+						return fail("unterminated comment", lt);
+					}
+					out.append(s, lt, end + 3 - lt);
+					pos = end + 3;
+					continue;
+				}
+				if (s.compare(lt, 2, "<?") == 0 || s.compare(lt, 2, "<!") == 0) {
+					auto end = s.find('>', lt);
+					if (end == std::string::npos) {
+						return fail("unterminated declaration", lt);
+					}
+					out.append(s, lt, end + 1 - lt);
+					pos = end + 1;
+					continue;
+				}
+				auto gt = FindTagEnd(s, lt);
+				if (gt == std::string::npos) {
+					return fail("unterminated tag", lt);
+				}
+				const bool closing = s[lt + 1] == '/';
+				const bool selfClosing = s[gt - 1] == '/';
+				const auto tag = TagName(s, lt);
+				const auto tagText = s.substr(lt, gt - lt + 1);
+				if (closing || tag.empty()) {
+					out += tagText;
+					pos = gt + 1;
+					continue;
+				}
+				if (!selfClosing && (tag == "bone-default" || tag == "generic-constraint-default" || tag == "bone" || tag == "generic-constraint" ||
+										tag == "stiffspring-constraint" || tag == "conetwist-constraint")) {
+					auto close = FindClose(s, tag, gt + 1);
+					if (close == std::string::npos) {
+						return fail("missing </" + tag + ">", lt);
+					}
+					const auto inner = s.substr(gt + 1, close - gt - 1);
+					const auto endPos = close + tag.size() + 3;
+					const auto whole = s.substr(lt, endPos - lt);
+					std::vector<Element> elems;
+					const bool splitOk = SplitElements(inner, elems);
+					std::string replaced;
+					if (tag == "bone-default") {
+						if (splitOk) {
+							boneDefault = elems;
+						}
+					} else if (tag == "generic-constraint-default") {
+						if (splitOk) {
+							constraintDefault = elems;
+						}
+					} else if (tag == "bone" && splitOk) {
+						replaced = w.bone(Attr(tagText, "name"), tagText, elems, boneDefault);
+					} else if (tag == "generic-constraint" && splitOk) {
+						replaced = w.constraint(Attr(tagText, "bodyA"), Attr(tagText, "bodyB"), tagText, elems, constraintDefault);
+					} else if (tag != "bone" && tag != "generic-constraint" && w.otherConstraint) {
+						w.otherConstraint(Attr(tagText, "bodyA"));
+					}
+					out += replaced.empty() ? whole : replaced;
+					pos = endPos;
+					continue;
+				}
+				if (selfClosing && tag == "bone") {
+					float defMass = 0.0f;
+					for (auto& e : boneDefault) {
+						if (e.tag == "mass") {
+							ReadText(e.text, defMass);
+						}
+					}
+					std::string replaced = defMass > 0.0f ? w.bone(Attr(tagText, "name"), OpenOf(tagText), {}, boneDefault) : std::string{};
+					out += replaced.empty() ? tagText : replaced;
+					pos = gt + 1;
+					continue;
+				}
+				if (selfClosing && tag == "generic-constraint") {
+					std::string replaced = w.constraint(Attr(tagText, "bodyA"), Attr(tagText, "bodyB"), OpenOf(tagText), {}, constraintDefault);
+					out += replaced.empty() ? tagText : replaced;
+					pos = gt + 1;
+					continue;
+				}
+				out += tagText;
+				pos = gt + 1;
+			}
+			return out;
+		}
+
+		std::size_t Count(const std::string& t, const char* what)
+		{
 			std::size_t n = 0, p = 0;
 			while ((p = t.find(what, p)) != std::string::npos) {
 				++n;
 				++p;
 			}
 			return n;
+		}
+	}
+
+	Result Adjust(const std::string& a_xml, const TuningFor& a_tuningFor)
+	{
+		Result r;
+		std::map<std::string, std::optional<BoneTuning>> cache;
+		auto tuning = [&](const std::string& bone) -> const BoneTuning* {
+			if (bone.empty()) {
+				return nullptr;
+			}
+			auto it = cache.find(bone);
+			if (it == cache.end()) {
+				BoneTuning t;
+				std::optional<BoneTuning> v;
+				if (a_tuningFor(bone, t) && !t.Neutral()) {
+					v = t;
+				}
+				it = cache.emplace(bone, v).first;
+			}
+			return it->second ? &*it->second : nullptr;
 		};
-		if (count(a_xml, "<bone ") != count(out, "<bone ") || count(a_xml, "<generic-constraint ") != count(out, "<generic-constraint ")) {
-			return fail("sanity check failed (element count changed)", 0);
+
+		Walker w;
+		w.bone = [&](const std::string& name, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			const auto* t = tuning(name);
+			if (!t) {
+				return {};
+			}
+			++r.bones;
+			return open + BuildBone(defaults, own, *t) + "</bone>";
+		};
+		w.constraint = [&](const std::string& a, const std::string& b, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			const auto* ta = tuning(a);
+			const auto* tb = ta ? nullptr : tuning(b);
+			if (!ta && !tb) {
+				return {};
+			}
+			const SmpParams& mult = ta ? ta->mult : tb->mult;
+			const bool ownValues = ta && !ta->values.empty();
+			if (!ownValues && mult.IsNeutral()) {
+				return {};
+			}
+			++r.constraints;
+			return open + BuildConstraint(defaults, own, ownValues ? ta : nullptr, mult) + "</generic-constraint>";
+		};
+		w.otherConstraint = [&](const std::string& a) {
+			if (tuning(a)) {
+				++r.skippedOther;
+			}
+		};
+		std::string error;
+		r.text = Walk(a_xml, w, error);
+		if (!error.empty()) {
+			r.error = error;
+			r.text.clear();
+			return r;
+		}
+		if (Count(a_xml, "<bone ") != Count(r.text, "<bone ") || Count(a_xml, "<generic-constraint ") != Count(r.text, "<generic-constraint ")) {
+			r.error = "sanity check failed (element count changed)";
+			r.text.clear();
 		}
 		return r;
+	}
+
+	std::vector<BoneInfo> Describe(const std::string& a_xml)
+	{
+		std::vector<BoneInfo> out;
+		auto find = [&](const std::string& name) -> BoneInfo& {
+			auto it = std::find_if(out.begin(), out.end(), [&](const BoneInfo& b) { return b.name == name; });
+			if (it != out.end()) {
+				return *it;
+			}
+			out.push_back({ name, {} });
+			return out.back();
+		};
+		Walker w;
+		w.bone = [&](const std::string& name, const std::string&, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			auto merged = Merge(defaults, own);
+			float mass = 0.0f;
+			if (auto* e = FindElem(merged, "mass")) {
+				ReadText(e->text, mass);
+			}
+			if (name.empty() || mass <= 0.0f) {
+				return {};
+			}
+			auto& info = find(name);
+			for (auto& f : kBoneFields) {
+				auto* e = FindElem(merged, f.tag);
+				if (!e) {
+					continue;
+				}
+				if (f.xyz) {
+					for (int a = 0; a < 3; ++a) {
+						float v{};
+						if (ReadAxis(e->text, "xyz"[a], v)) {
+							info.values[std::string(f.param) + "XYZ"[a]] = v;
+						}
+					}
+				} else {
+					float v{};
+					if (ReadText(e->text, v)) {
+						info.values[f.param] = v;
+					}
+				}
+			}
+			return {};
+		};
+		w.constraint = [&](const std::string& a, const std::string&, const std::string&, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			if (a.empty()) {
+				return {};
+			}
+			auto merged = Merge(defaults, own);
+			auto& info = find(a);
+			for (auto& f : kJointFields) {
+				auto* e = FindElem(merged, f.tag);
+				if (!e) {
+					continue;
+				}
+				for (int ax = 0; ax < 3; ++ax) {
+					float v{};
+					if (ReadAxis(e->text, "xyz"[ax], v)) {
+						info.values[std::string(f.param) + "XYZ"[ax]] = v;
+					}
+				}
+			}
+			return {};
+		};
+		std::string error;
+		Walk(a_xml, w, error);
+		// only bones that move (mass > 0) - constraints of kinematic bones are dropped
+		std::erase_if(out, [](const BoneInfo& b) { return !b.values.count("mass"); });
+		return out;
+	}
+
+	std::vector<std::string> BoneParams()
+	{
+		std::vector<std::string> out;
+		for (auto& f : kBoneFields) {
+			out.push_back(f.param);
+		}
+		for (auto& f : kJointFields) {
+			out.push_back(f.param);
+		}
+		return out;
+	}
+
+	std::string MarkCopy(const std::string& a_xml, const std::string& a_comment)
+	{
+		std::string text = a_comment;
+		for (std::size_t p = 0; (p = text.find("--", p)) != std::string::npos;) {
+			text.replace(p, 2, "-");  // "--" is not allowed inside xml comments
+		}
+		const std::string comment = "<!-- " + text + " -->";
+		const bool bom = a_xml.size() >= 8 && a_xml.compare(0, 3, "\xEF\xBB\xBF") == 0;
+		if (a_xml.rfind("<?xml", 0) == 0 || (bom && a_xml.compare(3, 5, "<?xml") == 0)) {
+			auto end = a_xml.find("?>");
+			if (end != std::string::npos) {
+				return a_xml.substr(0, end + 2) + comment + a_xml.substr(end + 2);
+			}
+		}
+		return comment + "\n" + a_xml;
 	}
 }

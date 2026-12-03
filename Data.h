@@ -9,6 +9,7 @@ namespace NBCPP
 	{
 		std::string name;
 		std::map<std::string, std::string> regions;  // region -> preset
+		std::map<std::string, Tweak> tweaks;         // region -> per NPC sliders on top of the preset
 		Json::Value raw;                             // original json (unknown fields are kept when saving)
 	};
 
@@ -69,6 +70,7 @@ namespace NBCPP
 		bool SaveUserRules(std::string& a_msg);
 
 		void Assign(const std::string& a_key, const std::string& a_name, const std::string& a_region, const std::string& a_preset);
+		void SetTweak(const std::string& a_key, const std::string& a_region, const Tweak& a_tweak);
 		void Unmanage(const std::string& a_key);
 
 		static std::string ConditionFor(const std::string& a_key);

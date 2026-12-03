@@ -1,5 +1,8 @@
 #pragma once
 
+#include "SmpXml.h"
+#include "Types.h"
+
 namespace NBCPP::SMP
 {
 	void Init();  // after data loaded: generated-file index + events
@@ -28,4 +31,23 @@ namespace NBCPP::SMP
 
 	// Original physics xml path on disk for an FSMP path (resolves NBCPP copies).
 	std::filesystem::path DiskPathFor(const std::string& a_fsmpPath);
+
+	// ---- tuning helpers (pure) ----
+	SmpParams Combine(const SmpParams& a, const SmpParams& b);
+	std::map<std::string, Num> BoneValues(const EntryMap& a_bones, const std::string& a_bone);
+	SmpXml::TuningFor MakeTuning(const std::map<std::string, SmpTuning>& a_regions);
+
+	// ---- SMP files of the installation (for the editor and export) ----
+	struct BoneBase
+	{
+		std::string file;                    // first file (hdtSkinnedMeshConfigs) that has the bone
+		std::map<std::string, float> values; // see SmpXml::Describe
+	};
+	void ScanFiles();                                                // reads Data/SKSE/Plugins/hdtSkinnedMeshConfigs/*.xml
+	std::vector<std::string> RegionBones(const std::string& a_region);  // dynamic bones of the region
+	std::optional<BoneBase> FindBone(const std::string& a_bone);
+	std::vector<std::string> FilesWithRegion(const std::string& a_region);  // file names (relative to SKSE/Plugins)
+	// Writes tuned copies of every file with bones of the region to NBCPP/Exports/SMP. Returns a status line.
+	void ClearBlocked();  // after loading a save
+	std::string ExportRegion(const std::string& a_region, const SmpTuning& a_tuning, const std::string& a_label);
 }

@@ -217,7 +217,7 @@ namespace NBCPP::Resolve
 				f *= s.stiffness;
 			} else if (p.rfind("damping", 0) == 0) {
 				f *= s.damping;
-			} else if (p.find("offset") != std::string::npos) {
+			} else if (p.find("offset") != std::string::npos && p.rfind("collision", 0) != 0 && p.find("default") == std::string::npos) {
 				f *= s.range;
 			} else if (p.find("spreadforce") != std::string::npos) {
 				f *= s.spread;
@@ -234,12 +234,230 @@ namespace NBCPP::Resolve
 			}
 			return f;
 		}
+
+		struct DefaultValue
+		{
+			const char* name;
+			float value;
+		};
+
+		// CBPC 1.8 config.cpp loadConfig(): values every mapped alias starts with.
+		constexpr DefaultValue kCbpcDefaults[] = {
+			{ "stiffness", 0 }, { "stiffnessX", 0 }, { "stiffnessY", 0 }, { "stiffnessZ", 0 },
+			{ "stiffnessXRot", 0 }, { "stiffnessYRot", 0 }, { "stiffnessZRot", 0 },
+			{ "stiffness2", 0 }, { "stiffness2X", 0 }, { "stiffness2Y", 0 }, { "stiffness2Z", 0 },
+			{ "stiffness2XRot", 0 }, { "stiffness2YRot", 0 }, { "stiffness2ZRot", 0 },
+			{ "damping", 0 }, { "dampingX", 0 }, { "dampingY", 0 }, { "dampingZ", 0 },
+			{ "dampingXRot", 0 }, { "dampingYRot", 0 }, { "dampingZRot", 0 },
+			{ "maxoffset", 0 }, { "Xmaxoffset", 5 }, { "Xminoffset", -5 }, { "Ymaxoffset", 5 }, { "Yminoffset", -5 },
+			{ "Zmaxoffset", 5 }, { "Zminoffset", -5 }, { "XmaxoffsetRot", 0 }, { "XminoffsetRot", 0 },
+			{ "YmaxoffsetRot", 0 }, { "YminoffsetRot", 0 }, { "ZmaxoffsetRot", 0 }, { "ZminoffsetRot", 0 },
+			{ "Xdefaultoffset", 0 }, { "Ydefaultoffset", 0 }, { "Zdefaultoffset", 0 }, { "cogOffset", 0 },
+			{ "gravityBias", 0 }, { "gravityCorrection", 0 }, { "timetick", 4 }, { "timetickRot", 0 },
+			{ "linearX", 0 }, { "linearY", 0 }, { "linearZ", 0 }, { "rotationalX", 0 }, { "rotationalY", 0 }, { "rotationalZ", 0 },
+			{ "linearXrotationX", 0 }, { "linearXrotationY", 1 }, { "linearXrotationZ", 0 },
+			{ "linearYrotationX", 0 }, { "linearYrotationY", 0 }, { "linearYrotationZ", 1 },
+			{ "linearZrotationX", 1 }, { "linearZrotationY", 0 }, { "linearZrotationZ", 0 },
+			{ "timeStep", 1 }, { "timeStepRot", 0 },
+			{ "linearXspreadforceY", 0 }, { "linearXspreadforceZ", 0 }, { "linearYspreadforceX", 0 },
+			{ "linearYspreadforceZ", 0 }, { "linearZspreadforceX", 0 }, { "linearZspreadforceY", 0 },
+			{ "rotationXspreadforceY", 0 }, { "rotationXspreadforceZ", 0 }, { "rotationYspreadforceX", 0 },
+			{ "rotationYspreadforceZ", 0 }, { "rotationZspreadforceX", 0 }, { "rotationZspreadforceY", 0 },
+			{ "forceMultipler", 1 }, { "gravityInvertedCorrection", 0 }, { "gravityInvertedCorrectionStart", 0 },
+			{ "gravityInvertedCorrectionEnd", 0 }, { "breastClothedPushup", 0 }, { "breastLightArmoredPushup", 0 },
+			{ "breastHeavyArmoredPushup", 0 }, { "breastClothedAmplitude", 1 }, { "breastLightArmoredAmplitude", 1 },
+			{ "breastHeavyArmoredAmplitude", 1 }, { "collisionFriction", 0.8f }, { "collisionPenetration", 0 },
+			{ "collisionMultipler", 1 }, { "collisionMultiplerRot", 1 }, { "collisionElastic", 1 },
+			{ "collisionElasticConstraints", 1 }, { "collisionXmaxoffset", 100 }, { "collisionXminoffset", -100 },
+			{ "collisionYmaxoffset", 100 }, { "collisionYminoffset", -100 }, { "collisionZmaxoffset", 100 },
+			{ "collisionZminoffset", -100 }, { "amplitude", 1 },
+		};
+
+		float Get(const ParamMap& m, const std::string& k, bool w0)
+		{
+			auto it = m.find(k);
+			return it == m.end() ? 0.0f : (w0 ? it->second.w0 : it->second.w100);
+		}
+
+		void Set(ParamMap& m, const std::string& k, bool w0, float v)
+		{
+			auto& e = m[k];
+			(w0 ? e.w0 : e.w100) = v;
+		}
 	}
 
-	Result ResolveCbpc(const EntryMap& a_entries, const SimpleParams& a_simple,
+	bool IsGenericParam(const std::string& a_param)
+	{
+		return a_param == "stiffness" || a_param == "stiffness2" || a_param == "damping" || a_param == "maxoffset" || a_param == "rotational";
+	}
+
+	void AddCbpcDefaults(ParamMap& a_params)
+	{
+		for (auto& d : kCbpcDefaults) {
+			a_params.try_emplace(d.name, Value{ d.value, d.value });
+		}
+	}
+
+	void ResolveGenericParams(ParamMap& e)
+	{
+		for (bool w0 : { false, true }) {
+			for (const std::string name : { "stiffness", "stiffness2" }) {
+				const float value = Get(e, name, w0);
+				for (const std::string suffix : { "", "Rot" }) {
+					if (value >= 0.001f && Get(e, name + "X" + suffix, w0) < 0.001f && Get(e, name + "Y" + suffix, w0) < 0.001f && Get(e, name + "Z" + suffix, w0) < 0.001f) {
+						for (const char* axis : { "X", "Y", "Z" }) {
+							Set(e, name + axis + suffix, w0, value);
+						}
+					}
+				}
+			}
+			const float damping = Get(e, "damping", w0);
+			if (damping >= 0.001f && Get(e, "dampingX", w0) < 0.001f && Get(e, "dampingY", w0) < 0.001f && Get(e, "dampingZ", w0) < 0.001f) {
+				for (const char* axis : { "X", "Y", "Z" }) {
+					Set(e, std::string("damping") + axis, w0, damping);
+				}
+			}
+			if (Get(e, "dampingXRot", w0) < 0.001f && Get(e, "dampingYRot", w0) < 0.001f && Get(e, "dampingZRot", w0) < 0.001f) {
+				for (const char* axis : { "X", "Y", "Z" }) {
+					Set(e, std::string("damping") + axis + "Rot", w0, Get(e, std::string("damping") + axis, w0));
+				}
+			}
+			const float maxoffset = Get(e, "maxoffset", w0);
+			if (maxoffset >= 0.01f) {
+				for (const std::string axis : { "X", "Y", "Z" }) {
+					Set(e, axis + "maxoffset", w0, maxoffset);
+					Set(e, axis + "minoffset", w0, -maxoffset);
+					Set(e, axis + "maxoffsetRot", w0, maxoffset);
+					Set(e, axis + "minoffsetRot", w0, -maxoffset);
+				}
+			} else if (Get(e, "XmaxoffsetRot", w0) < 0.001f && Get(e, "XminoffsetRot", w0) < 0.001f && Get(e, "YmaxoffsetRot", w0) < 0.001f &&
+					   Get(e, "YminoffsetRot", w0) < 0.001f && Get(e, "ZmaxoffsetRot", w0) < 0.001f && Get(e, "ZminoffsetRot", w0) < 0.001f) {
+				Set(e, "XmaxoffsetRot", w0, Get(e, "Zmaxoffset", w0));
+				Set(e, "XminoffsetRot", w0, Get(e, "Zminoffset", w0));
+				Set(e, "YmaxoffsetRot", w0, Get(e, "Xmaxoffset", w0));
+				Set(e, "YminoffsetRot", w0, Get(e, "Xminoffset", w0));
+				Set(e, "ZmaxoffsetRot", w0, Get(e, "Ymaxoffset", w0));
+				Set(e, "ZminoffsetRot", w0, Get(e, "Yminoffset", w0));
+			}
+			if (Get(e, "rotational", w0) >= 0.0001f) {
+				Set(e, "rotationalX", w0, Get(e, "rotational", w0));
+			}
+		}
+	}
+
+	EntryMap ExpandGenericEntries(const EntryMap& a_entries)
+	{
+		EntryMap out;
+		for (auto& [key, params] : a_entries) {
+			auto& dst = out[key];
+			// explicit first, so they win over the expansion
+			for (auto& [p, e] : params) {
+				if (!IsGenericParam(p)) {
+					dst[p] = e;
+				}
+			}
+			auto add = [&](const std::string& name, const Entry& e, bool negate) {
+				Entry v = e;
+				if (negate) {
+					for (Num* n : { &v.w100, &v.w0 }) {
+						if (n->mode != Mode::Factor) {
+							n->v = -n->v;
+						}
+					}
+				}
+				dst.try_emplace(name, v);
+			};
+			for (auto& [p, e] : params) {
+				if (p == "stiffness" || p == "stiffness2" || p == "damping") {
+					for (const char* axis : { "X", "Y", "Z" }) {
+						add(p + axis, e, false);
+						add(p + axis + "Rot", e, false);
+					}
+				} else if (p == "maxoffset") {
+					for (const std::string axis : { "X", "Y", "Z" }) {
+						add(axis + "maxoffset", e, false);
+						add(axis + "minoffset", e, true);
+						add(axis + "maxoffsetRot", e, false);
+						add(axis + "minoffsetRot", e, true);
+					}
+				} else if (p == "rotational") {
+					add("rotationalX", e, false);
+				}
+			}
+		}
+		return out;
+	}
+
+	void ApplySimple(AliasMap& a_values, const SimpleParams& a_simple, const std::vector<std::string>& a_regionAliases,
+		const BaseLookup& a_base, const BaseParams& a_baseParams)
+	{
+		if (a_simple.IsNeutral()) {
+			return;
+		}
+		for (auto& alias : a_regionAliases) {
+			std::set<std::string> params;
+			for (auto& p : a_baseParams(alias)) {
+				params.insert(p);
+			}
+			if (auto it = a_values.find(alias); it != a_values.end()) {
+				for (auto& [p, _] : it->second) {
+					params.insert(p);
+				}
+			}
+			params.insert("amplitude");
+			if (std::fabs(a_simple.clothed - 1.0f) > 1e-4f) params.insert("breastClothedAmplitude");
+			if (std::fabs(a_simple.lightArmor - 1.0f) > 1e-4f) params.insert("breastLightArmoredAmplitude");
+			if (std::fabs(a_simple.heavyArmor - 1.0f) > 1e-4f) params.insert("breastHeavyArmoredAmplitude");
+			if (std::fabs(a_simple.sag) > 1e-6f) params.insert("gravityBias");
+			if (std::fabs(a_simple.lift) > 1e-6f) params.insert("gravityCorrection");
+
+			const int chain = ChainIndex(alias);
+			for (auto& p : params) {
+				if (IsGenericParam(p)) {
+					continue;
+				}
+				const float f = SimpleFactor(a_simple, p, chain);
+				float add = 0.0f;
+				if (p == "gravityBias") {
+					add = a_simple.sag;
+				} else if (p == "gravityCorrection") {
+					add = a_simple.lift;
+				}
+				if (std::fabs(f - 1.0f) < 1e-5f && std::fabs(add) < 1e-6f) {
+					continue;
+				}
+				Value start;
+				bool have = false;
+				if (!a_simple.onNormal) {
+					if (auto ai = a_values.find(alias); ai != a_values.end()) {
+						if (auto pi = ai->second.find(p); pi != ai->second.end()) {
+							start = pi->second;
+							have = true;
+						}
+					}
+				}
+				if (!have) {
+					if (auto base = a_base(alias, p)) {
+						start = *base;
+						have = true;
+					} else if (auto d = KnownDefault(p)) {
+						start = { *d, *d };
+						have = true;
+					}
+				}
+				if (!have) {
+					continue;
+				}
+				a_values[alias][p] = { start.w100 * f + add, start.w0 * f + add };
+			}
+		}
+	}
+
+	Result ResolveCbpc(const EntryMap& a_rawEntries, const SimpleParams& a_simple,
 		const std::vector<std::string>& a_regionAliases, const BaseLookup& a_base, const BaseParams& a_baseParams)
 	{
 		Result r;
+		const EntryMap a_entries = ExpandGenericEntries(a_rawEntries);
 		std::vector<std::string> aliases = a_regionAliases;
 		for (auto& [key, _] : a_entries) {
 			if (!IsSelector(key) && std::find(aliases.begin(), aliases.end(), key) == aliases.end()) {
@@ -276,53 +494,7 @@ namespace NBCPP::Resolve
 				r.values[alias][param] = v;
 			}
 		}
-
-		if (!a_simple.IsNeutral()) {
-			for (auto& alias : a_regionAliases) {
-				std::set<std::string> params;
-				for (auto& p : a_baseParams(alias)) {
-					params.insert(p);
-				}
-				if (auto it = r.values.find(alias); it != r.values.end()) {
-					for (auto& [p, _] : it->second) {
-						params.insert(p);
-					}
-				}
-				params.insert("amplitude");
-				if (std::fabs(a_simple.clothed - 1.0f) > 1e-4f) params.insert("breastClothedAmplitude");
-				if (std::fabs(a_simple.lightArmor - 1.0f) > 1e-4f) params.insert("breastLightArmoredAmplitude");
-				if (std::fabs(a_simple.heavyArmor - 1.0f) > 1e-4f) params.insert("breastHeavyArmoredAmplitude");
-
-				const int chain = ChainIndex(alias);
-				for (auto& p : params) {
-					const float f = SimpleFactor(a_simple, p, chain);
-					if (std::fabs(f - 1.0f) < 1e-5f) {
-						continue;
-					}
-					Value start;
-					bool have = false;
-					if (auto ai = r.values.find(alias); ai != r.values.end()) {
-						if (auto pi = ai->second.find(p); pi != ai->second.end()) {
-							start = pi->second;
-							have = true;
-						}
-					}
-					if (!have) {
-						if (auto base = a_base(alias, p)) {
-							start = *base;
-							have = true;
-						} else if (auto d = KnownDefault(p)) {
-							start = { *d, *d };
-							have = true;
-						}
-					}
-					if (!have) {
-						continue;
-					}
-					r.values[alias][p] = { start.w100 * f, start.w0 * f };
-				}
-			}
-		}
+		ApplySimple(r.values, a_simple, a_regionAliases, a_base, a_baseParams);
 		return r;
 	}
 

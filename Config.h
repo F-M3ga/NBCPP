@@ -9,6 +9,8 @@ namespace NBCPP
 		std::vector<std::string> cbpcKeywords;   // any alias containing one of these words
 		std::vector<std::string> smpKeywords;    // SMP bone names containing one of these words
 		std::vector<std::string> collisionNodes; // CBPC collision node names containing one of these words
+		std::string cbpcLabel{};                 // editor heading for the CBPC part (e.g. "Hard / erect (CBPC)")
+		std::string smpLabel{};                  // editor heading for the SMP part (e.g. "Soft (SMP)")
 	};
 
 	struct Settings

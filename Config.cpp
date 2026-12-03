@@ -20,7 +20,7 @@ namespace NBCPP
 				{ "Legs", { "FrontThigh", "RearThigh", "RearCalf" }, { "Thigh", "Calf" }, { "FrontThigh", "RearThigh", "RearCalf" }, { "Thigh", "Calf", "Foot" } },
 				{ "Genitals",
 					{ "UBEPS01", "UBEPS02", "UBEPS03", "UBEPS04", "UBEPS05", "UBEPS06", "NSOS01", "NSOS02", "NSOS03", "NSOS04", "NSOS05", "NSOS06", "SOS01", "SOS02", "SOS03", "SOS04", "SOS05", "SOS06", "SOSScrotum" },
-					{ "SOS", "UBEPS", "Genital", "Scrot" }, { "Genitals" }, { "Genitals" } },
+					{ "SOS", "UBEPS", "Genital", "Scrot" }, { "Genitals" }, { "Genitals" }, "Hard / erect (CBPC)", "Soft (SMP)" },
 				{ "Vagina", {}, { "Vagina", "Pussy", "Clit", "Labia", "Anus", "Anal" }, { "Vagina", "Pussy", "Clitoral", "Anus" }, { "Pussy", "Clitoral", "Vagina", "Anal", "Pelvis" } },
 				{ "Hands", {}, {}, {}, { "Hand", "Finger", "Forearm", "UpperArm", "WandNode" } },
 			};
@@ -102,6 +102,8 @@ namespace NBCPP
 					else if (Util::IEquals(k, "CBPCKeywords")) it->cbpcKeywords = Util::SplitList(e.value);
 					else if (Util::IEquals(k, "SMPBones")) it->smpKeywords = Util::SplitList(e.value);
 					else if (Util::IEquals(k, "CollisionNodes")) it->collisionNodes = Util::SplitList(e.value);
+					else if (Util::IEquals(k, "CBPCLabel")) it->cbpcLabel = e.value;
+					else if (Util::IEquals(k, "SMPLabel")) it->smpLabel = e.value;
 				}
 			}
 		}
@@ -227,6 +229,12 @@ namespace NBCPP
 			out << "CBPCKeywords = " << Join(r.cbpcKeywords) << "\n";
 			out << "SMPBones = " << Join(r.smpKeywords) << "\n";
 			out << "CollisionNodes = " << Join(r.collisionNodes) << "\n";
+			if (!r.cbpcLabel.empty()) {
+				out << "CBPCLabel = " << r.cbpcLabel << "\n";
+			}
+			if (!r.smpLabel.empty()) {
+				out << "SMPLabel = " << r.smpLabel << "\n";
+			}
 		}
 		std::string err;
 		if (!Util::WriteTextAtomic(kUserSettingsFile, out.str(), err)) {
