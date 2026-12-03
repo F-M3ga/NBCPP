@@ -85,6 +85,7 @@ namespace NBCPP::SMP
 		std::atomic<bool> g_eventsRegistered{ false };
 
 		const std::string kGeneratedPrefix = "SKSE\\Plugins\\NBCPP\\SMP\\";
+		const std::string kLivePrefix = "SKSE\\Plugins\\NBCPP\\Live\\";
 
 		void SetStatus(const std::string& s)
 		{
@@ -341,6 +342,9 @@ namespace NBCPP::SMP
 				return;
 			}
 			const auto current = Normalize(a_current);
+			if (Util::IStartsWith(current, kLivePrefix)) {
+				return;  // SMP Lab live file on this item: the Lab owns it (Stop in the SMP Lab restores the original)
+			}
 			bool currentIsOurs = false;
 			const auto original = OriginalOf(current, currentIsOurs);
 			if (!currentIsOurs && Util::IStartsWith(current, kGeneratedPrefix)) {
@@ -569,9 +573,10 @@ namespace NBCPP::SMP
 		}
 		for (auto* arma : armas) {
 			std::string name = arma->GetFormEditorID() && *arma->GetFormEditorID() ? arma->GetFormEditorID() : std::format("{:08X}", arma->GetFormID());
+			const auto armaId = arma->GetFormID();
 			RE::Actor* act = a_actor;
 			RE::TESObjectARMA* aa = arma;
-			auto finish = [shared, name](const std::string& file) {
+			auto finish = [shared, name, armaId](const std::string& file) {
 				std::vector<PhysicsFile> result;
 				bool last = false;
 				{
@@ -579,6 +584,7 @@ namespace NBCPP::SMP
 					if (!file.empty()) {
 						PhysicsFile pf;
 						pf.armorAddon = name;
+						pf.armaId = armaId;
 						pf.file = Normalize(file);
 						pf.original = OriginalOf(pf.file, pf.ours);
 						shared->files.push_back(pf);
@@ -626,6 +632,11 @@ namespace NBCPP::SMP
 		}
 	}
 
+	std::string NormalizePath(const std::string& a_fsmpPath)
+	{
+		return Normalize(a_fsmpPath);
+	}
+
 	std::filesystem::path DiskPathFor(const std::string& a_fsmpPath)
 	{
 		bool ours = false;
@@ -639,7 +650,6 @@ namespace NBCPP::SMP
 		bool g_scanned{ false };
 		std::vector<std::pair<std::string, std::vector<SmpXml::BoneInfo>>> g_files;  // relative name -> dynamic bones
 		std::map<std::string, BoneBase> g_bones;
-		const std::filesystem::path kHdtDir = std::filesystem::path("Data") / "SKSE" / "Plugins" / "hdtSkinnedMeshConfigs";
 	}
 
 	void ScanFiles()

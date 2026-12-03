@@ -38,6 +38,13 @@ namespace NBCPP
 		float runtimeRuleDelaySeconds{ 10.0f };
 		// [Editor]
 		std::vector<std::string> paramList;
+		// [Output]  absolute path of an EMPTY mod folder (MO2: mods\NBCPP Output, at the bottom of the left list).
+		// The SMP Lab "bakes" files only into this folder, never into Data or another mod.
+		std::string outputFolder;
+		// [Lab]
+		bool labKeepLive{ true };       // re-apply the live SMP Lab tuning after loading a save
+		bool labInvertUpDown{ false };  // swap up / down of the SMP Lab sliders (meshes with a flipped X axis)
+		bool labWatchdog{ true };       // put the live tuning back when SPS / an equip switches the file back
 
 		std::vector<Region> regions;
 
@@ -63,6 +70,10 @@ namespace NBCPP
 	inline const std::filesystem::path kSmpDir{ "Data/SKSE/Plugins/NBCPP/SMP" };
 	inline const std::filesystem::path kExportDir{ "Data/SKSE/Plugins/NBCPP/Exports" };
 	inline const std::filesystem::path kHelpDir{ "Data/SKSE/Plugins/NBCPP/Help" };
+	inline const std::filesystem::path kLiveDir{ "Data/SKSE/Plugins/NBCPP/Live" };          // SMP Lab live files (MO2: Overwrite)
+	inline const std::filesystem::path kSmpBasesDir{ "Data/SKSE/Plugins/NBCPP/SmpBases" };  // start files for the SMP Lab
+	inline const std::filesystem::path kLabDir{ "Data/SKSE/Plugins/NBCPP/SmpLab" };         // saved SMP Lab settings
+	inline const std::filesystem::path kHdtDir{ "Data/SKSE/Plugins/hdtSkinnedMeshConfigs" };
 
 	inline constexpr auto kMarker = "NBCPP generated"sv;
 	inline constexpr auto kUserMarker = "NBCPP user file"sv;

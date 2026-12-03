@@ -22,12 +22,16 @@ namespace NBCPP::SMP
 		std::string file;        // as FSMP reports it
 		std::string original;    // original file when NBCPP replaced it
 		bool ours{ false };
+		RE::FormID armaId{ 0 };
 	};
 	// Asks FSMP which physics file every worn item uses. a_done runs on the Papyrus thread.
 	void QueryPhysicsFiles(RE::Actor* a_actor, std::function<void(std::vector<PhysicsFile>)> a_done);
 
 	// FSMP TogglePhysics for the "who moves this" test. a_done(previousStates) on the Papyrus thread.
 	void TogglePhysics(RE::Actor* a_actor, const std::vector<std::string>& a_bones, bool a_on, std::function<void(std::vector<bool>)> a_done);
+
+	// "Data\\SKSE/Plugins/x.xml" -> "SKSE\\Plugins\\x.xml" (how FSMP paths are compared)
+	std::string NormalizePath(const std::string& a_fsmpPath);
 
 	// Original physics xml path on disk for an FSMP path (resolves NBCPP copies).
 	std::filesystem::path DiskPathFor(const std::string& a_fsmpPath);

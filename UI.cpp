@@ -116,7 +116,7 @@ namespace NBCPP::UI
 				task->AddTask([]() {
 					Store::Get().LoadAll();
 					SMP::ScanFiles();
-					Apply::ApplyAll();
+					Apply::ApplyAll(true);
 				});
 			}
 			g_helpLoaded = false;
@@ -2091,6 +2091,7 @@ namespace NBCPP::UI
 		SKSEMenuFramework::AddSectionItem("Presets", RenderPresets);
 		SKSEMenuFramework::AddSectionItem("Rules", RenderRules);
 		SKSEMenuFramework::AddSectionItem("Inspect", RenderInspect);
+		RegisterLab();
 		SKSEMenuFramework::AddSectionItem("Settings & Status", RenderSettings);
 		SKSEMenuFramework::AddSectionItem("Help", RenderHelp);
 		Log::Info("Menu registered in SKSE Menu Framework");

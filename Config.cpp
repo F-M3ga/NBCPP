@@ -81,6 +81,12 @@ namespace NBCPP
 					if (Util::IEquals(k, "Enabled")) s.rulesEnabled = Util::ParseBool(e.value, true);
 					else if (Util::IEquals(k, "BodyMorphRules")) s.bodyMorphRules = Util::ParseBool(e.value, true);
 					else if (Util::IEquals(k, "RuntimeRuleDelaySeconds")) s.runtimeRuleDelaySeconds = std::clamp(f(e.value, 10), 2.0f, 300.0f);
+				} else if (Util::IEquals(e.section, "Output")) {
+					if (Util::IEquals(k, "Folder")) s.outputFolder = Util::Trim(e.value);
+				} else if (Util::IEquals(e.section, "Lab")) {
+					if (Util::IEquals(k, "KeepLive")) s.labKeepLive = Util::ParseBool(e.value, true);
+					else if (Util::IEquals(k, "InvertUpDown")) s.labInvertUpDown = Util::ParseBool(e.value, false);
+					else if (Util::IEquals(k, "Watchdog")) s.labWatchdog = Util::ParseBool(e.value, true);
 				} else if (Util::IEquals(e.section, "Editor")) {
 					if (Util::IEquals(k, "Parameters")) {
 						auto list = Util::SplitList(e.value);
@@ -222,7 +228,14 @@ namespace NBCPP
 		out << "[Rules]\n";
 		out << "Enabled = " << (s.rulesEnabled ? "true" : "false") << "\n";
 		out << "BodyMorphRules = " << (s.bodyMorphRules ? "true" : "false") << "\n";
-		out << "RuntimeRuleDelaySeconds = " << Util::FormatFloat(s.runtimeRuleDelaySeconds) << "\n";
+		out << "RuntimeRuleDelaySeconds = " << Util::FormatFloat(s.runtimeRuleDelaySeconds) << "\n\n";
+		out << "[Output]\n";
+		out << "; Absolute path of an EMPTY mod folder, e.g. S:\\MO2portable\\mods\\NBCPP Output (put that mod at the bottom of MO2's left list)\n";
+		out << "Folder = " << s.outputFolder << "\n\n";
+		out << "[Lab]\n";
+		out << "KeepLive = " << (s.labKeepLive ? "true" : "false") << "\n";
+		out << "InvertUpDown = " << (s.labInvertUpDown ? "true" : "false") << "\n";
+		out << "Watchdog = " << (s.labWatchdog ? "true" : "false") << "\n";
 		for (auto& r : g_userRegions) {
 			out << "\n[Region." << r.name << "]\n";
 			out << "CBPCAliases = " << Join(r.cbpcAliases) << "\n";

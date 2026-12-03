@@ -11,6 +11,9 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 - Collision presets (scaled copies of your collision configs, per NPC).
 - SMP presets (adjusted copies of the physics xml, per NPC, via DynamicHDT).
 - Inspect tab: who moves this body part (CBPC / SMP / collision, which file wins) + 6 second on/off tests.
+- SMP Lab: tune one SMP xml (e.g. the soft schlong) with sliders, live on your character, then bake it into an empty output mod for SPS and every NPC. Ships a stable 6/6 schlong base.
+- Troubleshoot: trembling meter with SMP A/B test, physics file analyzer (SPS 5/6, light bones + heavy damping), FSMP settings, setup checks (SMPFixes, CBPC aliases with spaces, double-mapped nodes), Diagnose.txt.
+- CBPC is only reloaded when an NBCPP file really changed (no twitch on every apply).
 - Global on/off (menu, console, optional hotkey), console commands, export / import of presets, rule packs.
 - Never edits other mods' files. All user data is in separate files and survives updates.
 
@@ -24,7 +27,9 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 | SKSE/Plugins/NBCPP.ini | never | replaced by updates |
 | NBCPP/Presets/*, NBCPP/Rules/*.json, NBCPP/Help/* | never | replaced by updates |
 | NBCPP/Settings.ini, UserPresets/, UserRules.json, ManagedNPCs.json | yes | yes |
-| CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, NBCPP/SMP/ | yes (regenerated) | regenerated |
+| CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, NBCPP/SMP/, NBCPP/Live/ | yes (regenerated) | regenerated |
+| NBCPP/SmpBases/NBCPP_* (shipped), NBCPP/SmpBases/*_original_*.xml, NBCPP/SmpLab/*.ini | shipped / yours | yes |
+| <your output folder>/SKSE/Plugins/hdtSkinnedMeshConfigs/*.xml | only when you press Bake | yes |
 
 Every generated file starts with an NBCPP marker; files without it are never changed or deleted.
 

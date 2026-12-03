@@ -5,8 +5,8 @@
 
 namespace NBCPP::Apply
 {
-	// Main thread. Writes / removes files, reloads CBPC, updates SMP. Returns a one line status.
-	std::string ApplyAll();
+	// Main thread. Writes / removes files, reloads CBPC only when a file changed (or a_forceReload), updates SMP.
+	std::string ApplyAll(bool a_forceReload = false);
 
 	// Thread safe: runs ApplyAll on the main thread after a_delaySeconds (merged when called again).
 	void Request(float a_delaySeconds = 0.0f);

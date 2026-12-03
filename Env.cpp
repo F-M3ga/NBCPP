@@ -30,6 +30,11 @@ namespace NBCPP::Env
 		return GetModuleHandleW(L"NBPP.dll") != nullptr;
 	}
 
+	bool ModuleLoaded(const char* a_dll)
+	{
+		return GetModuleHandleA(a_dll) != nullptr;
+	}
+
 	bool ScriptExists(const char* a_pexName)
 	{
 		std::error_code ec;

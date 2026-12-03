@@ -3,6 +3,7 @@
 #include "Commands.h"
 #include "Config.h"
 #include "Data.h"
+#include "Lab.h"
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
@@ -45,6 +46,7 @@ namespace
 			NBCPP::Store::Get().LoadAll();
 			NBCPP::SMP::Init();
 			NBCPP::Apply::Init();
+			NBCPP::Lab::Init();
 			NBCPP::Commands::Install();
 			NBCPP::Commands::InstallHotkey();
 			NBCPP::UI::Register();
@@ -53,6 +55,7 @@ namespace
 		case SKSE::MessagingInterface::kNewGame:
 			NBCPP::SMP::ClearBlocked();
 			NBCPP::Apply::OnGameLoaded();
+			NBCPP::Lab::OnGameLoaded();
 			if (NBCPP::Config().smpEnabled && NBCPP::Config().smpAutoApply) {
 				NBCPP::SMP::ScheduleAll(NBCPP::Config().smpApplyDelaySeconds);
 			}

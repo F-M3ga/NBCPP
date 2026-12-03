@@ -42,6 +42,11 @@ namespace NBCPP::Log
 		W111_MorphUnavailable = 111,
 		W112_RuleSkipped = 112,
 		W113_SmpPingPong = 113,
+		W114_AliasWithSpace = 114,
+		W115_LabPingPong = 115,
+		W116_LabCheck = 116,
+		E021_OutputFolder = 21,
+		E022_LabBuild = 22,
 	};
 
 	struct Entry

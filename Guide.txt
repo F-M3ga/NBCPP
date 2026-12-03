@@ -69,7 +69,30 @@ Export SMP xml writes tuned copies of every xml with bones of the region to NBCP
 SPS decides WHO moves the schlong (CBPC when erect, SMP when soft, PPA in scenes) and WHEN. NBCPP only changes HOW MUCH it moves:
 - Hard / erect (CBPC): NBCPP's per-NPC files win over SPS's CBPC config automatically. Use the Genitals region (UBEPS01-06 or *1..*6).
 - Soft (SMP): by default NBCPP leaves genital SMP to SPS. Tune soft for everybody with Export SMP xml, or turn off "leave genitals to SPS" to let NBCPP follow SPS per NPC. NBCPP never switches CBPC / SMP itself and stops for an NPC when another mod keeps switching the file back.
-- Do not use "Apply automatically while editing" for genitals: every CBPC reload makes SPS re-check ownership.
+- Do not use "Apply automatically while editing" for genitals: every CBPC reload makes SPS re-check ownership. NBCPP 1.2 only reloads CBPC when one of its files really changed.
+- Soft schlong trembles or SPS says "SMP not proven 5/6": SMP Lab, start from NBCPP_Schlong_Stable_6of6.xml, tune, Bake.
+
+# SMP Lab (tune the soft schlong or any SMP file)
+The SMP Lab tunes ONE physics file (e.g. MaleGenitalsSoft.xml) and shows the result on your own character first:
+- Start from: the game's current file, or a base in NBCPP\SmpBases. NBCPP_Schlong_Stable_6of6.xml is a stable GT-style soft schlong with all 6 bones moving (no trembling, works with SPS). "Save game file as base" keeps a copy of your current file.
+- Parts: Base (Genitals01, the root), Shaft (Genitals02-06), Scrotum. Sliders: weight, inertia (higher = calmer), stiffness (lower = floppier), follow animation, joint damping, gravity, max angle up / down / sideways, max lag behind the animation and rest angle. Off = keep the file's value.
+- If "up" moves it down on your mesh, tick Invert up / down.
+- Collision: do not collide with own body parts (vagina, brs, belly, anus) or collision off (test).
+- Expert: exact values per bone, e.g. NPC Genitals03 . jointAngularStiffness@Lag = x0.5 (@ = only joints to bones whose name contains that text).
+- Result shows how many schlong bones move (SPS needs 6/6), warnings (light bones + strong damping = trembling) and every resulting value.
+Apply live: a temporary copy (NBCPP\Live, MO2: Overwrite) is put on your character only. While live, every change is re-applied 0.8 s after you stop moving a slider - close the menu to see it. If SPS keeps switching it back (more than 8 times a minute) live stops - use Bake.
+Bake for everybody: writes the tuned file (both MaleGenitals.xml and MaleGenitalsSoft.xml when "Bake both names" is on) into YOUR output folder - an empty mod:
+- MO2: create an empty mod "NBCPP Output", drag it to the BOTTOM of the left list, right-click > Open in Explorer, copy the path into the SMP Lab and press Save output folder.
+- Restart the game after baking (MO2 only sees new files after a restart). The status line says ACTIVE, "after restart" or NOT WINNING (move NBCPP Output lower).
+- NBCPP writes only into that folder, only files with its marker, and refuses folders that contain other files. Remove baked files deletes them again.
+Save / load settings keeps your tuning in NBCPP\SmpLab (survives updates).
+
+# Troubleshoot
+- Trembling meter: stand still, press Measure (or A/B test) and close the menu. It records the schlong bones every frame. Trembling = movement that reverses every frame. A/B switches the schlong's SMP off halfway: trembling stops = the SMP xml causes it, still trembling = CBPC / animation / mesh. It also counts stutters (frames over 100 ms), which look like twitches but are not physics.
+- Physics files: what the game uses for the schlong, what kind of file it is (SPS style, GT style, NBCPP) and known problems: fewer than 6 moving bones (SPS "SMP not proven 5/6" / SPS-022), light bones with very strong joint damping (trembling), stiff limits, gravity 0.
+- FSMP settings: shows configs.json values; warns when "auto adjust max SMP NPCs" is on (physics popping on / off).
+- Setup checks: SMPFixes.dll with Faster HDT-SMP 4.x (remove it), the GT Softbody reset hotkey (~ = console key), CBPC aliases with spaces (CBPC cannot read them), body parts mapped by two CBPC master configs (one is ignored), the old NBPP.
+- Write Diagnose.txt: everything above in one file to send when asking for help.
 
 # Inspect: who moves this?
 The Inspect tab shows for one NPC, per region: which CBPC aliases and skeleton nodes move, every config file that changes them (later files win), the final values, which SMP files and bones are active and which collision config is used.
@@ -89,6 +112,9 @@ Console: nbcpp off / nbcpp on
 - nbcpp presets Breasts
 - nbcpp apply  /  nbcpp reload
 - nbcpp test Breasts both
+- nbcpp jitter  /  nbcpp jitter ab  /  nbcpp jitter result
+- nbcpp lab apply  /  nbcpp lab stop  /  nbcpp lab bake  /  nbcpp lab status
+- nbcpp diag
 
 # Updating NBCPP
 Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json and Settings.ini are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
@@ -99,4 +125,5 @@ Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files 
 # Problems
 - Nothing changes: check Settings & Status (CBPC found? errors?), use Inspect to see which file wins, and check that the region's CBPC aliases exist in your setup.
 - A new preset file you added while the game runs cannot be read: MO2 only shows files that existed when the game started. Restart the game.
+- Trembling / twitching: Troubleshoot tab, A/B test.
 - Error codes (NBCPP-E0xx / W1xx) are in the Status tab and in Documents\My Games\Skyrim Special Edition\SKSE\NBCPP.log. "Write diagnostic report" makes NBCPP\Report.txt for bug reports.

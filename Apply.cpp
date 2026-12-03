@@ -156,6 +156,7 @@ namespace NBCPP::Apply
 			int collision{ 0 };
 			int skipped{ 0 };
 			int removed{ 0 };
+			int changed{ 0 };  // files really (re)written - CBPC is only reloaded when something changed
 			std::vector<std::string> notes;
 		};
 
@@ -179,6 +180,7 @@ namespace NBCPP::Apply
 				return false;
 			}
 			a_state.written.insert(Util::Lower(a_fileName));
+			++a_state.changed;
 			return true;
 		}
 
@@ -269,6 +271,13 @@ namespace NBCPP::Apply
 				out << "Conditions = " << t.conditions << "\n";
 				out << "Priority = " << priority << "\n\n";
 				for (auto& [alias, params] : values) {
+					if (alias.find_first_of(" \t") != std::string::npos) {
+						// CBPC splits lines on spaces: "NPC L PussyLag02.stiffness 5 5" would break its parser
+						if (WarnOnce("space:" + alias)) {
+							Log::Issue(Log::Code::W114_AliasWithSpace, std::format("alias '{}' has a space - CBPC cannot read that, NBCPP skips it (use the alias from your CBPC config, e.g. without spaces)", alias));
+						}
+						continue;
+					}
 					for (auto& [param, v] : params) {
 						if (!std::isfinite(v.w100) || !std::isfinite(v.w0) || Resolve::IsGenericParam(param)) {
 							continue;  // a shorthand would overwrite explicit values in CBPC
@@ -484,7 +493,7 @@ namespace NBCPP::Apply
 
 	// ====================================================================== public
 
-	std::string ApplyAll()
+	std::string ApplyAll(bool a_forceReload)
 	{
 		std::string msg;
 		NBCPP_TRY_BEGIN
@@ -529,11 +538,17 @@ namespace NBCPP::Apply
 		RemoveStale(state);
 
 		std::string cbpcPart;
+		const bool somethingChanged = state.changed > 0 || state.removed > 0;
 		if (auto cbpc = CBPC::GetInterface()) {
-			cbpc->ReloadConfig();
-			cbpcPart = cfg.enabled ?
-			               std::format("CBPC: {} physics + {} collision file(s), {} removed - reloaded.", state.bounce, state.collision, state.removed) :
-			               std::format("NBCPP is OFF: {} file(s) removed, CBPC reloaded with your normal setup.", state.removed);
+			if (somethingChanged || a_forceReload) {
+				// a CBPC reload resets every CBPC bone for a moment (small twitch) - only when needed
+				cbpc->ReloadConfig();
+				cbpcPart = cfg.enabled ?
+				               std::format("CBPC: {} physics + {} collision file(s), {} changed, {} removed - reloaded.", state.bounce, state.collision, state.changed, state.removed) :
+				               std::format("NBCPP is OFF: {} file(s) removed, CBPC reloaded with your normal setup.", state.removed);
+			} else {
+				cbpcPart = std::format("CBPC: {} physics + {} collision file(s), nothing changed - no reload (no twitch).", state.bounce, state.collision);
+			}
 		} else {
 			Log::Issue(Log::Code::E001_CBPCNotFound, "CBPC API not found - type 'cbpc reload' in the console");
 			cbpcPart = std::format("CBPC not found: {} file(s) written, {} removed. Type 'cbpc reload' in the console.", state.bounce + state.collision, state.removed);

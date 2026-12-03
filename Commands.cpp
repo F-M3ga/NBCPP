@@ -2,6 +2,8 @@
 #include "Apply.h"
 #include "Config.h"
 #include "Data.h"
+#include "Diag.h"
+#include "Lab.h"
 #include "Game.h"
 #include "Inspect.h"
 #include "Log.h"
@@ -36,7 +38,10 @@ namespace NBCPP::Commands
 				   "  nbcpp set <Region> <Preset>  - assign a preset to the target (e.g. nbcpp set Breasts Big)\n"
 				   "  nbcpp clear [Region]         - remove the target's assignment (all regions or one)\n"
 				   "  nbcpp presets <Region>       - list presets of a region\n"
-				   "  nbcpp test <Region> [cbpc|smp|both] - switch that region's physics off for 6 seconds";
+				   "  nbcpp test <Region> [cbpc|smp|both] - switch that region's physics off for 6 seconds\n"
+				   "  nbcpp jitter [ab]            - measure schlong trembling on you (ab = also with SMP off), close the console\n"
+				   "  nbcpp lab apply|stop|bake|status - SMP Lab: live on you / stop / bake into the output folder\n"
+				   "  nbcpp diag                   - write NBCPP\\Diagnose.txt (troubleshooting report)";
 		}
 
 		bool Execute(const RE::SCRIPT_PARAMETER*, RE::SCRIPT_FUNCTION::ScriptData*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script* a_script, RE::ScriptLocals*, double&, std::uint32_t&)
@@ -134,6 +139,38 @@ namespace NBCPP::Commands
 		const auto cmd = Util::Lower(words[0]);
 		auto& store = Store::Get();
 
+		if (cmd == "jitter" && words.size() > 1 && Util::IEquals(words[1], "result")) {
+			auto j = Diag::LastJitter();
+			return j.valid ? j.verdict : Diag::JitterProgress();
+		}
+		if (cmd == "jitter") {
+			if (words.size() > 1 && Util::IEquals(words[1], "stop")) {
+				Diag::StopJitter();
+				return "Jitter meter stopped.";
+			}
+			return Diag::StartJitter(words.size() > 1 && Util::IEquals(words[1], "ab")) + " Result: NBCPP menu > Troubleshoot, or 'nbcpp jitter result'.";
+		}
+		if (cmd == "lab") {
+			const auto sub = words.size() > 1 ? Util::Lower(words[1]) : std::string("status");
+			if (sub == "apply") {
+				return Lab::ApplyLive();
+			}
+			if (sub == "stop") {
+				return Lab::StopLive();
+			}
+			if (sub == "bake") {
+				return Lab::Bake();
+			}
+			std::string out = "SMP Lab: " + Lab::LiveStatus();
+			for (auto& l : Lab::BakeStatus()) {
+				out += "\nbaked: " + l;
+			}
+			return out;
+		}
+		if (cmd == "diag") {
+			std::lock_guard g(store.lock);
+			return Diag::WriteDiagnose();
+		}
 		if (cmd == "status") {
 			const auto files = Apply::GeneratedFiles();
 			return std::format("NBCPP {} | {} NPC(s) assigned, {} rule(s), {} preset(s) | {} generated file(s) | errors: {}\n{}\n{}\nLast: {}",
@@ -148,7 +185,7 @@ namespace NBCPP::Commands
 		}
 		if (cmd == "reload") {
 			store.LoadAll();
-			return Apply::ApplyAll();
+			return Apply::ApplyAll(true);
 		}
 
 		auto actor = Target();

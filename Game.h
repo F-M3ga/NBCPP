@@ -32,9 +32,10 @@ namespace NBCPP::Env
 {
 	bool FSMPLoaded();
 	bool SPSLoaded();
-		bool PPALoaded();  // Procedural Penis Animations (AccuratePenetration.dll)
+	bool PPALoaded();  // Procedural Penis Animations (AccuratePenetration.dll)
 	bool MenuFrameworkLoaded();
 	bool OldNbppLoaded();
 	bool ScriptExists(const char* a_pexName);  // Data/Scripts/<name>.pex (loose)
+	bool ModuleLoaded(const char* a_dll);       // e.g. "SMPFixes.dll"
 	std::string Describe();  // one line for the log/status
 }

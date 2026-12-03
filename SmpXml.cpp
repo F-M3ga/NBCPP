@@ -1,5 +1,6 @@
 #include "SmpXml.h"
 #include "Resolve.h"
+#include "Util.h"
 
 namespace NBCPP::SmpXml
 {
@@ -430,6 +431,7 @@ namespace NBCPP::SmpXml
 			std::function<std::string(const std::string& name, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults)> bone;
 			std::function<std::string(const std::string& a, const std::string& b, const std::string& open, const std::vector<Element>& own, const std::vector<Element>& defaults)> constraint;
 			std::function<void(const std::string& a)> otherConstraint;
+			std::function<void(const std::string& name)> kinematic;  // self-closing bone under a mass 0 default
 		};
 
 		std::string Walk(const std::string& s, const Walker& w, std::string& error)
@@ -520,6 +522,9 @@ namespace NBCPP::SmpXml
 						}
 					}
 					std::string replaced = defMass > 0.0f ? w.bone(Attr(tagText, "name"), OpenOf(tagText), {}, boneDefault) : std::string{};
+					if (defMass <= 0.0f && w.kinematic) {
+						w.kinematic(Attr(tagText, "name"));
+					}
 					out += replaced.empty() ? tagText : replaced;
 					pos = gt + 1;
 					continue;
@@ -583,12 +588,16 @@ namespace NBCPP::SmpXml
 				return {};
 			}
 			const SmpParams& mult = ta ? ta->mult : tb->mult;
-			const bool ownValues = ta && !ta->values.empty();
+			BoneTuning joint;
+			if (ta) {
+				joint.values = JointValuesFor(ta->values, b);
+			}
+			const bool ownValues = !joint.values.empty();
 			if (!ownValues && mult.IsNeutral()) {
 				return {};
 			}
 			++r.constraints;
-			return open + BuildConstraint(defaults, own, ownValues ? ta : nullptr, mult) + "</generic-constraint>";
+			return open + BuildConstraint(defaults, own, ownValues ? &joint : nullptr, mult) + "</generic-constraint>";
 		};
 		w.otherConstraint = [&](const std::string& a) {
 			if (tuning(a)) {
@@ -706,5 +715,187 @@ namespace NBCPP::SmpXml
 			}
 		}
 		return comment + "\n" + a_xml;
+	}
+
+	std::map<std::string, NBCPP::Num> JointValuesFor(const std::map<std::string, NBCPP::Num>& a_values, const std::string& a_bodyB)
+	{
+		std::map<std::string, NBCPP::Num> out;
+		std::map<std::string, std::size_t> specificity;
+		for (auto& [k, v] : a_values) {
+			auto at = k.find('@');
+			if (at == std::string::npos) {
+				if (!specificity.count(k)) {
+					out[k] = v;
+					specificity[k] = 0;
+				}
+				continue;
+			}
+			const auto param = k.substr(0, at);
+			const auto target = k.substr(at + 1);
+			if (target.empty() || !Util::IContains(a_bodyB, target)) {
+				continue;
+			}
+			auto it = specificity.find(param);
+			if (it == specificity.end() || target.size() >= it->second) {
+				out[param] = v;
+				specificity[param] = target.size();
+			}
+		}
+		return out;
+	}
+
+	FileInfo Read(const std::string& a_xml)
+	{
+		FileInfo info;
+		info.dynamic = Describe(a_xml);
+		// bones that only follow the animation + constraints
+		Walker w;
+		w.bone = [&](const std::string& name, const std::string&, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			auto merged = Merge(defaults, own);
+			float mass = 0.0f;
+			if (auto* e = FindElem(merged, "mass")) {
+				ReadText(e->text, mass);
+			}
+			if (!name.empty() && mass <= 0.0f) {
+				info.kinematic.push_back(name);
+			}
+			return {};
+		};
+		w.kinematic = [&](const std::string& name) {
+			if (!name.empty()) {
+				info.kinematic.push_back(name);
+			}
+		};
+		w.constraint = [&](const std::string& a, const std::string& b, const std::string&, const std::vector<Element>& own, const std::vector<Element>& defaults) -> std::string {
+			ConstraintInfo ci{ a, b, {} };
+			for (auto& e : Merge(defaults, own)) {
+				for (auto& f : kJointFields) {
+					if (e.tag != f.tag) {
+						continue;
+					}
+					for (int ax = 0; ax < 3; ++ax) {
+						float v{};
+						if (ReadAxis(e.text, "xyz"[ax], v)) {
+							ci.values[std::string(f.param) + "XYZ"[ax]] = v;
+						}
+					}
+				}
+			}
+			info.constraints.push_back(std::move(ci));
+			return {};
+		};
+		w.otherConstraint = [&](const std::string&) { ++info.otherConstraints; };
+		std::string error;
+		Walk(a_xml, w, error);
+		info.error = error;
+		// a bone listed again later with mass wins - keep "kinematic" only for bones that never move
+		std::erase_if(info.kinematic, [&](const std::string& n) {
+			return std::any_of(info.dynamic.begin(), info.dynamic.end(), [&](const BoneInfo& b) { return b.name == n; });
+		});
+		std::sort(info.kinematic.begin(), info.kinematic.end());
+		info.kinematic.erase(std::unique(info.kinematic.begin(), info.kinematic.end()), info.kinematic.end());
+
+		// collision shapes
+		for (const char* kind : { "per-triangle-shape", "per-vertex-shape" }) {
+			const std::string open = std::string("<") + kind;
+			std::size_t pos = 0;
+			while ((pos = a_xml.find(open, pos)) != std::string::npos) {
+				auto gt = FindTagEnd(a_xml, pos);
+				if (gt == std::string::npos) {
+					break;
+				}
+				ShapeInfo s;
+				s.kind = kind;
+				s.name = Attr(a_xml.substr(pos, gt - pos + 1), "name");
+				std::size_t end = gt + 1;
+				if (a_xml[gt - 1] != '/') {
+					auto close = FindClose(a_xml, kind, gt + 1);
+					end = close == std::string::npos ? a_xml.size() : close;
+					std::vector<Element> elems;
+					SplitElements(a_xml.substr(gt + 1, end - gt - 1), elems);
+					for (auto& e : elems) {
+						auto t1 = e.text.find('>');
+						auto t2 = e.text.rfind('<');
+						if (t1 == std::string::npos || t2 == std::string::npos || t2 <= t1) {
+							continue;
+						}
+						auto val = Util::Trim(e.text.substr(t1 + 1, t2 - t1 - 1));
+						if (e.tag == "tag") {
+							s.tags.push_back(val);
+						} else if (e.tag == "no-collide-with-tag") {
+							s.noCollide.push_back(val);
+						} else if (e.tag == "can-collide-with-tag") {
+							s.canCollide.push_back(val);
+						}
+					}
+				}
+				info.shapes.push_back(std::move(s));
+				pos = end;
+			}
+		}
+		return info;
+	}
+
+	std::string EditShapes(const std::string& a_xml, const std::string& a_shapeTag, const std::vector<std::string>& a_addNoCollide, bool a_disable, int& a_changed)
+	{
+		a_changed = 0;
+		std::string s = a_xml;
+		for (const char* kind : { "per-triangle-shape", "per-vertex-shape" }) {
+			const std::string open = std::string("<") + kind;
+			std::size_t pos = 0;
+			while ((pos = s.find(open, pos)) != std::string::npos) {
+				auto gt = FindTagEnd(s, pos);
+				if (gt == std::string::npos || s[gt - 1] == '/') {
+					pos = gt == std::string::npos ? s.size() : gt + 1;
+					continue;
+				}
+				auto close = FindClose(s, kind, gt + 1);
+				if (close == std::string::npos) {
+					break;
+				}
+				std::string inner = s.substr(gt + 1, close - gt - 1);
+				// does this shape carry the tag?
+				std::size_t tagEnd = std::string::npos;
+				for (std::size_t p = 0; (p = inner.find("<tag>", p)) != std::string::npos;) {
+					auto e = inner.find("</tag>", p);
+					if (e == std::string::npos) {
+						break;
+					}
+					if (Util::IEquals(Util::Trim(inner.substr(p + 5, e - p - 5)), a_shapeTag)) {
+						tagEnd = e + 6;
+						break;
+					}
+					p = e;
+				}
+				if (tagEnd == std::string::npos) {
+					pos = close + 1;
+					continue;
+				}
+				std::string openTag = s.substr(pos, gt - pos + 1);
+				if (a_disable) {
+					auto name = Attr(openTag, "name");
+					if (!name.empty() && !name.ends_with("_NBCPPOFF")) {
+						auto np = openTag.find(name);
+						openTag.replace(np, name.size(), name + "_NBCPPOFF");
+						++a_changed;
+					}
+				} else {
+					std::string add;
+					for (auto& t : a_addNoCollide) {
+						if (inner.find("<no-collide-with-tag>" + t + "</no-collide-with-tag>") == std::string::npos) {
+							add += "\n\t\t<no-collide-with-tag>" + t + "</no-collide-with-tag>";
+						}
+					}
+					if (!add.empty()) {
+						inner.insert(tagEnd, add);
+						++a_changed;
+					}
+				}
+				const std::string rebuilt = openTag + inner;
+				s.replace(pos, close - pos, rebuilt);
+				pos = pos + rebuilt.size() + 1;
+			}
+		}
+		return s;
 	}
 }
