@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         run: |
           $root = "package/SKSE/Plugins"
-          New-Item -ItemType Directory -Force -Path "$root/NBCPP/Help", "$root/NBCPP/Rules", "$root/NBCPP/Exports" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$root/NBCPP/Help", "$root/NBCPP/Rules", "$root/NBCPP/Exports", "$root/NBCPP/SmpBases" | Out-Null
           $dll = Get-ChildItem -Recurse -Path build -Filter NBCPP.dll | Select-Object -First 1
           if (-not $dll) { throw "NBCPP.dll not found" }
           Copy-Item $dll.FullName $root/
@@ -66,6 +66,7 @@ jobs:
           Copy-Item NBCPP.ini $root/
           Copy-Item Guide.txt, Parameters.txt "$root/NBCPP/Help/"
           Copy-Item Examples.json "$root/NBCPP/Rules/"
+          Copy-Item NBCPP_Schlong_Stable_6of6.xml "$root/NBCPP/SmpBases/"
           Copy-Item README.md package/NBCPP_README.md
           Set-Content -Path "$root/NBCPP/Exports/README_Exports.md" -Value "Put preset files from other players here, then press 'Import all from Exports' in the NBCPP Presets tab."
           python split_presets.py DefaultPresets.txt "$root/NBCPP/Presets"
