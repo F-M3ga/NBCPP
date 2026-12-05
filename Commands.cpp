@@ -3,6 +3,10 @@
 #include "Config.h"
 #include "Data.h"
 #include "Diag.h"
+#include "Integrations.h"
+#include "Papyrus.h"
+#include "SelfTest.h"
+#include "Shape.h"
 #include "Lab.h"
 #include "Game.h"
 #include "Inspect.h"
@@ -41,7 +45,13 @@ namespace NBCPP::Commands
 				   "  nbcpp test <Region> [cbpc|smp|both] - switch that region's physics off for 6 seconds\n"
 				   "  nbcpp jitter [ab]            - measure schlong trembling on you (ab = also with SMP off), close the console\n"
 				   "  nbcpp lab apply|stop|bake|status - SMP Lab: live on you / stop / bake into the output folder\n"
-				   "  nbcpp diag                   - write NBCPP\\Diagnose.txt (troubleshooting report)";
+				   "  nbcpp diag                   - write NBCPP\\Diagnose.txt (troubleshooting report)\n"
+				   "  nbcpp shape [player|target|scan|profiles] - shape mode: measure / rescan / rewrite CBPC profiles\n"
+				   "  nbcpp ultra [target]         - GT Ultra body on/off (you or the character in front of you)\n"
+				   "  nbcpp resetphysics [target]  - fresh SMP simulation (instead of GT's ~ key)\n"
+				   "  nbcpp gt | nbcpp scenes      - apply GT presets nearby / check OStim scenes now\n"
+				   "  nbcpp selftest               - check everything, writes NBCPP\\SelfTest.txt after a few seconds\n"
+				   "  nbcpp live <test> [target]   - live test: cbpc_off smp_off both_off coll_off coll_big shape_small shape_large measure ultra smp3ba reset jitter";
 		}
 
 		bool Execute(const RE::SCRIPT_PARAMETER*, RE::SCRIPT_FUNCTION::ScriptData*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script* a_script, RE::ScriptLocals*, double&, std::uint32_t&)
@@ -73,7 +83,8 @@ namespace NBCPP::Commands
 			RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_event, RE::BSTEventSource<RE::InputEvent*>*) override
 			{
 				const auto key = Config().disableHotkey;
-				if (key == 0 || !a_event) {
+				const auto gt = GT::Get();
+				if ((key == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				NBCPP_TRY_BEGIN
@@ -82,14 +93,27 @@ namespace NBCPP::Commands
 						continue;
 					}
 					auto btn = e->AsButtonEvent();
-					if (!btn || !btn->IsDown() || btn->GetIDCode() != key) {
+					if (!btn || !btn->IsDown()) {
+						continue;
+					}
+					const auto code = btn->GetIDCode();
+					if (code == 0 || (code != key && code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)) {
 						continue;
 					}
 					auto ui = RE::UI::GetSingleton();
 					if (ui && (ui->IsMenuOpen(RE::Console::MENU_NAME) || ui->GameIsPaused())) {
 						continue;  // typing / in menus
 					}
-					Apply::ToggleEnabled();
+					if (code == key) {
+						Apply::ToggleEnabled();
+					} else if (code == gt.ultraPlayerKey) {
+						RE::DebugNotification(("NBCPP: " + GT::ToggleUltra(RE::PlayerCharacter::GetSingleton())).c_str());
+					} else if (code == gt.ultraTargetKey) {
+						RE::DebugNotification(("NBCPP: " + GT::ToggleUltra(GT::TargetActor())).c_str());
+					} else if (code == gt.resetKey) {
+						auto t = GT::TargetActor();
+						RE::DebugNotification(("NBCPP: " + GT::ResetPhysics(t ? t : RE::PlayerCharacter::GetSingleton())).c_str());
+					}
 				}
 				NBCPP_TRY_END("hotkey")
 				return RE::BSEventNotifyControl::kContinue;
@@ -166,6 +190,53 @@ namespace NBCPP::Commands
 				out += "\nbaked: " + l;
 			}
 			return out;
+		}
+		if (cmd == "shape") {
+			const auto sub = words.size() > 1 ? Util::Lower(words[1]) : std::string("status");
+			if (sub == "scan") {
+				Shape::ScanNow();
+				return "Shape: measuring nearby characters...";
+			}
+			if (sub == "profiles") {
+				return Shape::WriteProfiles();
+			}
+			RE::Actor* a = sub == "target" ? GT::TargetActor() : (sub == "player" ? RE::PlayerCharacter::GetSingleton() : nullptr);
+			if (a) {
+				Shape::MeasureNow(a);
+				return "Shape: measuring " + Game::NameFor(a) + " - see NBCPP menu > Shape.";
+			}
+			return Shape::Status();
+		}
+		if (cmd == "selftest") {
+			SelfTest::RunAll();
+			Scheduler::Schedule("console:selftest", 7.0f, []() { SelfTest::WriteReport(); });
+			return "Self-test running - NBCPP\\SelfTest.txt is written in 7 s (menu: Self-test).";
+		}
+		if (cmd == "live") {
+			if (words.size() < 2) {
+				std::string ids;
+				for (auto& t : SelfTest::LiveTests()) {
+					ids += std::string(t.id) + " ";
+				}
+				return "usage: nbcpp live <test> [target] - tests: " + ids;
+			}
+			RE::Actor* a = words.size() > 2 && Util::IEquals(words[2], "target") ? GT::TargetActor() : RE::PlayerCharacter::GetSingleton();
+			return SelfTest::RunLive(Util::Lower(words[1]), a);
+		}
+		if (cmd == "ultra") {
+			RE::Actor* a = words.size() > 1 && Util::IEquals(words[1], "target") ? GT::TargetActor() : RE::PlayerCharacter::GetSingleton();
+			return GT::ToggleUltra(a);
+		}
+		if (cmd == "resetphysics") {
+			RE::Actor* a = words.size() > 1 && Util::IEquals(words[1], "target") ? GT::TargetActor() : RE::PlayerCharacter::GetSingleton();
+			return GT::ResetPhysics(a);
+		}
+		if (cmd == "gt") {
+			return GT::ApplyPresetsNearby() + " " + GT::LastStatus();
+		}
+		if (cmd == "scenes") {
+			Scenes::Rescan();
+			return "Scenes: " + Scenes::LastStatus();
 		}
 		if (cmd == "diag") {
 			std::lock_guard g(store.lock);

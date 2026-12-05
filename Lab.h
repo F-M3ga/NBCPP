@@ -29,7 +29,8 @@ namespace NBCPP::Lab
 		bool Neutral() const;
 	};
 
-	inline constexpr std::array kGroups{ "Base", "Shaft", "Scrotum" };
+	inline constexpr std::array kGroups{ "Base", "Shaft", "Scrotum" };                       // profile "Schlong"
+	inline constexpr std::array kGTGroups{ "Breasts", "Butt", "Vagina", "Belly", "Thighs" };  // profile "GT" (GT Softbody body)
 
 	struct State
 	{
@@ -42,7 +43,14 @@ namespace NBCPP::Lab
 		bool collisionOff{ false };                  // test: no collision for the schlong at all
 		bool invertUpDown{ false };                  // some meshes have the X axis the other way round
 		bool bakeBoth{ true };                       // bake MaleGenitals.xml and MaleGenitalsSoft.xml together
+		std::string profile{ "Schlong" };            // "Schlong" (SKSE/Plugins/hdtSkinnedMeshConfigs) or "GT" (meshes/actors/character/character assets)
+		bool gtIgnoreSchlong{ false };               // GT: body parts do not collide with the schlong (Genitals tag)
 	};
+	bool IsGT(const State& a_state);
+	std::vector<std::string> GroupsFor(const State& a_state);
+	std::filesystem::path GameDir(const State& a_state);   // where the game's file lives (Data/...)
+	std::string FsmpPrefix(const State& a_state);          // path FSMP uses for it
+	std::vector<std::string> FileChoices(const State& a_state);
 
 	State Get();
 	std::string Signature(const State& a_state);  // changes whenever a setting changes
@@ -66,7 +74,7 @@ namespace NBCPP::Lab
 
 	// ---- bases (NBCPP/SmpBases/*.xml, read only for NBCPP except copies it makes itself) ----
 	std::vector<std::string> Bases();
-	std::string SaveGameFileAsBase(const std::string& a_file);  // copy of the game's file (with marker)
+	std::string SaveGameFileAsBase(const std::string& a_file, bool a_gt = false);  // copy of the game's file (with marker)
 
 	// ---- live on your character ----
 	std::string ApplyLive(float a_delaySeconds = 0.0f);   // thread safe, result arrives in LiveStatus()

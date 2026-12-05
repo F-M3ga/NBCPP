@@ -4,6 +4,8 @@
 #include "Config.h"
 #include "Data.h"
 #include "Lab.h"
+#include "Integrations.h"
+#include "Shape.h"
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
@@ -36,6 +38,7 @@ namespace
 			if (!CBPC::GetInterface()) {
 				NBCPP::Log::Issue(NBCPP::Log::Code::E001_CBPCNotFound, "at startup");
 			}
+			NBCPP::Shape::OnPostLoad();  // RaceMenu body morph interface (optional)
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			NBCPP::Log::Info("Environment: " + NBCPP::Env::Describe());
@@ -47,6 +50,9 @@ namespace
 			NBCPP::SMP::Init();
 			NBCPP::Apply::Init();
 			NBCPP::Lab::Init();
+			NBCPP::Shape::Init();
+			NBCPP::GT::Init();
+			NBCPP::Scenes::Init();
 			NBCPP::Commands::Install();
 			NBCPP::Commands::InstallHotkey();
 			NBCPP::UI::Register();
@@ -56,6 +62,9 @@ namespace
 			NBCPP::SMP::ClearBlocked();
 			NBCPP::Apply::OnGameLoaded();
 			NBCPP::Lab::OnGameLoaded();
+			NBCPP::GT::OnGameLoaded();
+			NBCPP::Shape::OnGameLoaded();
+			NBCPP::Scenes::OnGameLoaded();
 			if (NBCPP::Config().smpEnabled && NBCPP::Config().smpAutoApply) {
 				NBCPP::SMP::ScheduleAll(NBCPP::Config().smpApplyDelaySeconds);
 			}

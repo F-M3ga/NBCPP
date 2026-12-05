@@ -53,4 +53,10 @@ namespace NBCPP::Cbpc
 	};
 	CollisionResult BuildCollisionCopy(const std::string& a_source, const std::string& a_header,
 		const std::string& a_conditions, int a_priority, const std::function<float(const std::string&)>& a_radiusFactor);
+
+	// Same, but every sphere / capsule point can be moved and resized:
+	// a_fn(node, group, groups, x, y, z, r) - group / groups: position of the point's "a | b" weight group.
+	using SphereFn = std::function<void(const std::string&, int, int, float&, float&, float&, float&)>;
+	CollisionResult BuildCollisionCopyEx(const std::string& a_source, const std::string& a_header,
+		const std::string& a_conditions, int a_priority, const SphereFn& a_fn);
 }

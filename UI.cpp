@@ -2087,10 +2087,12 @@ namespace NBCPP::UI
 			return;
 		}
 		SKSEMenuFramework::SetSection("NBCPP");
+		RegisterExtras();
 		SKSEMenuFramework::AddSectionItem("NPCs", RenderNpcs);
 		SKSEMenuFramework::AddSectionItem("Presets", RenderPresets);
 		SKSEMenuFramework::AddSectionItem("Rules", RenderRules);
 		SKSEMenuFramework::AddSectionItem("Inspect", RenderInspect);
+		RegisterExtras2();
 		RegisterLab();
 		SKSEMenuFramework::AddSectionItem("Settings & Status", RenderSettings);
 		SKSEMenuFramework::AddSectionItem("Help", RenderHelp);

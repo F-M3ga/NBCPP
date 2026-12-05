@@ -1,4 +1,6 @@
 #include "Inspect.h"
+#include "Integrations.h"
+#include "Shape.h"
 #include "CBPCApi.h"
 #include "CbpcData.h"
 #include "Config.h"
@@ -225,6 +227,36 @@ namespace NBCPP::Inspect
 			if (!Config().collisionEnabled) {
 				rep.notes.push_back("Collision presets are off in settings.");
 			}
+			// shape mode / GT / scenes
+			if (auto si = Shape::InfoFor(actor->GetFormID())) {
+				std::string line = "Shape: " + si->source + (si->body.empty() ? "" : " (" + si->body + ")");
+				for (int z = 0; z < Shape::kZones; ++z) {
+					const auto zi = static_cast<std::size_t>(z);
+					if (si->size[zi] >= 0.0f) {
+						line += std::format(" | {} {:.1f}{}{}", Shape::ZoneName(z), si->size[zi], si->step[zi] >= 0 ? std::format(" step {}", si->step[zi]) : "", si->yielded[zi] ? " (Shape Physics mod)" : "");
+					}
+				}
+				rep.notes.push_back(line);
+				if (!si->note.empty()) {
+					rep.notes.push_back("Shape problem: " + si->note);
+				}
+				if (auto c = Shape::CollisionAdaptFor(actor->GetFormID()); c && !c->reference.empty()) {
+					rep.notes.push_back(std::format("Adaptive collision: {} bone(s) fitted against {}{}", c->nodes.size(), c->reference,
+						!Shape::AdaptiveCollisionActive() ? " (inactive)" : c->signature.empty() ? " - same as reference, unchanged" : " - spheres adapted"));
+				}
+			} else if (Shape::Get().enabled) {
+				rep.notes.push_back("Shape: not measured yet (out of range, or measuring).");
+			}
+			if (GT::IsGTBody(actor)) {
+				std::string src;
+				const auto preset = GT::PresetFor(actor, &src);
+				rep.notes.push_back(std::format("GT Softbody body{}{}", GT::IsUltraBody(actor) ? " (Ultra)" : "", preset.empty() ? "" : " - NBCPP GT preset " + preset + " (" + src + ")"));
+			}
+			for (auto& a : Scenes::ActiveActors()) {
+				if (a.id == actor->GetFormID()) {
+					rep.notes.push_back(std::format("In an OStim scene:{}{}{}", a.cbpcScene ? " scene presets" : "", a.toggledSmp ? " switched to SMP" : "", a.ultra ? " Ultra" : ""));
+				}
+			}
 			rep.ready = true;
 			rep.smpPending = Env::FSMPLoaded();
 			const auto gen = rep.generation;
@@ -356,7 +388,7 @@ namespace NBCPP::Inspect
 						cbpc->StopPhysics(actor, n.c_str());
 					}
 					status += std::format("CBPC off on {} node(s). ", nodes.size());
-					Scheduler::Schedule("test-cbpc", a_seconds, [actorId, nodes]() {
+					Scheduler::Schedule(std::format("test-cbpc:{:08X}:{}", actorId, a_region), a_seconds, [actorId, nodes]() {
 						auto a = RE::TESForm::LookupByID<RE::Actor>(actorId);
 						auto c = CBPC::GetInterface();
 						if (a && c) {
@@ -385,12 +417,12 @@ namespace NBCPP::Inspect
 						return;
 					}
 					// back on the main thread for the Papyrus call
-					SKSE::GetTaskInterface()->AddTask([actorId, bones, a_seconds]() {
+					SKSE::GetTaskInterface()->AddTask([actorId, a_region, bones, a_seconds]() {
 						auto a = RE::TESForm::LookupByID<RE::Actor>(actorId);
 						if (!a) {
 							return;
 						}
-						SMP::TogglePhysics(a, bones, false, [actorId, bones, a_seconds](std::vector<bool> prev) {
+						SMP::TogglePhysics(a, bones, false, [actorId, a_region, bones, a_seconds](std::vector<bool> prev) {
 							SetTestStatus(std::format("SMP off on {} bone(s) for {:.0f} s.", bones.size(), a_seconds));
 							std::vector<std::string> restore;
 							for (std::size_t i = 0; i < bones.size(); ++i) {
@@ -398,7 +430,7 @@ namespace NBCPP::Inspect
 									restore.push_back(bones[i]);
 								}
 							}
-							Scheduler::Schedule("test-smp", a_seconds, [actorId, restore]() {
+							Scheduler::Schedule(std::format("test-smp:{:08X}:{}", actorId, a_region), a_seconds, [actorId, restore]() {
 								if (auto a2 = RE::TESForm::LookupByID<RE::Actor>(actorId)) {
 									SMP::TogglePhysics(a2, restore, true, [](std::vector<bool>) { SetTestStatus("Test finished - physics back on."); });
 								}

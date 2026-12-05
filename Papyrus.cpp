@@ -41,6 +41,28 @@ namespace NBCPP::Papyrus
 		}
 		return ok;
 	}
+
+	bool CallMethod(RE::TESForm* a_form, const char* a_script, const char* a_function, RE::BSScript::IFunctionArguments* a_args, Fn a_cb)
+	{
+		auto vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+		if (!vm || !a_form) {
+			return false;
+		}
+		auto policy = vm->GetObjectHandlePolicy();
+		if (!policy) {
+			return false;
+		}
+		const auto handle = policy->GetHandleForObject(a_form->GetFormType(), a_form);
+		if (handle == policy->EmptyHandle()) {
+			return false;
+		}
+		RE::BSTSmartPointer<RE::BSScript::Object> object;
+		if (!vm->FindBoundObject(handle, a_script, object) || !object) {
+			return false;
+		}
+		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> functor(new Callback(std::move(a_cb)));
+		return vm->DispatchMethodCall(handle, a_script, a_function, a_args, functor);
+	}
 }
 
 namespace NBCPP::Scheduler

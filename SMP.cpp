@@ -1,4 +1,5 @@
 #include "SMP.h"
+#include "Shape.h"
 #include "Config.h"
 #include "Data.h"
 #include "Game.h"
@@ -184,6 +185,7 @@ namespace NBCPP::SMP
 					out[region] = std::move(t);
 				}
 			}
+			Shape::AdjustSmp(a_actor, out);  // shape mode: blend small/large presets by body size
 			return out;
 		}
 

@@ -218,6 +218,79 @@ namespace NBCPP::Cbpc
 		return cf;
 	}
 
+	CollisionResult BuildCollisionCopyEx(const std::string& a_source, const std::string& a_header,
+		const std::string& a_conditions, int a_priority, const SphereFn& a_fn)
+	{
+		CollisionResult r;
+		std::ostringstream out;
+		out << a_header << "\n";
+		out << "[Options]\n";
+		out << "Conditions = " << a_conditions << "\n";
+		out << "Priority = " << a_priority << "\n\n";
+
+		std::string section;
+		bool special = true;
+		std::set<std::string> changed;
+		for (auto& raw : Lines(a_source)) {
+			auto line = StripComment(raw);
+			if (!line.empty() && line.front() == '[') {
+				section = HeaderNodeName(line);
+				special = section.empty() || IsSpecialSection(section);
+				out << raw << "\n";
+				continue;
+			}
+			if (Util::IEquals(section, "Options")) {
+				auto eq = line.find('=');
+				auto key = eq == std::string::npos ? std::string{} : Util::Trim(line.substr(0, eq));
+				if (key == "Conditions" || key == "Priority") {
+					out << "# (original) " << raw << "\n";
+					continue;
+				}
+			}
+			if (!special && !line.empty() && line.find(',') != std::string::npos && line.find('=') == std::string::npos) {
+				bool ok = true;
+				std::string res;
+				auto groups = Util::SplitList(line, '|');
+				const int ng = static_cast<int>(groups.size());
+				for (int g = 0; g < ng && ok; ++g) {
+					auto points = Util::SplitList(groups[static_cast<std::size_t>(g)], '&');
+					std::string gs;
+					for (std::size_t i = 0; i < points.size() && ok; ++i) {
+						auto parts = Util::SplitList(points[i], ',');
+						float v[4]{};
+						if (parts.size() != 4) {
+							ok = false;
+							break;
+						}
+						for (int c = 0; c < 4; ++c) {
+							ok = ok && Util::ParseFloat(Util::Trim(parts[static_cast<std::size_t>(c)]), v[c]) && std::isfinite(v[c]);
+						}
+						if (!ok) {
+							break;
+						}
+						a_fn(section, g, ng, v[0], v[1], v[2], v[3]);
+						if (!std::isfinite(v[0]) || !std::isfinite(v[1]) || !std::isfinite(v[2]) || !std::isfinite(v[3])) {
+							ok = false;
+							break;
+						}
+						gs += (i ? " & " : "") + Fmt(v[0]) + "," + Fmt(v[1]) + "," + Fmt(v[2]) + "," + Fmt(std::max(v[3], 0.0f));
+					}
+					res += (g ? " | " : "") + gs;
+				}
+				if (ok) {
+					auto hash = raw.find('#');
+					out << res << (hash != std::string::npos ? " " + raw.substr(hash) : "") << "\n";
+					changed.insert(section);
+					continue;
+				}
+			}
+			out << raw << "\n";
+		}
+		r.text = out.str();
+		r.changedNodes = static_cast<int>(changed.size());
+		return r;
+	}
+
 	CollisionResult BuildCollisionCopy(const std::string& a_source, const std::string& a_header,
 		const std::string& a_conditions, int a_priority, const std::function<float(const std::string&)>& a_radiusFactor)
 	{

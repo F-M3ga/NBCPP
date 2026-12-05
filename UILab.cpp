@@ -3,6 +3,8 @@
 #include "Config.h"
 #include "Data.h"
 #include "Diag.h"
+#include "Integrations.h"
+#include "Shape.h"
 #include "Game.h"
 #include "Lab.h"
 #include "Log.h"
@@ -78,15 +80,7 @@ namespace NBCPP::UI
 		void LoadLists()
 		{
 			g_listsLoaded = true;
-			g_fileChoices.clear();
-			for (auto& c : Diag::CheckSmpFiles()) {
-				if (c.found) {
-					g_fileChoices.push_back(c.name);
-				}
-			}
-			if (g_fileChoices.empty()) {
-				g_fileChoices = { "MaleGenitalsSoft.xml", "MaleGenitals.xml" };
-			}
+			g_fileChoices = Lab::FileChoices(Lab::Get());
 			g_bases = Lab::Bases();
 			g_bakeStatus = Lab::BakeStatus();
 			g_outProblem = Lab::OutputFolderProblem();
@@ -138,14 +132,20 @@ namespace NBCPP::UI
 			return ch;
 		}
 
-		bool RenderGroup(const char* a_name, Lab::Group& g)
+		bool RenderGroup(const std::string& a_nameStr, Lab::Group& g)
 		{
+			const char* a_name = a_nameStr.c_str();
 			bool ch = false;
 			PushID(a_name);
-			std::string head = std::string(a_name) + (g.Neutral() ? "" : "  (changed)");
-			const char* what = std::string_view(a_name) == "Base" ? "Genitals01 - the root joint at the body" :
-			                   std::string_view(a_name) == "Shaft" ? "Genitals02 - 06" : "the scrotum bones";
-			if (CollapsingHeader((head + "###grp").c_str(), std::string_view(a_name) == "Shaft" ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
+			std::string head = a_nameStr + (g.Neutral() ? "" : "  (changed)");
+			static const std::map<std::string, std::string> kWhat{
+				{ "Base", "Genitals01 - the root joint at the body" }, { "Shaft", "Genitals02 - 06" }, { "Scrotum", "the scrotum bones" },
+				{ "Breasts", "GT breast bones (L/R Breast00, Soft_ bones)" }, { "Butt", "NPC L/R Butt" }, { "Vagina", "VaginaB1, Clitoral1, Pussy bones" },
+				{ "Belly", "NPC Belly (when the file has it)" }, { "Thighs", "thigh bones (when the file has them)" }
+			};
+			const auto wi = kWhat.find(a_nameStr);
+			const char* what = wi != kWhat.end() ? wi->second.c_str() : "";
+			if (CollapsingHeader((head + "###grp").c_str(), (a_nameStr == "Shaft" || a_nameStr == "Breasts") ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
 				TextDisabled("%s", what);
 				ch |= FactorSlider("Weight (mass)", g.mass, 0.1f, 5.0f, "Heavier = swings more, settles slower.");
 				ch |= FactorSlider("Inertia", g.inertia, 0.1f, 100.0f, "Resistance to turning. Higher = calmer, no trembling. Light bones (low inertia) with strong damping tremble.", true);
@@ -154,8 +154,8 @@ namespace NBCPP::UI
 				ch |= FactorSlider("Joint damping", g.damping, 0.05f, 5.0f, "Brakes the joints. Lower = swings longer. Very high + light bones = trembling.", true);
 				ch |= OptSlider("Gravity", g.gravity, -1.0f, 2.0f, 0.6f, "%.2f", "How much it hangs down by itself. 0 = floats, 1 = full gravity.");
 				ch |= OptSlider("Body damping", g.bodyDamping, 0.0f, 0.99f, 0.3f, "%.2f", "Air resistance of the bone itself (0..0.99). Higher = slow motion feel.");
-				ch |= OptSlider("Max angle up", g.up, 0.0f, 1.6f, 0.4f, "%.2f rad", "How far it may bend up (radians, 0.5 = ~30 degrees). Swap with 'Invert up / down' if it goes the wrong way.");
-				ch |= OptSlider("Max angle down", g.down, 0.0f, 1.6f, 0.4f, "%.2f rad", "How far it may bend down. Lower = does not fall into the scrotum.");
+				ch |= OptSlider("Max angle up", g.up, -1.2f, 1.6f, 0.4f, "%.2f rad", "How far it may bend up (radians, 0.5 = ~30 degrees). Negative = it may not even reach neutral (stays low).\nSwap with 'Invert up / down' if it goes the wrong way.");
+				ch |= OptSlider("Max angle down", g.down, -1.2f, 1.6f, 0.4f, "%.2f rad", "How far it may bend down. Lower = does not fall into the scrotum. Negative = it always stays above neutral.");
 				ch |= OptSlider("Max angle sideways", g.side, 0.0f, 1.2f, 0.25f, "%.2f rad", "How far it may swing left / right.");
 				ch |= OptSlider("Max lag behind animation", g.lagRange, 0.0f, 1.8f, 0.6f, "%.2f rad", "GT style files: how far each bone may lag behind its GenitalsLag bone. Lower = follows the animation more closely, higher = slappier.");
 				ch |= OptSlider("Rest angle", g.rest, -0.8f, 0.8f, 0.0f, "%+.2f rad", "Where the joint springs want to be: + = up, - = down.");
@@ -174,10 +174,12 @@ namespace NBCPP::UI
 				Wrapped(kRed, "Cannot build: " + g_built.error);
 				return;
 			}
-			const bool needsSix = Env::SPSLoaded() && Util::IContains(Lab::Get().file, "Genitals");
-			TextColored(g_built.gens >= 6 ? kGreen : (needsSix ? kRed : kYellow), "Moving schlong bones: %d/6", g_built.gens);
-			Tip("Schlong Physics Swapper needs all 6 (Genitals01-06) moving, otherwise 'SMP not proven 5/6' / SPS-022.");
-			SameLine();
+			if (!Lab::IsGT(Lab::Get())) {
+				const bool needsSix = Env::SPSLoaded() && Util::IContains(Lab::Get().file, "Genitals");
+				TextColored(g_built.gens >= 6 ? kGreen : (needsSix ? kRed : kYellow), "Moving schlong bones: %d/6", g_built.gens);
+				Tip("Schlong Physics Swapper needs all 6 (Genitals01-06) moving, otherwise 'SMP not proven 5/6' / SPS-022.");
+				SameLine();
+			}
 			TextDisabled("| base: %s | changed %d bones, %d joints, %d collision shapes", g_built.baseName.c_str(), g_built.bones, g_built.constraints, g_built.shapes);
 			for (auto& w : g_built.warnings) {
 				Wrapped(kYellow, "! " + w);
@@ -270,6 +272,29 @@ namespace NBCPP::UI
 			Wrapped(Lab::LiveActive() ? kGreen : kGrey, "Live: " + Lab::LiveStatus());
 
 			SeparatorText("File");
+			{
+				int prof = Lab::IsGT(s) ? 1 : 0;
+				SetNextItemWidth(260.0f);
+				if (Combo("What to tune", &prof, "Schlong (SOS / SPS)\0GT Softbody body\0")) {
+					const bool gt = prof == 1;
+					if (gt != Lab::IsGT(s)) {
+						s.profile = gt ? "GT" : "Schlong";
+						s.file = gt ? "softbodyFix.xml" : "MaleGenitalsSoft.xml";
+						s.base.clear();
+						s.groups.clear();
+						for (auto& g : Lab::GroupsFor(s)) {
+							s.groups[g] = {};
+						}
+						s.expert.clear();
+						ch = true;
+						g_fileChoices = Lab::FileChoices(s);
+						if (gt && !GT::Installed()) {
+							g_labMsg = "GT Softbody is not active - its files may be missing.";
+						}
+					}
+				}
+				Tip("Schlong: SKSE\\Plugins\\hdtSkinnedMeshConfigs (MaleGenitals*.xml).\nGT Softbody body: meshes\\actors\\character\\character assets (softbody*.xml, softbodyUFix.xml = Ultra).");
+			}
 			SetNextItemWidth(260.0f);
 			if (BeginCombo("Physics file", s.file.c_str())) {
 				for (auto& f : g_fileChoices) {
@@ -304,22 +329,31 @@ namespace NBCPP::UI
 				"Files in Data\\SKSE\\Plugins\\NBCPP\\SmpBases.");
 			SameLine();
 			if (SmallButton("Save game file as base")) {
-				auto n = Lab::SaveGameFileAsBase(s.file);
+				auto n = Lab::SaveGameFileAsBase(s.file, Lab::IsGT(s));
 				g_labMsg = n.empty() ? "Not saved (not found as loose file, or it is an NBCPP file) - see log." : "Saved as base: " + n;
 				g_bases = Lab::Bases();
 			}
 			ch |= Checkbox("Invert up / down", &s.invertUpDown);
 			Tip("Use this when 'Max angle up' changes the downward movement on your mesh.");
-			SameLine();
-			ch |= Checkbox("Bake both names (MaleGenitals + MaleGenitalsSoft)", &s.bakeBoth);
-			Tip("SPS and meshes use both names for the soft state. On = the same tuned physics under both names.");
+			if (!Lab::IsGT(s)) {
+				SameLine();
+				ch |= Checkbox("Bake both names (MaleGenitals + MaleGenitalsSoft)", &s.bakeBoth);
+				Tip("SPS and meshes use both names for the soft state. On = the same tuned physics under both names.");
+			}
 
 			SeparatorText("Movement");
-			for (auto g : Lab::kGroups) {
+			for (auto& g : Lab::GroupsFor(s)) {
 				ch |= RenderGroup(g, s.groups[g]);
 			}
 
 			SeparatorText("Collision");
+			if (Lab::IsGT(s)) {
+				ch |= Checkbox("Body does not collide with the schlong", &s.gtIgnoreSchlong);
+				Tip("Adds no-collide 'Genitals' to the GT body shapes (breasts, vagina, butt, belly). Off = they push each other (more realistic, can jitter).");
+				ch |= Checkbox("Collision off (test)", &s.collisionOff);
+				Tip("Switches the GT body collision shapes off - to test whether collision causes a problem.");
+			}
+			if (!Lab::IsGT(s)) {
 			ch |= Checkbox("Do not collide with own body parts", &s.noSelfCollision);
 			Tip("Adds no-collide tags to the schlong's collision shape, so it does not bump into the listed tags.");
 			if (s.noSelfCollision) {
@@ -341,6 +375,7 @@ namespace NBCPP::UI
 			}
 			ch |= Checkbox("Collision off (test)", &s.collisionOff);
 			Tip("Switches the schlong's collision shapes off - to test whether collision causes a problem.");
+			}
 
 			if (TreeNode("Expert: exact values per bone")) {
 				TextWrapped("Bone (or part of its name, * = every schlong bone) . parameter [@part of the joint's bodyB] = value. "
@@ -615,6 +650,24 @@ namespace NBCPP::UI
 			SeparatorText("Setup checks");
 			for (auto& f : g_setup) {
 				ShowFinding(f);
+			}
+
+			SeparatorText("Shape mode / GT / OStim");
+			Wrapped(kGrey, Shape::Status());
+			for (auto& b : Shape::Bodies()) {
+				Wrapped(b.status.rfind("ok", 0) == 0 ? kGrey : kYellow, "Body " + b.file + ": " + b.status);
+			}
+			for (auto& f : GT::Checks()) {
+				ShowFinding(f);
+			}
+			{
+				std::string why;
+				if (Scenes::OStimInstalled()) {
+					Wrapped(kGrey, std::format("OStim: integration {} | 3BA SMP switch {} | {}", Scenes::Get().enabled ? "on" : "off",
+										Scenes::SmpSwitchAvailable(&why) ? "available" : "not available (" + why + ")", Scenes::LastStatus()));
+				} else {
+					Wrapped(kGrey, "OStim not installed - scene integration off.");
+				}
 			}
 
 			SeparatorText("Report");

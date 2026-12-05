@@ -45,6 +45,13 @@ namespace NBCPP::Log
 		W114_AliasWithSpace = 114,
 		W115_LabPingPong = 115,
 		W116_LabCheck = 116,
+		W117_ShapeMeasure = 117,
+		W118_CbpcInterpolation = 118,
+		W119_Skee = 119,
+		W120_Scenes = 120,
+		W121_GT = 121,
+		W122_Ultra = 122,
+		E023_ShapeFiles = 23,
 		E021_OutputFolder = 21,
 		E022_LabBuild = 22,
 	};

@@ -4,6 +4,8 @@
 #include "Game.h"
 #include "Json.h"
 #include "Lab.h"
+#include "Integrations.h"
+#include "Shape.h"
 #include "Log.h"
 #include "SMP.h"
 #include "Util.h"
@@ -396,6 +398,15 @@ namespace NBCPP::Diag
 		if (std::filesystem::exists(kPluginDir / "SMPFixes.dll", ec) || Env::ModuleLoaded("SMPFixes.dll")) {
 			out.push_back({ fsmp ? Level::Bad : Level::Warn, "SMPFixes.dll found (it comes with GT Softbody .338 and older packs). It was made for old HDT-SMP and does not belong "
 															 "with Faster HDT-SMP 4.x - hide it in MO2 (Data tab > right-click > Hide) or untick that part of the GT installer." });
+		}
+		if (Shape::ShapePhysicsPresent()) {
+			const auto ss = Shape::Get();
+			out.push_back({ ss.enabled && !ss.yieldToShapePhysics ? Level::Warn : Level::Info,
+				ss.enabled && !ss.yieldToShapePhysics ? "The Shape Physics mod is installed and NBCPP shape mode also drives breasts/butt/belly/thighs - both change the same physics (twitches). Turn on 'Leave ... to the Shape Physics mod' (Shape > Advanced) or disable one."
+													 : "The Shape Physics mod is installed: NBCPP leaves its zones (breasts, butt, belly, thighs) to it. Do not also give those zones NBCPP SMP presets on the same characters." });
+		}
+		if (Shape::Get().enabled && Shape::CbpcApiState() == 0) {
+			out.push_back({ Level::Warn, "Shape mode CBPC needs a CBPC version with bounce interpolation (CBPCPluginScript.ApplyBounceInterpolation) - update CBPC. SMP blending still works." });
 		}
 		if (Env::OldNbppLoaded()) {
 			out.push_back({ Level::Bad, "the old NBPP.dll is active - disable the old NBPP mod, both change the same physics." });
@@ -856,6 +867,47 @@ namespace NBCPP::Diag
 		}
 		for (auto& f : Lab::PlayerFiles()) {
 			out << "player uses: " << f << "\n";
+		}
+
+		out << "\n[Shape mode]\n" << Shape::Status() << "\n";
+		{
+			const auto ss = Shape::Get();
+			for (int z = 0; z < Shape::kZones; ++z) {
+				const auto& c = ss.zones[static_cast<std::size_t>(z)];
+				auto [lo, hi] = Shape::Thresholds(ss, z);
+				out << std::format("  {}: {} region {} small '{}' large '{}' {} {:.2f}..{:.2f} steps {} cbpc {} smp {}\n", Shape::ZoneName(z), c.enabled ? "ON" : "off", c.region, c.small, c.large,
+					c.autoThresholds ? "auto" : "manual", lo, hi, Shape::StepsFor(ss, z), c.cbpc, c.smp);
+			}
+			for (auto& b : Shape::Bodies()) {
+				out << "  body " << b.file << " (" << b.users << "): " << b.status << "\n";
+			}
+			for (auto& a : Shape::Actors()) {
+				out << "  " << a.name << " [" << a.source << "]";
+				for (int z = 0; z < Shape::kZones; ++z) {
+					const auto zi = static_cast<std::size_t>(z);
+					if (a.size[zi] >= 0.0f) {
+						out << std::format(" {}={:.2f}/s{}/c{}", Shape::ZoneName(z), a.size[zi], a.step[zi], a.cbpcApplied[zi]);
+					}
+				}
+				out << (a.note.empty() ? "" : " NOTE: " + a.note) << "\n";
+				if (auto c = Shape::CollisionAdaptFor(a.id); c && !c->reference.empty()) {
+					out << "    collision vs " << c->reference << ": " << c->nodes.size() << " bones fitted; " << (c->signature.empty() ? "unchanged" : c->signature) << "\n";
+				}
+			}
+		}
+		out << std::format("  adaptive collision: {} (mode {}, x{:.2f}..x{:.2f}, every {:.0f} s)\n", Shape::AdaptiveCollisionActive() ? "active" : "inactive",
+			Shape::Get().collisionMode, Shape::Get().collisionMinK, Shape::Get().collisionMaxK, Shape::Get().collisionDelay);
+		out << "\n[GT Softbody]\n";
+		for (auto& f : GT::Checks()) {
+			out << LevelTag(f.level) << " " << f.text << "\n";
+		}
+		out << "last: " << GT::LastStatus() << "\n";
+		out << "\n[OStim scenes]\n";
+		{
+			const auto sc = Scenes::Get();
+			std::string why;
+			out << std::format("installed {} enabled {} mode {} smp-switch {}{}\n", Scenes::OStimInstalled(), sc.enabled, static_cast<int>(sc.mode), Scenes::SmpSwitchAvailable(&why), why.empty() ? "" : " (" + why + ")");
+			out << "last: " << Scenes::LastStatus() << "\n";
 		}
 
 		out << "\n[Recent issues]\n";

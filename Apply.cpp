@@ -4,10 +4,12 @@
 #include "Config.h"
 #include "Data.h"
 #include "Game.h"
+#include "Integrations.h"
 #include "Log.h"
 #include "Papyrus.h"
 #include "Resolve.h"
 #include "SMP.h"
+#include "Shape.h"
 #include "Util.h"
 
 namespace NBCPP::Apply
@@ -47,6 +49,7 @@ namespace NBCPP::Apply
 			int rank{ 0 };           // higher wins (managed NPCs above all rules)
 			std::map<std::string, std::string> presets;  // region -> preset
 			std::optional<SimpleParams> tweak;           // per NPC sliders (bounce targets only)
+			std::shared_ptr<Shape::CollisionAdapt> adapt;  // adaptive collision (collision targets only)
 			std::string describe;    // for the file header
 		};
 
@@ -323,8 +326,53 @@ namespace NBCPP::Apply
 			};
 
 			std::vector<Target> targets;
+			// adaptive collision (shape mode): one file set per group of characters with the same adapt + presets
+			const auto adapts = Shape::CollisionAdapts();
+			std::set<std::string> adaptKeys;
+			{
+				struct Group
+				{
+					std::vector<std::string> conds;
+					std::map<std::string, std::string> combo;
+					std::shared_ptr<Shape::CollisionAdapt> adapt;
+				};
+				std::map<std::string, Group> groups;
+				for (auto& a : adapts) {
+					if (a.key.empty()) {
+						continue;
+					}
+					std::map<std::string, std::string> combo;
+					if (auto it = a_store.npcs.find(a.key); it != a_store.npcs.end()) {
+						combo = comboOf(it->second.regions);
+					}
+					std::string gk = a.signature + "|";
+					for (auto& [r, n] : combo) {
+						gk += r + "=" + n + ";";
+					}
+					auto& grp = groups[gk];
+					if (!grp.adapt) {
+						grp.adapt = std::make_shared<Shape::CollisionAdapt>(a);
+						grp.combo = combo;
+					}
+					grp.conds.push_back(Store::ConditionFor(a.key));
+					adaptKeys.insert(a.key);
+				}
+				for (auto& [gk, grp] : groups) {
+					Target t;
+					t.conditions = OrJoin(grp.conds);
+					t.rank = a_rankManaged;
+					t.presets = grp.combo;
+					t.adapt = grp.adapt;
+					t.describe = grp.adapt->testK >= 0.0f ? std::format("self-test collision x{:.1f}", grp.adapt->testK) :
+					                                        std::format("body-fitted collision, {} character(s)", grp.conds.size());
+					targets.push_back(std::move(t));
+				}
+			}
 			std::map<std::map<std::string, std::string>, std::vector<std::string>> managed;
 			for (auto& [key, npc] : a_store.npcs) {
+				if (adaptKeys.count(key)) {
+					continue;  // its presets are in its adapted collision file
+				}
 				auto combo = comboOf(npc.regions);
 				if (!combo.empty()) {
 					managed[combo].push_back(Store::ConditionFor(key));
@@ -403,8 +451,20 @@ namespace NBCPP::Apply
 					const int priority = cfg.collisionPriority + (t.rank + 1) * 100 + srcOffset;
 					const auto conditions = src->isBase ? t.conditions : AndConditions(src->cond.text, t.conditions);
 					const auto header = std::format("# {} - do not edit, NBCPP rewrites or removes this file\n# copy of {} for {} ({})", kMarker, src->file, t.describe, comboText);
-					auto res = Cbpc::BuildCollisionCopy(text, header, conditions, priority, factor);
-					const auto name = std::format("CBPCollisionConfig_NBCPP_{:016X}.txt", Util::Fnv1a(src->file + "|" + t.conditions + "|" + comboText + "|" + std::to_string(t.rank)));
+					Cbpc::CollisionResult res;
+					std::string adaptSig;
+					if (t.adapt) {
+						auto adapt = t.adapt;
+						adaptSig = adapt->signature;
+						res = Cbpc::BuildCollisionCopyEx(text, header, conditions, priority,
+							[&factor, adapt](const std::string& node, int g, int gs, float& x, float& y, float& z, float& r) {
+								Shape::TransformSphere(*adapt, node, g, gs, x, y, z, r);
+								r *= factor(node);
+							});
+					} else {
+						res = Cbpc::BuildCollisionCopy(text, header, conditions, priority, factor);
+					}
+					const auto name = std::format("CBPCollisionConfig_NBCPP_{:016X}.txt", Util::Fnv1a(src->file + "|" + t.conditions + "|" + comboText + "|" + std::to_string(t.rank) + "|" + adaptSig));
 					if (WriteOurFile(name, res.text, a_state)) {
 						++a_state.collision;
 					}
@@ -589,6 +649,10 @@ namespace NBCPP::Apply
 		}
 		Log::Info(a_enabled ? "NBCPP enabled" : "NBCPP disabled (back to your normal physics)");
 		Request(0.0f);
+		Shape::Reevaluate();  // shape CBPC profiles off / on again
+		if (!a_enabled) {
+			Scenes::EndAll();
+		}
 		return a_enabled ? "NBCPP enabled - applying." : "NBCPP disabled - removing its files.";
 	}
 

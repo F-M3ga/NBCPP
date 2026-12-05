@@ -1,6 +1,7 @@
 #include "Lab.h"
 #include "Config.h"
 #include "Diag.h"
+#include "Integrations.h"
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
@@ -64,6 +65,29 @@ namespace NBCPP::Lab
 			return line.find(kMarker) != std::string::npos || line.find(kUserMarker) != std::string::npos;
 		}
 
+		const std::string kGTPrefix = "meshes\\actors\\character\\character assets\\";
+
+		std::string GroupOfGT(const std::string& a_bone)
+		{
+			const auto l = Util::Lower(a_bone);
+			if (l.find("breast") != std::string::npos || l.starts_with("soft_l") || l.starts_with("soft_r") || l.find("smpbrs") != std::string::npos) {
+				return "Breasts";
+			}
+			if (l.find("butt") != std::string::npos) {
+				return "Butt";
+			}
+			if (l.find("clitoral") != std::string::npos || l.find("vagina") != std::string::npos || l.find("pussy") != std::string::npos || l.find("labia") != std::string::npos) {
+				return "Vagina";
+			}
+			if (l.find("belly") != std::string::npos) {
+				return "Belly";
+			}
+			if (l.find("thigh") != std::string::npos) {
+				return "Thighs";
+			}
+			return {};
+		}
+
 		std::string GroupOf(const std::string& a_bone)
 		{
 			if (Util::IContains(a_bone, "Scrot")) {
@@ -83,7 +107,7 @@ namespace NBCPP::Lab
 		State DefaultState()
 		{
 			State s;
-			for (auto g : kGroups) {
+			for (auto& g : GroupsFor(s)) {
 				s.groups[g] = {};
 			}
 			s.invertUpDown = Config().labInvertUpDown;
@@ -135,12 +159,12 @@ namespace NBCPP::Lab
 			}
 			// +X = up in the usual schlong setup (InvertUpDown for meshes where it is the other way round)
 			if (g.up) {
-				const float u = std::max(0.0f, *g.up);
+				const float u = *g.up;  // may be negative: SPS roots sit fully below neutral (e.g. -0.92..-0.26)
 				a_invert ? (v["jointAngularLowerX"] = A(-u)) : (v["jointAngularUpperX"] = A(u));
 				keepLag(a_invert ? "jointAngularLowerX" : "jointAngularUpperX");
 			}
 			if (g.down) {
-				const float d = std::max(0.0f, *g.down);
+				const float d = *g.down;
 				a_invert ? (v["jointAngularUpperX"] = A(d)) : (v["jointAngularLowerX"] = A(-d));
 				keepLag(a_invert ? "jointAngularUpperX" : "jointAngularLowerX");
 			}
@@ -180,7 +204,9 @@ namespace NBCPP::Lab
 			out << "InvertUpDown = " << (s.invertUpDown ? "true" : "false") << "\n";
 			out << "BakeBoth = " << (s.bakeBoth ? "true" : "false") << "\n";
 			out << "LiveOn = " << (a_live ? "true" : "false") << "\n";
-			for (auto g : kGroups) {
+			out << "Profile = " << s.profile << "\n";
+			out << "GTIgnoreSchlong = " << (s.gtIgnoreSchlong ? "true" : "false") << "\n";
+			for (auto& g : GroupsFor(s)) {
 				Group grp;
 				if (auto it = s.groups.find(g); it != s.groups.end()) {
 					grp = it->second;
@@ -238,6 +264,8 @@ namespace NBCPP::Lab
 					else if (Util::IEquals(k, "InvertUpDown")) s.invertUpDown = Util::ParseBool(e.value, false);
 					else if (Util::IEquals(k, "BakeBoth")) s.bakeBoth = Util::ParseBool(e.value, true);
 					else if (Util::IEquals(k, "LiveOn") && a_live) *a_live = Util::ParseBool(e.value, false);
+					else if (Util::IEquals(k, "Profile")) s.profile = Util::IEquals(Util::Trim(e.value), "GT") ? "GT" : "Schlong";
+					else if (Util::IEquals(k, "GTIgnoreSchlong")) s.gtIgnoreSchlong = Util::ParseBool(e.value, false);
 				} else if (Util::IEquals(e.section, "Expert")) {
 					// "NPC Genitals03.jointAngularStiffness@Lag" : bone = up to the last '.' before the parameter
 					auto dot = k.rfind('.');
@@ -247,11 +275,17 @@ namespace NBCPP::Lab
 					}
 					s.expert[Util::Trim(k.substr(0, dot))][Util::Trim(k.substr(dot + 1))] = n;
 				} else {
-					auto it = std::find_if(kGroups.begin(), kGroups.end(), [&](const char* g) { return Util::IEquals(e.section, g); });
-					if (it == kGroups.end()) {
+					std::string groupName;
+					for (auto g : kGroups) {
+						if (Util::IEquals(e.section, g)) groupName = g;
+					}
+					for (auto g : kGTGroups) {
+						if (Util::IEquals(e.section, g)) groupName = g;
+					}
+					if (groupName.empty()) {
 						continue;
 					}
-					auto& g = s.groups[*it];
+					auto& g = s.groups[groupName];
 					if (Util::IEquals(k, "Mass")) g.mass = fac(e.value, 1.0f);
 					else if (Util::IEquals(k, "Inertia")) g.inertia = fac(e.value, 1.0f);
 					else if (Util::IEquals(k, "Stiffness")) g.stiffness = fac(e.value, 1.0f);
@@ -357,6 +391,7 @@ namespace NBCPP::Lab
 					const bool isLive = Util::IStartsWith(f.file, kLivePrefix);
 					if (Util::IEquals(f.file, a_rel)) {
 						++swapping;  // already on
+						SetLiveStatus(std::format("LIVE on your character: {} (tuned {}).", FileName(a_rel), s.file));
 						continue;
 					}
 					if (!isLive && !IsTargetName(s, FileName(f.file))) {
@@ -384,7 +419,7 @@ namespace NBCPP::Lab
 						if (!isLive) {
 							g_swapped[f.armaId] = f.file;
 						} else if (!g_swapped.count(f.armaId)) {
-							g_swapped[f.armaId] = kHdtPrefix + s.file;
+							g_swapped[f.armaId] = FsmpPrefix(s) + s.file;
 						}
 					}
 					++swapping;
@@ -510,6 +545,49 @@ namespace NBCPP::Lab
 			return std::filesystem::path(Config().outputFolder) / "SKSE" / "Plugins" / "hdtSkinnedMeshConfigs";
 		}
 
+		std::filesystem::path OutputGTDir()
+		{
+			return std::filesystem::path(Config().outputFolder) / "meshes" / "actors" / "character" / "character assets";
+		}
+
+		struct BakeEntry
+		{
+			std::string name, hash, base;
+			bool gt{ false };
+		};
+
+		std::vector<BakeEntry> ReadRecord(const std::filesystem::path& a_path)
+		{
+			std::vector<BakeEntry> out;
+			std::ifstream f(a_path);
+			std::string line;
+			while (std::getline(f, line)) {
+				line = Util::Trim(line);
+				if (line.empty() || line[0] == '#') {
+					continue;
+				}
+				std::vector<std::string> parts;
+				std::size_t start = 0;
+				for (;;) {
+					auto bar = line.find('|', start);
+					parts.push_back(line.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
+					if (bar == std::string::npos) {
+						break;
+					}
+					start = bar + 1;
+				}
+				BakeEntry e;
+				e.name = parts[0];
+				e.hash = parts.size() > 1 ? parts[1] : "";
+				e.base = parts.size() > 2 ? parts[2] : "";
+				e.gt = parts.size() > 3 && Util::IEquals(parts[3], "gt");
+				if (ValidXmlName(e.name)) {
+					out.push_back(e);
+				}
+			}
+			return out;
+		}
+
 		std::filesystem::path BakeRecord()
 		{
 			return std::filesystem::path(Config().outputFolder) / "SKSE" / "Plugins" / "NBCPP" / "Baked.txt";
@@ -517,6 +595,53 @@ namespace NBCPP::Lab
 	}
 
 	// ==================================================================== public
+
+	bool IsGT(const State& a_state)
+	{
+		return Util::IEquals(a_state.profile, "GT");
+	}
+
+	std::vector<std::string> GroupsFor(const State& a_state)
+	{
+		std::vector<std::string> out;
+		if (IsGT(a_state)) {
+			for (auto g : kGTGroups) {
+				out.emplace_back(g);
+			}
+		} else {
+			for (auto g : kGroups) {
+				out.emplace_back(g);
+			}
+		}
+		return out;
+	}
+
+	std::filesystem::path GameDir(const State& a_state)
+	{
+		return IsGT(a_state) ? std::filesystem::path("Data") / "meshes" / "actors" / "character" / "character assets" : kHdtDir;
+	}
+
+	std::string FsmpPrefix(const State& a_state)
+	{
+		return IsGT(a_state) ? kGTPrefix : kHdtPrefix;
+	}
+
+	std::vector<std::string> FileChoices(const State& a_state)
+	{
+		if (IsGT(a_state)) {
+			return GT::PresetFiles();
+		}
+		std::vector<std::string> out;
+		for (auto& c : Diag::CheckSmpFiles()) {
+			if (c.found) {
+				out.push_back(c.name);
+			}
+		}
+		if (out.empty()) {
+			out = { "MaleGenitalsSoft.xml", "MaleGenitals.xml" };
+		}
+		return out;
+	}
 
 	State Get()
 	{
@@ -534,7 +659,7 @@ namespace NBCPP::Lab
 		{
 			std::lock_guard l(g_lock);
 			g_state = a_state;
-			for (auto g : kGroups) {
+			for (auto& g : GroupsFor(g_state)) {
 				g_state.groups.try_emplace(g);
 			}
 		}
@@ -556,7 +681,7 @@ namespace NBCPP::Lab
 	{
 		return [a_state](const std::string& a_bone, SmpXml::BoneTuning& a_out) {
 			bool any = false;
-			const auto group = GroupOf(a_bone);
+			const auto group = IsGT(a_state) ? GroupOfGT(a_bone) : GroupOf(a_bone);
 			if (!group.empty()) {
 				if (auto it = a_state.groups.find(group); it != a_state.groups.end() && !it->second.Neutral()) {
 					AddGroup(it->second, a_state.invertUpDown, a_out.values);
@@ -595,8 +720,8 @@ namespace NBCPP::Lab
 			return true;
 		}
 		a_name = "game file " + a_state.file;
-		if (!Util::ReadText(kHdtDir / a_state.file, a_text)) {
-			a_err = "SKSE\\Plugins\\hdtSkinnedMeshConfigs\\" + a_state.file + " not found as a loose file";
+		if (!Util::ReadText(GameDir(a_state) / a_state.file, a_text)) {
+			a_err = FsmpPrefix(a_state) + a_state.file + " not found as a loose file";
 			return false;
 		}
 		const auto first = a_text.substr(0, std::min<std::size_t>(a_text.size(), 400));
@@ -615,7 +740,18 @@ namespace NBCPP::Lab
 		if (!ReadBase(a_state, text, b.baseName, b.error)) {
 			return b;
 		}
-		if (a_state.collisionOff) {
+		if (IsGT(a_state)) {
+			static const char* kBodyTags[] = { "brs", "vagina", "butt", "belly" };
+			for (auto tag : kBodyTags) {
+				int ch = 0;
+				if (a_state.collisionOff) {
+					text = SmpXml::EditShapes(text, tag, {}, true, ch);
+				} else if (a_state.gtIgnoreSchlong) {
+					text = SmpXml::EditShapes(text, tag, { "Genitals" }, false, ch);
+				}
+				b.shapes += ch;
+			}
+		} else if (a_state.collisionOff) {
 			int ch = 0;
 			text = SmpXml::EditShapes(text, "Genitals", {}, true, ch);
 			b.shapes += ch;
@@ -655,14 +791,16 @@ namespace NBCPP::Lab
 		return out;
 	}
 
-	std::string SaveGameFileAsBase(const std::string& a_file)
+	std::string SaveGameFileAsBase(const std::string& a_file, bool a_gt)
 	{
 		if (!ValidXmlName(a_file)) {
 			return {};
 		}
+		State probe;
+		probe.profile = a_gt ? "GT" : "Schlong";
 		std::string text;
-		if (!Util::ReadText(kHdtDir / a_file, text)) {
-			Log::Issue(Log::Code::E008_SMPFileMissing, "SMP Lab: hdtSkinnedMeshConfigs\\" + a_file + " not found as a loose file");
+		if (!Util::ReadText(GameDir(probe) / a_file, text)) {
+			Log::Issue(Log::Code::E008_SMPFileMissing, "SMP Lab: " + FsmpPrefix(probe) + a_file + " not found as a loose file");
 			return {};
 		}
 		if (text.substr(0, std::min<std::size_t>(text.size(), 400)).find(kMarker) != std::string::npos) {
@@ -714,7 +852,7 @@ namespace NBCPP::Lab
 					{
 						std::lock_guard l(g_liveLock);
 						auto it = g_swapped.find(f.armaId);
-						original = it != g_swapped.end() ? it->second : kHdtPrefix + s.file;
+						original = it != g_swapped.end() ? it->second : FsmpPrefix(s) + s.file;
 						g_swapped.erase(f.armaId);
 					}
 					++restored;
@@ -816,7 +954,7 @@ namespace NBCPP::Lab
 		}
 		if (s.base.empty()) {
 			// keep your original as the base, so the next bake does not stack on the baked file
-			if (auto saved = SaveGameFileAsBase(s.file); !saved.empty()) {
+			if (auto saved = SaveGameFileAsBase(s.file, IsGT(s)); !saved.empty()) {
 				s.base = saved;
 				Set(s);
 			}
@@ -827,12 +965,16 @@ namespace NBCPP::Lab
 				names.push_back(sib);
 			}
 		}
-		const auto dir = OutputHdtDir();
+		const bool gt = IsGT(s);
+		const auto dir = gt ? OutputGTDir() : OutputHdtDir();
 		std::error_code ec;
 		std::filesystem::create_directories(dir, ec);
 		const auto text = SmpXml::MarkCopy(b.text, std::format("{} - baked by the NBCPP SMP Lab from {} on {}. Remove: NBCPP menu > SMP Lab > Remove baked files", kMarker, b.baseName, Now()));
-		std::ostringstream record;
-		record << "# " << kMarker << " - files the NBCPP SMP Lab baked into this folder\n";
+		// keep earlier bakes (other files / the other profile) in the record
+		auto entries = ReadRecord(BakeRecord());
+		std::erase_if(entries, [&](const BakeEntry& e) {
+			return e.gt == gt && std::any_of(names.begin(), names.end(), [&](const std::string& n) { return Util::IEquals(n, e.name); });
+		});
 		int written = 0;
 		std::string names2;
 		for (auto& n : names) {
@@ -846,9 +988,14 @@ namespace NBCPP::Lab
 				Log::Issue(Log::Code::E003_WriteFailed, out.string() + " " + err);
 				continue;
 			}
-			record << n << "|" << std::format("{:016X}", Util::Fnv1a(text)) << "|" << b.baseName << "\n";
+			entries.push_back({ n, std::format("{:016X}", Util::Fnv1a(text)), b.baseName, gt });
 			++written;
 			names2 += (names2.empty() ? "" : " + ") + n;
+		}
+		std::ostringstream record;
+		record << "# " << kMarker << " - files the NBCPP SMP Lab baked into this folder (name|hash|base|folder)\n";
+		for (auto& e : entries) {
+			record << e.name << "|" << e.hash << "|" << e.base << "|" << (e.gt ? "gt" : "smp") << "\n";
 		}
 		std::string err;
 		std::filesystem::create_directories(BakeRecord().parent_path(), ec);
@@ -872,9 +1019,12 @@ namespace NBCPP::Lab
 		int removed = 0, kept = 0;
 		std::error_code ec;
 		std::vector<std::filesystem::path> files;
-		for (std::filesystem::directory_iterator it(OutputHdtDir(), ec), end; !ec && it != end; it.increment(ec)) {
-			if (it->is_regular_file()) {
-				files.push_back(it->path());
+		for (const auto& dir : { OutputHdtDir(), OutputGTDir() }) {
+			std::error_code dec;
+			for (std::filesystem::directory_iterator it(dir, dec), end; !dec && it != end; it.increment(dec)) {
+				if (it->is_regular_file()) {
+					files.push_back(it->path());
+				}
 			}
 		}
 		for (auto& p : files) {
@@ -900,24 +1050,17 @@ namespace NBCPP::Lab
 		if (Util::Trim(Config().outputFolder).empty()) {
 			return out;
 		}
-		std::ifstream f(BakeRecord());
-		std::string line;
-		while (std::getline(f, line)) {
-			line = Util::Trim(line);
-			if (line.empty() || line[0] == '#') {
-				continue;
-			}
-			const auto name = line.substr(0, line.find('|'));
-			if (!ValidXmlName(name)) {
-				continue;
-			}
-			const auto baked = OutputHdtDir() / name;
+		for (auto& e : ReadRecord(BakeRecord())) {
+			const auto& name = e.name;
+			const auto baked = (e.gt ? OutputGTDir() : OutputHdtDir()) / name;
 			std::string bakedText, gameText;
 			if (!Util::ReadText(baked, bakedText)) {
 				out.push_back(name + ": baked file missing");
 				continue;
 			}
-			Util::ReadText(kHdtDir / name, gameText);
+			State probe;
+			probe.profile = e.gt ? "GT" : "Schlong";
+			Util::ReadText(GameDir(probe) / name, gameText);
 			std::error_code ec;
 			const auto when = std::filesystem::last_write_time(baked, ec);
 			if (gameText == bakedText) {
@@ -997,7 +1140,7 @@ namespace NBCPP::Lab
 		{
 			std::lock_guard l(g_lock);
 			g_state = s;
-			for (auto g : kGroups) {
+			for (auto& g : GroupsFor(g_state)) {
 				g_state.groups.try_emplace(g);
 			}
 			g_wantLive = live;

@@ -1,12 +1,61 @@
 # What NBCPP does
 NBCPP gives NPCs (and you) their own body physics: one preset per body region, so you can mix a big butt with small firm breasts. It changes CBPC bounce, CBPC collision and (optionally) Faster HDT-SMP physics.
-NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite.
+NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, CBPCBounceinterpolationconfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite. Only the SMP Lab's Bake writes somewhere else: into the empty output mod you choose.
 
 # Quick start
 - NPCs tab: choose an NPC (Player, Console selection or the nearby list).
 - Pick a preset per region (Breasts, Butt, ...). (none) = not assigned.
 - Press Apply. CBPC reloads and SMP is updated a moment later.
 - Not happy? Choose another preset, or Normal, and Apply again.
+
+# Dashboard (first page)
+On / off switches for NBCPP, shape mode and OStim, a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
+NBCPP works with any mix of these mods. Nothing is required except SKSE, Address Library and CBPC: without FSMP the SMP parts are off, without RaceMenu shape mode measures meshes only, without OStim / GT the pages say "not installed".
+
+# Shape mode: physics that follow the body
+Shape mode gives every character physics that fit their body: you choose ONE preset for small proportions and ONE for large, NBCPP measures each character and blends between them.
+- Measuring: NBCPP reads the body mesh (the skin, or the worn body item when that option is on), the character's weight and their RaceMenu body morphs (OBody, BodyGen, Body Change and similar all end up there). It works on any body mesh without OBody.
+- Zones: Breasts, Butt, Belly, Thighs and Schlong (schlong = bone chain length x scale). Each zone uses the presets of one region (Thighs = Legs, Schlong = Genitals by default; Advanced > region).
+- Thresholds: Auto = the 10% smallest nearby characters get the small preset, the 10% biggest the large one (needs about 5 measured characters; before that it guesses). Manual = your own numbers. "small = this character" / "large = this character" fill them from the selected character.
+- Steps: the blend is cut into steps (default 10). Fewer steps = fewer reloads. A character only changes physics when they move to another step.
+- CBPC: per-character profiles through CBPC bounce interpolation (needs a current CBPC). The profiles are files CBPCBounceinterpolationconfig_NBCPP_<Zone>_<step>.txt. Restart the game once after you choose new small / large presets or change the steps: CBPC reads these files at startup. The Shape page says when.
+- SMP: the SMP part of both presets is blended the same way and applied per character (needs FSMP).
+- For the zones it handles, shape mode replaces the SMP part of a normal NPC preset and its CBPC profile comes on top of the normal CBPC values. For clean results do not also give those characters a normal preset in that region. Turn a zone off to use normal presets again.
+- Shape Physics mod: when ShapePhysicsUnified.esp is installed, NBCPP leaves breasts, butt, belly and thighs to it (Advanced > Leave ... to the Shape Physics mod) and only does the schlong. Do not run both on the same zones.
+- Emergency mapping (Advanced > Bodies): if a body mesh cannot be read (shown in the list), give that body file fixed values per zone (0 = small .. 1 = large, -1 = measure).
+- Console: nbcpp shape player / nbcpp shape target / nbcpp shape scan / nbcpp shape profiles
+
+# Adaptive collision (Shape page > Adaptive collision)
+CBPC collision spheres follow each body. NBCPP compares the character's body (the mesh it wears + morphs + weight) with the race's normal body, bone by bone, and moves / resizes the spheres of YOUR collision config so they sit where this body really is. Characters with your normal body keep your config unchanged.
+- Fit to the body (default): per bone (breasts, butt, belly, thighs, arms ...). Size only: spheres of a zone scale with the zone size. Off.
+- Smallest / Largest: limits for the sphere scale. Update at most every N seconds: every update reloads CBPC once (a short twitch).
+- Needs Shape mode on (it measures the bodies) and collision presets on (Settings & Status). Zones do not need small / large presets for this.
+- Lines with "weight 0 | weight 100" values are fitted against the thin and the heavy body separately.
+- An NPC assignment with a collision preset keeps it: the preset is applied on top of the fitted spheres. Collision presets from RULES do not apply to adapted characters.
+- Test: "Test: collision off 10 s" (hands should go through the body) and "x1.6 10 s" (hands stay further out).
+
+# Self-test (page Self-test)
+- Run all checks: every part of NBCPP on your mod list - PASS / WARN / FAIL / NOT USED (a mod you do not have). Some answers take a few seconds (CBPC, FSMP, OStim are asked through Papyrus).
+- Write SelfTest.txt: the result as a file (SKSE\Plugins\NBCPP, MO2: Overwrite) - send it with Diagnose.txt when asking for help.
+- Live tests on you or the character in front of you; each switches itself back: CBPC off 6 s, SMP off 6 s, both off 6 s, collision off / x1.6 10 s, shape small / large preset 8 s, measure again, GT Ultra flip 15 s, 3BA SMP switch 10 s, reset physics, trembling A/B test. Close the menu after pressing one.
+- Console: nbcpp selftest, nbcpp live <test> [target]
+
+# GT Softbody
+Page GT & Scenes. Only active when HDT SMP Object - Simple.esp (GT Softbody) is loaded.
+- Checks: GT found, GT's xml files present, GT's weight-based preset choice (set it to Disable in GT's MCM when you use NBCPP's GT presets), Ultra available, the GT reset key (= console key).
+- GT presets per character: give the player, an NPC or a whole race (race:NordRace) another GT xml (softbody_preset*.xml or your own). NBCPP switches it for that character only, through DynamicHDT. Files stay as they are.
+- SMP Lab: "What to tune" = GT Softbody body tunes the GT xml (Breasts, Butt, Vagina, Belly, Thighs). Ignore schlong collision when the schlong pushes the body around.
+- GT Ultra: Ultra on/off for you or the character in front of you (only you and unique NPCs). NBCPP gives that character a combined skin in memory (your hands / feet / head + the GT Ultra body); nothing is written to a plugin. It is remembered in Integrations.ini and put back after loading a save.
+- Hotkeys (DirectX scan codes, 0 = off): Ultra me, Ultra character in front, Reset physics (a fresh SMP simulation for you - use this instead of GT's ~ key, which is also the console key).
+- Console: nbcpp ultra / nbcpp ultra target / nbcpp resetphysics / nbcpp resetphysics target / nbcpp gt
+
+# OStim scenes
+Only active when OStim is installed (otherwise the page says "not installed" and nothing happens). Off by default.
+- Keep CBPC: scene characters get your scene presets per region (for example softer breasts) through CBPC profiles; shape mode pauses for them and comes back after the scene.
+- Switch 3BA to SMP: casts 3BA's own physics toggle spell on the scene characters and switches back afterwards (needs 3BBB.esp with the toggle spells).
+- Do nothing: NBCPP does not touch scene physics (choose this when another mod handles scenes, or you use CBPC in scenes as it is).
+- Only scenes with the player, and GT Ultra during scenes (leave off when GT's own OStim option already does this).
+- Console: nbcpp scenes
 
 # Presets
 A preset only says what is DIFFERENT from your normal physics. Everything it does not mention stays as your CBPC configs (3BA, CBBE, Softbody, SPS ...) set it.
@@ -92,10 +141,12 @@ Save / load settings keeps your tuning in NBCPP\SmpLab (survives updates).
 - Physics files: what the game uses for the schlong, what kind of file it is (SPS style, GT style, NBCPP) and known problems: fewer than 6 moving bones (SPS "SMP not proven 5/6" / SPS-022), light bones with very strong joint damping (trembling), stiff limits, gravity 0.
 - FSMP settings: shows configs.json values; warns when "auto adjust max SMP NPCs" is on (physics popping on / off).
 - Setup checks: SMPFixes.dll with Faster HDT-SMP 4.x (remove it), the GT Softbody reset hotkey (~ = console key), CBPC aliases with spaces (CBPC cannot read them), body parts mapped by two CBPC master configs (one is ignored), the old NBPP.
-- Write Diagnose.txt: everything above in one file to send when asking for help.
+- Shape mode / GT / OStim: which body files could be read, GT checks, whether the 3BA SMP switch is available, the last scene action.
+- Write Diagnose.txt: everything above (plus every measured character and shape setting) in one file to send when asking for help.
 
 # Inspect: who moves this?
 The Inspect tab shows for one NPC, per region: which CBPC aliases and skeleton nodes move, every config file that changes them (later files win), the final values, which SMP files and bones are active and which collision config is used.
+Notes at the top: the measured size and step per zone (shape mode), GT body / Ultra / GT preset and whether the character is in an OStim scene.
 The test buttons switch CBPC, SMP or both off for 6 seconds for that region only. What still moves is driven by the other system. If CBPC and SMP both move a region, they fight (twitching).
 Console: nbcpp test Breasts cbpc
 
@@ -115,6 +166,10 @@ Console: nbcpp off / nbcpp on
 - nbcpp jitter  /  nbcpp jitter ab  /  nbcpp jitter result
 - nbcpp lab apply  /  nbcpp lab stop  /  nbcpp lab bake  /  nbcpp lab status
 - nbcpp diag
+- nbcpp shape [player|target|scan|profiles]
+- nbcpp ultra [target]  /  nbcpp resetphysics [target]
+- nbcpp gt  /  nbcpp scenes
+- nbcpp selftest  /  nbcpp live coll_off target
 
 # Updating NBCPP
 Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json and Settings.ini are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
@@ -126,4 +181,9 @@ Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files 
 - Nothing changes: check Settings & Status (CBPC found? errors?), use Inspect to see which file wins, and check that the region's CBPC aliases exist in your setup.
 - A new preset file you added while the game runs cannot be read: MO2 only shows files that existed when the game started. Restart the game.
 - Trembling / twitching: Troubleshoot tab, A/B test.
+- Not sure what works on your setup: Self-test > Run all checks.
+- Hands go through the body / bounce off too early: Shape > Adaptive collision (Fit to the body), then Self-test > collision off / x1.6 to see that CBPC collision works at all.
+- Shape mode does nothing: Dashboard lamps (CBPC per-character profiles?), Shape page (both presets chosen? restart after writing profiles?), Measured characters list (body read? note?).
+- Ultra does not switch: GT & Scenes > checks. Only the player and unique NPCs; Ultra needs the GT Ultra skin in HDT SMP Object - Simple.esp.
+- OStim scene presets do nothing: CBPC needs the scene profiles from startup - restart once after choosing them.
 - Error codes (NBCPP-E0xx / W1xx) are in the Status tab and in Documents\My Games\Skyrim Special Edition\SKSE\NBCPP.log. "Write diagnostic report" makes NBCPP\Report.txt for bug reports.

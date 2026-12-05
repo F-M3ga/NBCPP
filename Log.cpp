@@ -58,6 +58,8 @@ namespace NBCPP::Log
 				return "A CBPC collision config could not be used as a base.";
 			case Code::E018_ConditionUnknown:
 				return "A CBPC condition could not be evaluated by NBCPP (Inspect may be incomplete).";
+			case Code::E023_ShapeFiles:
+				return "NBCPP could not write one of its own CBPC profile files (shape / scene) - check the Data\\SKSE\\Plugins folder rights.";
 			case Code::E021_OutputFolder:
 				return "SMP Lab output folder not set or not usable - set [Output] Folder to an EMPTY mod folder (e.g. MO2 mods\\NBCPP Output).";
 			case Code::E022_LabBuild:
