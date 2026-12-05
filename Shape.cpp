@@ -1047,7 +1047,7 @@ namespace NBCPP::Shape
 			return;
 		}
 		const auto ppos = player->GetPosition();
-		std::vector<std::pair<float, RE::Actor*>> near;
+		std::vector<std::pair<float, RE::Actor*>> nearby;
 		for (auto& h : lists->highActorHandles) {
 			auto a = h.get().get();
 			if (!a || a == player || !a->Is3DLoaded() || a->IsDead()) {
@@ -1055,12 +1055,12 @@ namespace NBCPP::Shape
 			}
 			const float d = a->GetPosition().GetDistance(ppos);
 			if (d <= s.radius) {
-				near.push_back({ d, a });
+				nearby.push_back({ d, a });
 			}
 		}
-		std::sort(near.begin(), near.end(), [](auto& x, auto& y) { return x.first < y.first; });
-		for (std::size_t i = 0; i < near.size() && static_cast<int>(i) < s.maxActors; ++i) {
-			MeasureActor(near[i].second, false);
+		std::sort(nearby.begin(), nearby.end(), [](auto& x, auto& y) { return x.first < y.first; });
+		for (std::size_t i = 0; i < nearby.size() && static_cast<int>(i) < s.maxActors; ++i) {
+			MeasureActor(nearby[i].second, false);
 		}
 		NBCPP_TRY_END("Shape::ScanNow")
 	}
