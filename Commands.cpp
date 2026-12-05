@@ -106,13 +106,16 @@ namespace NBCPP::Commands
 					}
 					if (code == key) {
 						Apply::ToggleEnabled();
-					} else if (code == gt.ultraPlayerKey) {
-						RE::DebugNotification(("NBCPP: " + GT::ToggleUltra(RE::PlayerCharacter::GetSingleton())).c_str());
-					} else if (code == gt.ultraTargetKey) {
-						RE::DebugNotification(("NBCPP: " + GT::ToggleUltra(GT::TargetActor())).c_str());
-					} else if (code == gt.resetKey) {
-						auto t = GT::TargetActor();
-						RE::DebugNotification(("NBCPP: " + GT::ResetPhysics(t ? t : RE::PlayerCharacter::GetSingleton())).c_str());
+					} else {
+						// game thread: Ultra / reset change forms and 3D; message through Papyrus Debug.Notification
+						const int what = code == gt.ultraPlayerKey ? 0 : code == gt.ultraTargetKey ? 1 : 2;
+						Scheduler::Schedule("hotkey:gt", 0.0f, [what]() {
+							auto player = RE::PlayerCharacter::GetSingleton();
+							auto target = GT::TargetActor();
+							std::string msg = what == 0 ? GT::ToggleUltra(player) : what == 1 ? GT::ToggleUltra(target) : GT::ResetPhysics(target ? target : player);
+							auto args = RE::MakeFunctionArguments(RE::BSFixedString("NBCPP: " + msg));
+							Papyrus::Call("Debug", "Notification", args, [](const RE::BSScript::Variable&) {});
+						});
 					}
 				}
 				NBCPP_TRY_END("hotkey")
