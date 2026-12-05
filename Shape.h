@@ -1,5 +1,10 @@
 #pragma once
 
+// Windows headers (rpcndr.h) #define small as char - it breaks normal names like "small".
+#ifdef small
+#	undef small
+#endif
+
 #include "BodyMesh.h"
 #include "Types.h"
 
