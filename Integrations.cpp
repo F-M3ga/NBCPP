@@ -13,6 +13,33 @@
 
 namespace NBCPP
 {
+	bool GT::PluginActive(std::string_view a_name, std::string* a_how)
+	{
+		auto dh = RE::TESDataHandler::GetSingleton();
+		if (!dh) {
+			if (a_how) *a_how = "game data not ready";
+			return false;
+		}
+		if (dh->LookupLoadedModByName(a_name)) {
+			if (a_how) *a_how = "loaded";
+			return true;
+		}
+		if (dh->LookupLoadedLightModByName(a_name)) {
+			if (a_how) *a_how = "loaded (light)";
+			return true;
+		}
+		// fallback: walk every plugin file the game knows; 0xFF = in Data but not active
+		for (auto* file : dh->files) {
+			if (file && Util::IEquals(std::string(file->GetFilename()), std::string(a_name))) {
+				const bool on = file->GetCompileIndex() != 0xFF;
+				if (a_how) *a_how = on ? "loaded (file list)" : "in Data but not active";
+				return on;
+			}
+		}
+		if (a_how) *a_how = "not in load order";
+		return false;
+	}
+
 	namespace
 	{
 		const std::filesystem::path kIni = kRootDir / "Integrations.ini";
@@ -111,8 +138,7 @@ namespace NBCPP
 
 		bool ModActive(const char* a_name)
 		{
-			auto dh = RE::TESDataHandler::GetSingleton();
-			return dh && dh->LookupLoadedModByName(a_name) != nullptr;
+			return GT::PluginActive(a_name);
 		}
 
 		void Reload(RE::Actor* a_actor, RE::FormID a_arma, const std::string& a_path, std::function<void(bool)> a_done)
@@ -620,6 +646,9 @@ namespace NBCPP
 		void Init()
 		{
 			Load();
+			std::string how;
+			const bool on = GT::PluginActive(kPlugin, &how);
+			Log::Info(std::string("GT Softbody (") + kPlugin + "): " + how + (on ? "" : " - GT features off"));
 		}
 
 		void OnGameLoaded()
@@ -694,7 +723,7 @@ namespace NBCPP
 			{
 				g_togglePlayer = g_toggleNpc = nullptr;
 				auto dh = RE::TESDataHandler::GetSingleton();
-				if (!dh || !dh->LookupLoadedModByName("3BBB.esp")) {
+				if (!dh || !GT::PluginActive("3BBB.esp")) {
 					return;
 				}
 				for (auto* sp : dh->GetFormArray<RE::SpellItem>()) {
@@ -978,7 +1007,8 @@ namespace NBCPP
 
 		bool OStimInstalled()
 		{
-			return ModActive("OStim.esp");
+			// OStim NG = OStim.esp + OStim.dll; either one is enough
+			return ModActive("OStim.esp") || Env::ModuleLoaded("OStim.dll");
 		}
 
 		bool SmpSwitchAvailable(std::string* a_why)
@@ -1169,6 +1199,12 @@ namespace NBCPP
 		void Init()
 		{
 			NBCPP_TRY_BEGIN
+			{
+				std::string how;
+				GT::PluginActive("OStim.esp", &how);
+				Log::Info("OStim.esp: " + how + (Env::ModuleLoaded("OStim.dll") ? ", OStim.dll loaded" : ", OStim.dll not loaded") +
+						  (OStimInstalled() ? " -> scene integration available" : " -> scene integration off"));
+			}
 			FindToggleSpells();
 			if (!g_sinkAdded.exchange(true)) {
 				if (auto src = SKSE::GetModCallbackEventSource()) {

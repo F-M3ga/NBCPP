@@ -21,7 +21,7 @@ Shape mode gives every character physics that fit their body: you choose ONE pre
 - CBPC: per-character profiles through CBPC bounce interpolation (needs a current CBPC). The profiles are files CBPCBounceinterpolationconfig_NBCPP_<Zone>_<step>.txt. Restart the game once after you choose new small / large presets or change the steps: CBPC reads these files at startup. The Shape page says when.
 - SMP: the SMP part of both presets is blended the same way and applied per character (needs FSMP).
 - For the zones it handles, shape mode replaces the SMP part of a normal NPC preset and its CBPC profile comes on top of the normal CBPC values. For clean results do not also give those characters a normal preset in that region. Turn a zone off to use normal presets again.
-- Shape Physics mod: when ShapePhysicsUnified.esp is installed, NBCPP leaves breasts, butt, belly and thighs to it (Advanced > Leave ... to the Shape Physics mod) and only does the schlong. Do not run both on the same zones.
+- Shape mode is NBCPP's own feature and needs no other mod. Only if someone ALSO has the separate Shape Physics mod (ShapePhysicsUnified.esp) installed, NBCPP leaves breasts, butt, belly and thighs to it (Advanced > Leave ... to the Shape Physics mod) and only does the schlong. Do not run both on the same zones.
 - Emergency mapping (Advanced > Bodies): if a body mesh cannot be read (shown in the list), give that body file fixed values per zone (0 = small .. 1 = large, -1 = measure).
 - Console: nbcpp shape player / nbcpp shape target / nbcpp shape scan / nbcpp shape profiles
 

@@ -168,7 +168,9 @@ namespace NBCPP::UI
 				row(GT::Installed() ? 1 : -1, GT::Installed() ? "GT Softbody found" : "GT Softbody not installed", "");
 				row(Scenes::OStimInstalled() ? 1 : -1, Scenes::OStimInstalled() ? "OStim found" : "OStim not installed", "");
 				row(Env::SPSLoaded() ? 1 : -1, Env::SPSLoaded() ? "Schlong Physics Swapper found" : "SPS not installed", "NBCPP leaves the soft schlong SMP to SPS.");
-				row(Shape::ShapePhysicsPresent() ? 0 : -1, Shape::ShapePhysicsPresent() ? "Shape Physics mod found (its zones are left to it)" : "Shape Physics mod not installed", "Both would change the same physics - NBCPP yields when it is installed (Shape > Advanced).");
+				if (Shape::ShapePhysicsPresent()) {  // only shown when someone has that other mod - it is never needed
+					row(0, "Shape Physics mod found (its zones are left to it)", "Both would change the same physics - NBCPP yields to it (Shape > Advanced).");
+				}
 				EndTable();
 			}
 			if (Shape::ProfilesNeedRestart()) {
@@ -403,7 +405,7 @@ namespace NBCPP::UI
 				SetNextItemWidth(160.0f);
 				ch |= SliderFloat("Zone bone weight", &s.zoneThreshold, 0.05f, 0.9f, "%.2f");
 				Tip("How much a vertex must belong to a zone's bones to count.");
-				if (Checkbox("Leave breasts/butt/belly/thighs to the Shape Physics mod when it is installed", &s.yieldToShapePhysics)) {
+				if (Shape::ShapePhysicsPresent() && Checkbox("Leave breasts/butt/belly/thighs to the Shape Physics mod", &s.yieldToShapePhysics)) {
 					ch = true;
 				}
 				for (int z = 0; z < Shape::kZones; ++z) {
@@ -532,15 +534,46 @@ namespace NBCPP::UI
 		std::vector<std::string> g_gtFiles;
 		bool g_gtLoaded{ false };
 
+		// DirectX scan code -> readable key name (common keys)
+		std::string KeyName(std::uint32_t a_key)
+		{
+			if (a_key == 0) {
+				return "(off)";
+			}
+			static const std::map<std::uint32_t, const char*> names{
+				{ 0x01, "Esc" }, { 0x0E, "Backspace" }, { 0x0F, "Tab" }, { 0x1C, "Enter" }, { 0x1D, "Left Ctrl" }, { 0x29, "~ (console!)" }, { 0x2A, "Left Shift" },
+				{ 0x36, "Right Shift" }, { 0x38, "Left Alt" }, { 0x39, "Space" }, { 0x3A, "Caps Lock" }, { 0x3B, "F1" }, { 0x3C, "F2" }, { 0x3D, "F3" }, { 0x3E, "F4" },
+				{ 0x3F, "F5" }, { 0x40, "F6" }, { 0x41, "F7" }, { 0x42, "F8" }, { 0x43, "F9" }, { 0x44, "F10" }, { 0x57, "F11" }, { 0x58, "F12" }, { 0x45, "Num Lock" },
+				{ 0x46, "Scroll Lock" }, { 0x47, "Num 7" }, { 0x48, "Num 8" }, { 0x49, "Num 9" }, { 0x4A, "Num -" }, { 0x4B, "Num 4" }, { 0x4C, "Num 5" }, { 0x4D, "Num 6" },
+				{ 0x4E, "Num +" }, { 0x4F, "Num 1" }, { 0x50, "Num 2" }, { 0x51, "Num 3" }, { 0x52, "Num 0" }, { 0x53, "Num ." }, { 0x9C, "Num Enter" }, { 0x9D, "Right Ctrl" },
+				{ 0xB5, "Num /" }, { 0xB8, "Right Alt" }, { 0xC7, "Home" }, { 0xC8, "Up" }, { 0xC9, "Page Up" }, { 0xCB, "Left" }, { 0xCD, "Right" }, { 0xCF, "End" },
+				{ 0xD0, "Down" }, { 0xD1, "Page Down" }, { 0xD2, "Insert" }, { 0xD3, "Delete" }
+			};
+			if (auto it = names.find(a_key); it != names.end()) {
+				return it->second;
+			}
+			static const char* row1 = "1234567890-=";   // 0x02..0x0D
+			static const char* row2 = "QWERTYUIOP[]";   // 0x10..0x1B
+			static const char* row3 = "ASDFGHJKL;'";    // 0x1E..0x28
+			static const char* row4 = "ZXCVBNM,./";     // 0x2C..0x35
+			if (a_key >= 0x02 && a_key <= 0x0D) return std::string(1, row1[a_key - 0x02]);
+			if (a_key >= 0x10 && a_key <= 0x1B) return std::string(1, row2[a_key - 0x10]);
+			if (a_key >= 0x1E && a_key <= 0x28) return std::string(1, row3[a_key - 0x1E]);
+			if (a_key >= 0x2C && a_key <= 0x35) return std::string(1, row4[a_key - 0x2C]);
+			return std::format("key {}", a_key);
+		}
+
 		void KeyInput(const char* a_label, std::uint32_t& a_key, bool& a_ch, const char* a_tip)
 		{
 			int k = static_cast<int>(a_key);
-			SetNextItemWidth(110.0f);
+			SetNextItemWidth(220.0f);  // room for the number and the -/+ buttons
 			if (InputInt(a_label, &k, 1, 10)) {
 				a_key = static_cast<std::uint32_t>(std::clamp(k, 0, 511));
 				a_ch = true;
 			}
 			Tip(a_tip);
+			SameLine();
+			TextDisabled("%s", KeyName(a_key).c_str());
 		}
 
 		void __stdcall RenderIntegrations()

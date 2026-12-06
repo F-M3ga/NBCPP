@@ -8,6 +8,7 @@
 #include "Config.h"
 #include "Data.h"
 #include "Game.h"
+#include "Integrations.h"
 #include "Log.h"
 #include "Papyrus.h"
 #include "Presets.h"
@@ -1460,7 +1461,7 @@ namespace NBCPP::Shape
 	bool ShapePhysicsPresent()
 	{
 		auto dh = RE::TESDataHandler::GetSingleton();
-		return dh && dh->LookupLoadedModByName("ShapePhysicsUnified.esp");
+		return dh && GT::PluginActive("ShapePhysicsUnified.esp");
 	}
 
 	std::string Status()

@@ -219,10 +219,13 @@ namespace NBCPP::SelfTest
 
 		void CheckGT()
 		{
+			std::string how;
+			GT::PluginActive(GT::kPlugin, &how);
 			if (!GT::Installed()) {
-				Add("GT Softbody", "GT Softbody", State::Skip, "Not installed.");
+				Add("GT Softbody", "GT Softbody", State::Skip, std::string(GT::kPlugin) + ": " + how + ".");
 				return;
 			}
+			Add("GT Softbody", "GT Softbody", State::Pass, std::string(GT::kPlugin) + ": " + how + ".");
 			for (auto& f : GT::Checks()) {
 				Add("GT Softbody", "Check", FromLevel(f.level), f.text);
 			}
@@ -232,10 +235,14 @@ namespace NBCPP::SelfTest
 
 		void CheckScenes(std::uint64_t a_run, RE::Actor* a_player)
 		{
+			std::string how;
+			GT::PluginActive("OStim.esp", &how);
+			const std::string det = "OStim.esp: " + how + (Env::ModuleLoaded("OStim.dll") ? ", OStim.dll loaded." : ", OStim.dll not loaded.");
 			if (!Scenes::OStimInstalled()) {
-				Add("OStim", "OStim", State::Skip, "Not installed - scene integration off.");
+				Add("OStim", "OStim", State::Skip, det + " Scene integration off.");
 				return;
 			}
+			Add("OStim", "OStim", State::Pass, det);
 			const auto sc = Scenes::Get();
 			Add("OStim", "Integration", sc.enabled ? State::Pass : State::Skip, sc.enabled ? "On." : "Off (GT & Scenes page).");
 			std::string last;

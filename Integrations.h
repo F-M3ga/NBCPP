@@ -10,6 +10,8 @@
 namespace NBCPP::GT
 {
 	inline constexpr const char* kPlugin = "HDT SMP Object - Simple.esp";
+	// Is this plugin active in the load order? (several ways: normal, light, and the raw file list)
+	bool PluginActive(std::string_view a_name, std::string* a_how = nullptr);
 	inline constexpr const char* kFolder = "meshes\\actors\\character\\character assets\\";
 
 	struct Settings
