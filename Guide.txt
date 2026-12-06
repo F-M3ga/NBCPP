@@ -9,7 +9,7 @@ NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBC
 - Not happy? Choose another preset, or Normal, and Apply again.
 
 # Dashboard (first page)
-On / off switches for NBCPP, shape mode and OStim, a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
+The NBCPP on/off switch, a "Features" block with a separate on/off for every part (rules, collision presets, SMP presets, shape mode, adaptive collision, GT Softbody tools, OStim integration - use only what you want), a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
 NBCPP works with any mix of these mods. Nothing is required except SKSE, Address Library and CBPC: without FSMP the SMP parts are off, without RaceMenu shape mode measures meshes only, without OStim / GT the pages say "not installed".
 
 # Shape mode: physics that follow the body
@@ -42,6 +42,7 @@ CBPC collision spheres follow each body. NBCPP compares the character's body (th
 
 # GT Softbody
 Page GT & Scenes. Only active when HDT SMP Object - Simple.esp (GT Softbody) is loaded.
+- "Use GT Softbody tools" (also on the Dashboard) switches every GT feature on or off at once: presets, Ultra and the GT hotkeys. Off = NBCPP leaves GT Softbody alone; Ultra characters get their own skin back.
 - Checks: GT found, GT's xml files present, GT's weight-based preset choice (set it to Disable in GT's MCM when you use NBCPP's GT presets), Ultra available, the GT reset key (= console key).
 - GT presets per character: give the player, an NPC or a whole race (race:NordRace) another GT xml (softbody_preset*.xml or your own). NBCPP switches it for that character only, through DynamicHDT. Files stay as they are.
 - SMP Lab: "What to tune" = GT Softbody body tunes the GT xml (Breasts, Butt, Vagina, Belly, Thighs). Ignore schlong collision when the schlong pushes the body around.

@@ -67,7 +67,7 @@ namespace NBCPP
 			{
 				std::lock_guard l(g_lock);
 				o << "; " << kUserMarker << " - NBCPP integrations (GT Softbody, OStim). Survives updates.\n";
-				o << "[GT]\nApplyPresets = " << Bool(g_gt.applyPresets) << "\nUltraPlayerKey = " << g_gt.ultraPlayerKey << "\nUltraTargetKey = " << g_gt.ultraTargetKey
+				o << "[GT]\nEnabled = " << Bool(g_gt.enabled) << "\nApplyPresets = " << Bool(g_gt.applyPresets) << "\nUltraPlayerKey = " << g_gt.ultraPlayerKey << "\nUltraTargetKey = " << g_gt.ultraTargetKey
 				  << "\nResetPhysicsKey = " << g_gt.resetKey << "\n\n[GT.Presets]\n; player / NPC key / race:EditorID = GT xml file in meshes\\actors\\character\\character assets\n";
 				for (auto& [k, v] : g_gt.presets) {
 					o << k << " = " << v << "\n";
@@ -111,7 +111,8 @@ namespace NBCPP
 				const auto& k = e.key;
 				const auto v = Util::Trim(e.value);
 				if (Util::IEquals(e.section, "GT")) {
-					if (Util::IEquals(k, "ApplyPresets")) g_gt.applyPresets = Util::ParseBool(v, true);
+					if (Util::IEquals(k, "Enabled")) g_gt.enabled = Util::ParseBool(v, true);
+					else if (Util::IEquals(k, "ApplyPresets")) g_gt.applyPresets = Util::ParseBool(v, true);
 					else if (Util::IEquals(k, "UltraPlayerKey")) g_gt.ultraPlayerKey = key(v);
 					else if (Util::IEquals(k, "UltraTargetKey")) g_gt.ultraTargetKey = key(v);
 					else if (Util::IEquals(k, "ResetPhysicsKey")) g_gt.resetKey = key(v);
@@ -329,11 +330,27 @@ namespace NBCPP
 
 		void Set(const Settings& a_settings)
 		{
+			bool was;
 			{
 				std::lock_guard l(g_lock);
+				was = g_gt.enabled;
 				g_gt = a_settings;
 			}
 			SaveSoon();
+			if (was != a_settings.enabled) {
+				// GT tools off: give every Ultra character its own skin back (the list is kept for when you switch on again)
+				Scheduler::Schedule("gt:toggle", 0.0f, [on = a_settings.enabled]() {
+					NBCPP_TRY_BEGIN
+					std::lock_guard ul(g_ultraLock);
+					for (auto& k : Get().ultra) {
+						if (auto base = BaseFromKey(k)) {
+							ApplyUltraToBase(base, on && UltraProblem().empty());
+						}
+					}
+					Log::Info(on ? "GT tools on" : "GT tools off - Ultra characters have their own skin back");
+					NBCPP_TRY_END("GT toggle")
+				});
+			}
 		}
 
 		bool Installed()
@@ -409,7 +426,7 @@ namespace NBCPP
 		void ApplyPreset(RE::Actor* a_actor)
 		{
 			const auto s = Get();
-			if (!a_actor || !s.applyPresets || !Installed() || !Env::FSMPLoaded() || !IsGTBody(a_actor)) {
+			if (!a_actor || !s.enabled || !s.applyPresets || !Installed() || !Env::FSMPLoaded() || !IsGTBody(a_actor)) {
 				return;
 			}
 			const auto want = PresetFor(a_actor);
@@ -500,6 +517,9 @@ namespace NBCPP
 			NBCPP_TRY_BEGIN
 			if (!a_actor) {
 				return "No character selected (console click or look at her).";
+			}
+			if (a_on && !Get().enabled) {
+				return "GT tools are switched off (Dashboard / GT & Scenes).";
 			}
 			auto base = a_actor->GetActorBase();
 			if (a_on) {
@@ -666,7 +686,7 @@ namespace NBCPP
 					++it;
 				}
 			}
-			if (!s.ultra.empty() && UltraProblem().empty()) {
+			if (s.enabled && !s.ultra.empty() && UltraProblem().empty()) {
 				for (auto& k : s.ultra) {
 					if (auto base = BaseFromKey(k)) {
 						ApplyUltraToBase(base, true);
@@ -686,7 +706,7 @@ namespace NBCPP
 						g_weightMode = -1;
 					}
 				});
-				if (s.applyPresets && !s.presets.empty()) {
+				if (s.enabled && s.applyPresets && !s.presets.empty()) {
 					Scheduler::Schedule("gt:presets", 8.0f, []() { ApplyPresetsNearby(); });
 				}
 			}

@@ -97,7 +97,7 @@ namespace NBCPP::Commands
 						continue;
 					}
 					const auto code = btn->GetIDCode();
-					if (code == 0 || (code != key && code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)) {
+					if (code == 0 || (code != key && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
 						continue;
 					}
 					auto ui = RE::UI::GetSingleton();

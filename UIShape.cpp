@@ -138,21 +138,66 @@ namespace NBCPP::UI
 				Scheduler::Schedule("ui:enable", 0.0f, [on]() { g_msg = Apply::SetEnabled(on); });
 			}
 			Tip("Global on/off. Off removes NBCPP's CBPC files and puts your normal setup back.");
-			auto shape = Shape::Get();
-			SameLine();
-			if (Checkbox("Shape mode", &shape.enabled)) {
-				Shape::Set(shape);
-				Scheduler::Schedule("ui:profiles", 0.5f, []() { g_msg = Shape::WriteProfiles(); });
+
+			SeparatorText("Features - switch on only what you want");
+			TextDisabled("Every feature is independent. Greyed out = the mod it needs is not installed.");
+			if (BeginTable("features", 2, ImGuiTableFlags_SizingStretchSame)) {
+				bool cch = false;
+				// --- presets
+				TableNextColumn();
+				cch |= Checkbox("Rules (presets for groups)", &cfg.rulesEnabled);
+				Tip("Presets by sex, race, faction, weight ... (Rules page). Off = only presets you give to one NPC.");
+				TableNextColumn();
+				cch |= Checkbox("Collision presets", &cfg.collisionEnabled);
+				Tip("Collision part of presets. Also needed for adaptive collision.");
+				TableNextColumn();
+				BeginDisabled(!Env::FSMPLoaded());
+				cch |= Checkbox("SMP presets", &cfg.smpEnabled);
+				EndDisabled();
+				Tip(Env::FSMPLoaded() ? "SMP part of presets, per NPC." : "Faster HDT-SMP is not installed.");
+				// --- shape
+				auto shape = Shape::Get();
+				TableNextColumn();
+				if (Checkbox("Shape mode", &shape.enabled)) {
+					Shape::Set(shape);
+					Scheduler::Schedule("ui:profiles", 0.5f, []() { g_msg = Shape::WriteProfiles(); });
+				}
+				Tip("Physics follow each character's body shape (Shape page).");
+				TableNextColumn();
+				bool adapt = shape.collisionMode > 0;
+				BeginDisabled(!shape.enabled);
+				if (Checkbox("Adaptive collision", &adapt)) {
+					shape.collisionMode = adapt ? 2 : 0;
+					Shape::Set(shape);
+				}
+				EndDisabled();
+				Tip(shape.enabled ? "Collision spheres fitted to each body (Shape > Adaptive collision)." : "Needs Shape mode (it measures the bodies).");
+				// --- GT
+				auto gt = GT::Get();
+				TableNextColumn();
+				BeginDisabled(!GT::Installed());
+				if (Checkbox("GT Softbody tools", &gt.enabled)) {
+					GT::Set(gt);
+				}
+				EndDisabled();
+				Tip(GT::Installed() ? "GT presets per character, Ultra switch and GT hotkeys (GT & Scenes page)." : "GT Softbody is not installed.");
+				// --- OStim
+				auto sc = Scenes::Get();
+				TableNextColumn();
+				BeginDisabled(!Scenes::OStimInstalled());
+				if (Checkbox("OStim integration", &sc.enabled)) {
+					Scenes::Set(sc);
+				}
+				EndDisabled();
+				Tip(Scenes::OStimInstalled() ? "What NBCPP does during OStim scenes (GT & Scenes page)." : "OStim is not installed.");
+				EndTable();
+				if (cch) {
+					std::string msg;
+					SaveUserSettings(msg);
+					Apply::Request(0.5f);
+					g_msg = msg;
+				}
 			}
-			Tip("Physics follow each character's body shape (Shape page).");
-			auto sc = Scenes::Get();
-			SameLine();
-			BeginDisabled(!Scenes::OStimInstalled());
-			if (Checkbox("OStim integration", &sc.enabled)) {
-				Scenes::Set(sc);
-			}
-			EndDisabled();
-			Tip(Scenes::OStimInstalled() ? "What NBCPP does during OStim scenes (GT & Scenes page)." : "OStim is not installed.");
 
 			SeparatorText("Your setup");
 			if (BeginTable("dashlamps", 2, ImGuiTableFlags_SizingStretchSame)) {
@@ -190,7 +235,7 @@ namespace NBCPP::UI
 					TextDisabled("%s", info->step[static_cast<std::size_t>(z)] >= 0 ? std::format("step {}", info->step[static_cast<std::size_t>(z)]).c_str() : "");
 				}
 			} else {
-				TextDisabled(shape.enabled ? "Not measured yet - close the menu a moment." : "Turn on Shape mode to see your body zones here.");
+				TextDisabled(Shape::Get().enabled ? "Not measured yet - close the menu a moment." : "Turn on Shape mode to see your body zones here.");
 			}
 
 			SeparatorText("Quick tools");
@@ -593,6 +638,11 @@ namespace NBCPP::UI
 			}
 			Wrapped(kGrey, "Last: " + GT::LastStatus());
 			BeginDisabled(!GT::Installed());
+			gch |= Checkbox("Use GT Softbody tools", &gt.enabled);
+			Tip("Master switch for GT presets, Ultra and the GT hotkeys. Off = NBCPP leaves GT Softbody completely alone\n"
+				"(Ultra characters get their own skin back; the list is kept for when you switch on again).");
+			EndDisabled();
+			BeginDisabled(!GT::Installed() || !gt.enabled);
 			if (TreeNode("GT presets per character")) {
 				gch |= Checkbox("Apply these presets", &gt.applyPresets);
 				Tip("NBCPP loads the chosen GT xml on these characters (GT's 'exclude' spell is respected). Set GT's own weight mode to Disable.");

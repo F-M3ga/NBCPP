@@ -16,6 +16,7 @@ namespace NBCPP::GT
 
 	struct Settings
 	{
+		bool enabled{ true };                         // master switch for every GT tool (presets, Ultra, hotkeys)
 		bool applyPresets{ true };
 		std::map<std::string, std::string> presets;  // "player" / NPC key / "race:<EditorID>" -> GT xml file name
 		std::uint32_t ultraPlayerKey{ 0 };            // DirectX scan codes, 0 = unbound
