@@ -4,6 +4,7 @@
 #include "Backup.h"
 #include "Data.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "Game.h"
@@ -191,6 +192,24 @@ namespace NBCPP::SMP
 				}
 			}
 			Distribute::AdjustSmp(a_actor, sources, out);  // Quick distribute: low end / high end blend
+			// 1.5: a separate SMP preset chosen for this NPC wins for its region
+			if (npc) {
+				for (auto& [region, presetName] : npc->smpPresets) {
+					auto p = lib.Find(region, presetName);
+					if (!p) {
+						continue;
+					}
+					SmpTuning t = p->Smp();
+					if (auto tw = npc->tweaks.find(region); tw != npc->tweaks.end()) {
+						t.mult = Combine(t.mult, tw->second.smp);
+					}
+					if (t.IsNeutral()) {
+						out.erase(region);
+					} else {
+						out[region] = std::move(t);
+					}
+				}
+			}
 			Shape::AdjustSmp(a_actor, out);  // shape mode: blend small/large presets by body size
 			return out;
 		}
@@ -326,11 +345,12 @@ namespace NBCPP::SMP
 				return;
 			}
 			auto args = RE::MakeFunctionArguments(std::move(actor), std::move(arma), RE::BSFixedString(a_target), false, Log::DebugEnabled());
-			Papyrus::Call("DynamicHDT", "ReloadPhysicsFile", args, [a_key, a_target, a_targetIsOurs](const RE::BSScript::Variable& r) {
+			Papyrus::Call("DynamicHDT", "ReloadPhysicsFile", args, [a_actorId, a_key, a_target, a_targetIsOurs](const RE::BSScript::Variable& r) {
 				const bool ok = r.IsBool() && r.GetBool();
 				if (ok) {
 					++g_applied;
 					Perf::CountSmpSwap();
+					Engine::Reapply(a_actorId, 1.0f);  // the new xml switched every bone on again
 					if (Notify::Wants(Notify::Type::Reload, nullptr)) {
 						Notify::SendGlobal(Notify::Type::Reload, std::format("NBCPP: SMP swap {}", a_key));
 					}

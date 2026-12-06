@@ -4,6 +4,7 @@
 #include "CbpcData.h"
 #include "Config.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Game.h"
 #include "Log.h"
 #include "Notify.h"
@@ -195,6 +196,7 @@ namespace NBCPP::Perf
 				SMP::TogglePhysics(a_actor, st.bones, true, [](std::vector<bool>) {});
 			}
 			SMP::Schedule(st.key, 1.0f);  // SMP updates were skipped while culled
+			Engine::Reapply(a_id, 0.5f);   // engine-per-region overrides again
 			if (a_notify) {
 				Notify::Send(Notify::Type::Culling, a_actor, std::format("NBCPP: {} - physics on again", st.name));
 			}

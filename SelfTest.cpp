@@ -1,6 +1,7 @@
 #include "SelfTest.h"
 #include "Backup.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "Presets.h"
@@ -371,6 +372,11 @@ namespace NBCPP::SelfTest
 			}
 			// Notifications
 			Add("Notifications", "On-screen messages", State::Pass, Notify::Status());
+			// 1.5
+			Add("Futa", "Detected futa characters", State::Pass, std::format("{} known (female + schlong bones, found when they load)", Futa::Count()));
+			Add("Engine per region", "Overrides", State::Pass,
+				Engine::Count() ? std::format("{} character(s) with an engine override (NPCs tab){}", Engine::Count(), Env::SPSLoaded() ? "; the schlong stays with Schlong Physics Swapper" : "") :
+				                  std::string("none (all regions Auto)"));
 		}
 	}
 

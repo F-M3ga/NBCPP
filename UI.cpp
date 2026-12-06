@@ -2,6 +2,7 @@
 #include "Apply.h"
 #include "Backup.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "CBPCApi.h"
@@ -244,10 +245,19 @@ namespace NBCPP::UI
 				TextS("NPC: " + g_target.name);
 				SameLine();
 				TextDisabled("(%s)", g_target.key.c_str());
+				if (Futa::IsFuta(g_target.key)) {
+					SameLine();
+					TextColored(ImVec4{ 0.85f, 0.6f, 1.0f, 1.0f }, "(futa)");
+					if (IsItemHovered()) {
+						SetTooltip("Female with schlong bones: Schlong (Genitals) presets work on her. Rules and Quick distribute groups can filter futa.");
+					}
+				}
 				if (Store::IsRuntimeKey(g_target.key)) {
 					TextColored(kYellow, "Spawned NPC: an assignment only works in the current save.");
 				}
 				TextDisabled("(none) = not assigned: rules (Rules tab) or your normal physics decide.");
+				// which engine moves each region right now (checked in the background, refreshed every 10 s)
+				const auto engines = Inspect::EnginesFor(g_target.key, 10.0f);
 				for (auto& region : Config().regions) {
 					PushID(region.name.c_str());
 					auto it = store.npcs.find(g_target.key);  // looked up again: Assign below may change the map
@@ -258,7 +268,7 @@ namespace NBCPP::UI
 						}
 					}
 					SetNextItemWidth(260.0f);
-					if (BeginCombo(region.name.c_str(), current.empty() ? kNone : current.c_str())) {
+					if (BeginCombo((RegionLabel(region.name) + "##preset").c_str(), current.empty() ? kNone : current.c_str())) {
 						if (Selectable(kNone, current.empty())) {
 							store.Assign(g_target.key, g_target.name, region.name, "");
 							Apply::NotifyEdited();
@@ -277,6 +287,79 @@ namespace NBCPP::UI
 					if (!current.empty() && !lib.Find(region.name, current)) {
 						SameLine();
 						TextColored(kYellow, "preset missing");
+					}
+					{
+						SameLine();
+						std::string eng = "checking...";
+						if (engines) {
+							auto e = engines->find(region.name);
+							eng = e != engines->end() ? e->second : "none";
+						}
+						const ImVec4 col = eng == "CBPC" ? ImVec4{ 0.55f, 0.75f, 1.0f, 1.0f } : eng == "SMP" ? ImVec4{ 0.45f, 1.0f, 0.45f, 1.0f } :
+						                   eng == "CBPC + SMP" ? kYellow : ImVec4{ 0.6f, 0.6f, 0.6f, 1.0f };
+						TextColored(col, "(Current: %s)", eng.c_str());
+						if (IsItemHovered()) {
+							SetTooltip("%s", eng == "CBPC" ? "CBPC moves this region now: the [CBPC] part of the preset counts." :
+							                 eng == "SMP" ? "SMP moves this region now: the [SMP] part of the preset counts." :
+							                 eng == "CBPC + SMP" ? "Both move this region: both parts of the preset count. If it twitches they fight (Inspect tab)." :
+							                 eng == "none" ? "Nothing moves this region on this character (no CBPC nodes, no SMP bones)." :
+							                                 "Checking which engine moves this region...");
+						}
+						// 1.5: engine per region
+						SameLine();
+						const auto blocked = Engine::Blocked(region.name);
+						int mode = Engine::Get(g_target.key, region.name);
+						SetNextItemWidth(110.0f);
+						BeginDisabled(!blocked.empty());
+						if (BeginCombo("##engine", blocked.empty() ? Engine::ModeName(mode) : "by SPS")) {
+							for (int m = 0; m < Engine::kModeCount; ++m) {
+								if (Selectable(Engine::ModeName(m), m == mode)) {
+									Engine::Set(g_target.key, region.name, m);
+									if (m == Engine::kSmpOnly || m == Engine::kCbpcOnly) {
+										Inspect::EnginesFor(g_target.key, 0.0f);  // label refresh
+									}
+								}
+								if (IsItemHovered()) {
+									SetTooltip("%s", Engine::ModeHelp(m));
+								}
+							}
+							EndCombo();
+						}
+						EndDisabled();
+						if (IsItemHovered()) {
+							SetTooltip("%s", blocked.empty() ? "Engine for this region on this character (Auto = as your body / xml set it up)." : blocked.c_str());
+						}
+						if (mode == Engine::kSmpOnly && engines && eng == "CBPC") {
+							SameLine();
+							TextColored(kYellow, "no SMP bones here");
+						}
+						// 1.5: separate SMP preset (only useful where SMP moves the region)
+						std::string smpCur;
+						if (auto n = store.npcs.find(g_target.key); n != store.npcs.end()) {
+							if (auto sp = n->second.smpPresets.find(region.name); sp != n->second.smpPresets.end()) {
+								smpCur = sp->second;
+							}
+						}
+						if (eng.find("SMP") != std::string::npos || !smpCur.empty()) {
+							SameLine();
+							SetNextItemWidth(170.0f);
+							if (BeginCombo("##smppreset", smpCur.empty() ? "SMP: same" : ("SMP: " + smpCur).c_str())) {
+								if (Selectable("same as the preset", smpCur.empty())) {
+									store.AssignSmp(g_target.key, g_target.name, region.name, "");
+									Apply::NotifyEdited();
+								}
+								for (auto& name : lib.Names(region.name)) {
+									if (Selectable(name.c_str(), name == smpCur)) {
+										store.AssignSmp(g_target.key, g_target.name, region.name, name);
+										Apply::NotifyEdited();
+									}
+								}
+								EndCombo();
+							}
+							if (IsItemHovered()) {
+								SetTooltip("Use the [SMP] part of another preset for this region (the [CBPC] part still comes from the preset on the left). 'same' = one preset for both.");
+							}
+						}
 					}
 					it = store.npcs.find(g_target.key);
 					if (it != store.npcs.end() && it->second.regions.count(region.name)) {
@@ -1456,6 +1539,27 @@ namespace NBCPP::UI
 			std::snprintf(g_morph, sizeof(g_morph), "%s", r.bodyMorph ? r.bodyMorph->morph.c_str() : "");
 		}
 
+		// 1.5: 0 any, 1 futa only, 2 no futa
+		bool FutaCombo(const char* a_label, int& a_value)
+		{
+			static const char* items[] = { "any", "futa only", "no futa" };
+			bool ch = false;
+			SetNextItemWidth(130.0f);
+			if (BeginCombo(a_label, items[std::clamp(a_value, 0, 2)])) {
+				for (int i = 0; i < 3; ++i) {
+					if (Selectable(items[i], i == a_value)) {
+						a_value = i;
+						ch = true;
+					}
+				}
+				EndCombo();
+			}
+			if (IsItemHovered()) {
+				SetTooltip("Futa = female with schlong bones (found when she loads; %d known). 'futa only' matches nobody until one is found.", Futa::Count());
+			}
+			return ch;
+		}
+
 		bool TriState(const char* a_label, std::optional<bool>& a_v, const char* a_tip)
 		{
 			const char* items[] = { "any", "yes", "no" };
@@ -1629,6 +1733,7 @@ namespace NBCPP::UI
 				ch |= TriState("Follower", r.follower, "Current followers (player teammates)");
 				SameLine();
 				ch |= TriState("Unique", r.unique, "Named unique NPCs (not generic bandits / guards)");
+				ch |= FutaCombo("Futa##rule", r.futa);
 				ch |= ListInput("Races", g_races, sizeof(g_races), r.races, "Race names (e.g. Nord, Imperial) or Plugin.esp|FormID, comma separated. Any of them. + = pick from your game.", kPickRaces);
 				ch |= ListInput("Factions", g_factions, sizeof(g_factions), r.factions, "Plugin.esp|FormID, comma separated. Member of any of them. + = pick from your game.", kPickFactions);
 				ch |= ListInput("Keywords", g_keywords, sizeof(g_keywords), r.keywords, "Keyword editor IDs (e.g. ActorTypeNPC) or Plugin.esp|FormID. NPC or its race has any of them. + = pick.", kPickKeywords);

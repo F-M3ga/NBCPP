@@ -1,4 +1,5 @@
 #include "Distribute.h"
+#include "Engines.h"
 #include "Perf.h"
 #include "Inspect.h"
 #include "Integrations.h"
@@ -19,6 +20,39 @@ namespace NBCPP::Inspect
 	{
 		std::mutex g_lock;
 		Report g_report;
+		Report g_side;  // quiet report for the NPCs tab "Current:" labels (does not disturb the Inspect page)
+		struct EngineEntry
+		{
+			std::map<std::string, std::string> engines;
+			std::chrono::steady_clock::time_point when;
+		};
+		std::map<std::string, EngineEntry> g_engines;  // key -> region -> "CBPC" / "SMP" / "CBPC + SMP" / "none"
+		std::string g_enginesPending;
+
+		// g_lock held
+		void StoreEngines(const Report& a_rep)
+		{
+			if (a_rep.key.empty() || !a_rep.ready || a_rep.smpPending) {
+				return;
+			}
+			EngineEntry e;
+			e.when = std::chrono::steady_clock::now();
+			for (auto& reg : a_rep.regions) {
+				bool cbpc = false;
+				for (auto& a : reg.aliases) {
+					cbpc = cbpc || !a.nodes.empty();
+				}
+				const bool smp = !reg.smpBones.empty();
+				e.engines[reg.name] = cbpc && smp ? "CBPC + SMP" : cbpc ? "CBPC" : smp ? "SMP" : "none";
+			}
+			if (g_engines.size() > 50) {
+				g_engines.clear();
+			}
+			g_engines[a_rep.key] = std::move(e);
+			if (g_enginesPending == a_rep.key) {
+				g_enginesPending.clear();
+			}
+		}
 		std::uint64_t g_generation{ 0 };
 		std::string g_testStatus;
 
@@ -77,7 +111,7 @@ namespace NBCPP::Inspect
 			return out;
 		}
 
-		void FillSmp(std::uint64_t a_generation, const std::vector<SMP::PhysicsFile>& a_files)
+		void FillSmp(std::uint64_t a_generation, const std::vector<SMP::PhysicsFile>& a_files, bool a_side)
 		{
 			const auto& cfg = Config();
 			std::map<std::string, std::vector<std::string>> bonesByRegion;
@@ -96,12 +130,13 @@ namespace NBCPP::Inspect
 				}
 			}
 			std::lock_guard l(g_lock);
-			if (g_report.generation != a_generation) {
+			auto& target = a_side ? g_side : g_report;
+			if (target.generation != a_generation) {
 				return;  // a newer report was requested
 			}
-			g_report.smpFiles = lines;
-			g_report.smpPending = false;
-			for (auto& reg : g_report.regions) {
+			target.smpFiles = lines;
+			target.smpPending = false;
+			for (auto& reg : target.regions) {
 				reg.smpBones = bonesByRegion[reg.name];
 				reg.smpFiles.assign(filesByRegion[reg.name].begin(), filesByRegion[reg.name].end());
 				bool cbpc = false;
@@ -115,9 +150,10 @@ namespace NBCPP::Inspect
 					reg.notes.push_back("Nothing moves this region (no CBPC alias with nodes, no SMP bones).");
 				}
 			}
+			StoreEngines(target);
 		}
 
-		void Build(const std::string& a_key)
+		void Build(const std::string& a_key, bool a_side)
 		{
 			Report rep;
 			auto actor = Game::FindActor(a_key);
@@ -130,7 +166,10 @@ namespace NBCPP::Inspect
 				rep.ready = true;
 				rep.notes.push_back("NPC not found (not loaded?).");
 				std::lock_guard l(g_lock);
-				g_report = rep;
+				(a_side ? g_side : g_report) = rep;
+				if (a_side && g_enginesPending == a_key) {
+					g_enginesPending.clear();
+				}
 				return;
 			}
 			rep.name = Game::NameFor(actor);
@@ -247,6 +286,12 @@ namespace NBCPP::Inspect
 					rep.notes.push_back("Quick distribute was edited but not distributed yet - the game still uses the last distributed set.");
 				}
 			}
+			if (Futa::IsFuta(a_key)) {
+				rep.notes.push_back("Futa (female with schlong bones): Schlong (Genitals) presets apply; rules / groups can filter futa.");
+			}
+			for (auto& [region, mode] : Engine::For(a_key)) {
+				rep.notes.push_back(std::format("{}: engine set to '{}' for this character (NPCs tab).", RegionLabel(region), Engine::ModeName(mode)));
+			}
 			if (Perf::IsCulled(actor->GetFormID())) {
 				rep.notes.push_back("Performance: this character is far away - its physics are switched off (culling) until you come closer.");
 			} else if (!Perf::SmpAllowedFor(actor)) {
@@ -287,12 +332,13 @@ namespace NBCPP::Inspect
 			const auto gen = rep.generation;
 			{
 				std::lock_guard l(g_lock);
-				g_report = rep;
+				(a_side ? g_side : g_report) = rep;
+				StoreEngines(rep);  // without FSMP the report is complete now
 			}
 			g.unlock();  // never hold the store lock while calling into Papyrus
 			if (Env::FSMPLoaded()) {
-				SMP::QueryPhysicsFiles(actor, [gen](std::vector<SMP::PhysicsFile> files) {
-					FillSmp(gen, files);
+				SMP::QueryPhysicsFiles(actor, [gen, a_side](std::vector<SMP::PhysicsFile> files) {
+					FillSmp(gen, files, a_side);
 				});
 			}
 		}
@@ -307,10 +353,44 @@ namespace NBCPP::Inspect
 		if (auto task = SKSE::GetTaskInterface()) {
 			task->AddTask([a_key]() {
 				NBCPP_TRY_BEGIN
-				Build(a_key);
+				Build(a_key, false);
 				NBCPP_TRY_END("Inspect")
 			});
 		}
+	}
+
+	std::optional<std::map<std::string, std::string>> EnginesFor(const std::string& a_key, float a_maxAgeSeconds)
+	{
+		if (a_key.empty()) {
+			return std::nullopt;
+		}
+		std::optional<std::map<std::string, std::string>> out;
+		bool request = false;
+		{
+			std::lock_guard l(g_lock);
+			auto it = g_engines.find(a_key);
+			const bool fresh = it != g_engines.end() && std::chrono::steady_clock::now() - it->second.when < std::chrono::milliseconds(static_cast<int>(a_maxAgeSeconds * 1000.0f));
+			if (it != g_engines.end()) {
+				out = it->second.engines;
+			}
+			if (!fresh && g_enginesPending.empty()) {
+				g_enginesPending = a_key;
+				request = true;
+			}
+		}
+		if (request) {
+			Scheduler::Schedule("inspect:engines", 0.0f, [a_key]() {
+				NBCPP_TRY_BEGIN
+				Build(a_key, true);
+				NBCPP_TRY_END("Inspect engines")
+				// safety: never stay "pending" forever (e.g. FSMP never answers)
+				Scheduler::Schedule("inspect:enginesreset", 5.0f, []() {
+					std::lock_guard l(g_lock);
+					g_enginesPending.clear();
+				});
+			});
+		}
+		return out;
 	}
 
 	Report Get()

@@ -4,6 +4,7 @@
 #include "Config.h"
 #include "Data.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Game.h"
 #include "Integrations.h"
 #include "Log.h"
@@ -823,6 +824,17 @@ namespace NBCPP::Apply
 		WriteState state;
 		if (cfg.enabled) {
 			const auto rules = OrderedRules(store);
+			{
+				// futa filters in use: NBCPP re-applies when a new futa character is found
+				bool used = false;
+				for (auto* r : rules) {
+					used |= r->futa != 0;
+				}
+				for (auto& g : Distribute::Active().groups) {
+					used |= g.enabled && g.futa != 0;
+				}
+				Futa::SetUsed(used);
+			}
 			const int ruleCount = cfg.rulesEnabled ? static_cast<int>(rules.size()) : 0;
 			// Quick distribute sits above the rules ("wins over Rules", default) or below them; NPC assignments stay on top
 			const bool distOverRules = Distribute::Active().overRules;
@@ -895,6 +907,7 @@ namespace NBCPP::Apply
 		Log::Info(a_enabled ? "NBCPP enabled" : "NBCPP disabled (back to your normal physics)");
 		Request(0.0f);
 		Shape::Reevaluate();  // shape CBPC profiles off / on again
+		Engine::ReapplyAll();  // engine-per-region overrides off / on again
 		if (!a_enabled) {
 			Scenes::EndAll();
 		}

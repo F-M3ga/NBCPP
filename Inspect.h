@@ -48,6 +48,9 @@ namespace NBCPP::Inspect
 	// Thread safe: builds the report on the main thread (SMP part arrives a moment later).
 	void Request(const std::string& a_key);
 	Report Get();
+	// Which engine moves each region of a character right now: "CBPC" / "SMP" / "CBPC + SMP" / "none".
+	// Cached; older than a_maxAgeSeconds = measured again in the background (thread safe, for the NPCs tab).
+	std::optional<std::map<std::string, std::string>> EnginesFor(const std::string& a_key, float a_maxAgeSeconds = 10.0f);
 	std::string ToText(const Report& a_report);
 	bool Save(const Report& a_report, std::string& a_msg);  // NBCPP/Exports/Inspect_<name>.txt
 

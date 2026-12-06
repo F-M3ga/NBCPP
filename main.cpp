@@ -1,6 +1,7 @@
 #include "Apply.h"
 #include "Backup.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "CBPCApi.h"
@@ -54,7 +55,9 @@ namespace
 			NBCPP::Backup::Init();
 			NBCPP::Notify::Init();
 			NBCPP::Perf::Init();        // frame budget + pauses before the first jobs run
+			NBCPP::Futa::Init();        // known futa characters: part of rule / group conditions
 			NBCPP::Distribute::Init();  // the active Quick distribute set is part of the first apply
+			NBCPP::Engine::Init();
 			NBCPP::SMP::Init();
 			NBCPP::Apply::Init();
 			NBCPP::Lab::Init();
@@ -70,6 +73,8 @@ namespace
 			NBCPP::SMP::ClearBlocked();
 			NBCPP::Perf::OnGameLoaded();
 			NBCPP::Distribute::OnGameLoaded();
+			NBCPP::Futa::OnGameLoaded();
+			NBCPP::Engine::OnGameLoaded();
 			NBCPP::Apply::OnGameLoaded();
 			NBCPP::Lab::OnGameLoaded();
 			NBCPP::GT::OnGameLoaded();

@@ -25,6 +25,8 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 - Notifications (1.4): optional top-left messages per type (preset + source, shape step, adaptive collision, culling, OStim, GT, reloads, distribute, backups, errors), for you / followers / everyone, rate limited and bundled.
 - Rules tab: "+" dropdowns with the races, factions, keywords, nearby NPCs and actor bases in your game (free typing still works).
 - Every tab is marked (Simple) or (Advanced).
+- Engine per region (1.5): the NPCs tab shows which engine moves each region (CBPC / SMP / both / none); per character and region Auto / CBPC only / SMP only / Off (runtime, no file edits; SPS keeps the schlong); a separate SMP preset per region.
+- Futa (1.5): female characters with schlong bones are detected; rules and Quick distribute groups can filter "futa only" / "no futa". "Genitals" is shown as "Schlong (Genitals)".
 - Dashboard with status lamps for every optional mod; everything optional is detected and switched off when missing.
 - Global on/off (menu, console, optional hotkey), console commands, export / import of presets, rule packs.
 - Never edits other mods' files. All user data is in separate files and survives updates.
@@ -40,6 +42,7 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 | NBCPP/Presets/*, NBCPP/Rules/*.json, NBCPP/Help/* | never | replaced by updates |
 | NBCPP/Settings.ini, Shape.ini, Integrations.ini, Distribute.ini, Performance.ini, Notify.ini, Backup.ini, UserPresets/, UserRules.json, ManagedNPCs.json | yes | yes |
 | NBCPP/DistributeActive.ini, NBCPP/DistributeBody.ini | when you distribute | yes |
+| NBCPP/EngineOverrides.ini, NBCPP/Futa.ini | engine choices / found futa characters | yes |
 | <your output folder>/NBCPP_Backups/, NBCPP_Profiles/, NBCPP_Exports/ | backups / profiles / export copies | yes |
 | CBPCBounceinterpolationconfig_NBCPP_*.txt | yes (regenerated) | regenerated |
 | NBCPP/SelfTest.txt, NBCPP/Diagnose.txt | when you ask | regenerated |

@@ -31,6 +31,7 @@ namespace NBCPP::Distribute
 		// extra filters (all optional, combine with AND)
 		std::string sex;           // "", "female", "male"
 		std::vector<std::string> races, factions, keywords;
+		int futa{ 0 };             // 1.5: 0 any, 1 futa only, 2 no futa
 		int blend{ kWeight };
 		int steps{ 5 };            // body mode: 2..20 levels between low and high
 		std::map<std::string, RegionPair> regions;  // region -> low / high

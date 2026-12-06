@@ -13,6 +13,12 @@ namespace NBCPP
 		std::string smpLabel{};                  // editor heading for the SMP part (e.g. "Soft (SMP)")
 	};
 
+	// Name shown in the menu ("Genitals" is the schlong; the region name itself stays the same for files and presets)
+	inline std::string RegionLabel(const std::string& a_region)
+	{
+		return a_region == "Genitals" ? std::string("Schlong (Genitals)") : a_region;
+	}
+
 	struct Settings
 	{
 		// [General]

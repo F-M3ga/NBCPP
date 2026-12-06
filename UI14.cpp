@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "Data.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Game.h"
 #include "Log.h"
 #include "Notify.h"
@@ -481,6 +482,21 @@ namespace NBCPP::UI
 						}
 						EndCombo();
 					}
+					SameLine();
+					{
+						static const char* futaItems[] = { "any", "futa only", "no futa" };
+						SetNextItemWidth(130.0f);
+						if (BeginCombo("Futa##g", futaItems[std::clamp(g.futa, 0, 2)])) {
+							for (int i = 0; i < 3; ++i) {
+								if (Selectable(futaItems[i], i == g.futa)) {
+									g.futa = i;
+									ch = true;
+								}
+							}
+							EndCombo();
+						}
+						Tip(std::format("Futa = female with schlong bones, found when she loads ({} known). 'futa only' matches nobody until one is found.", Futa::Count()));
+					}
 					ch |= ListField("Races##g", kPickRaces, g_gRaces, sizeof(g_gRaces), g.races, "Race names (Nord) or Plugin.esp|FormID, comma separated. Any of them. Pick from the list or type.");
 					ch |= ListField("Factions##g", kPickFactions, g_gFactions, sizeof(g_gFactions), g.factions, "Plugin.esp|FormID, comma separated. Member of any of them.");
 					ch |= ListField("Keywords##g", kPickKeywords, g_gKeywords, sizeof(g_gKeywords), g.keywords, "Keyword editor IDs or Plugin.esp|FormID. Character or race has any of them.");
@@ -512,7 +528,7 @@ namespace NBCPP::UI
 						PushID(region.name.c_str());
 						TableNextRow();
 						TableNextColumn();
-						TextS(region.name);
+						TextS(RegionLabel(region.name));
 						auto it = g.regions.find(region.name);
 						Distribute::RegionPair p = it != g.regions.end() ? it->second : Distribute::RegionPair{};
 						bool pc = false;

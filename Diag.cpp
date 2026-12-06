@@ -1,6 +1,7 @@
 #include "Diag.h"
 #include "Backup.h"
 #include "Distribute.h"
+#include "Engines.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "CbpcData.h"
@@ -847,6 +848,7 @@ namespace NBCPP::Diag
 		out << Perf::StatsText() << "\n";
 		out << Backup::Status() << " - " << Backup::BackupDir().string() << "\n";
 		out << Notify::Status() << "\n";
+		out << std::format("Futa characters known: {} | characters with an engine-per-region override: {}\n", Futa::Count(), Engine::Count());
 
 		out << "\n[FSMP settings]\n";
 		auto fsmp = ReadFsmpConfig();

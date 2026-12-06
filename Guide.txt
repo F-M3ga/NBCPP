@@ -11,6 +11,15 @@ Every tab name says (Simple) or (Advanced). Simple tabs are all a normal player 
 - Press Apply. CBPC reloads and SMP is updated a moment later.
 - Not happy? Choose another preset, or Normal, and Apply again.
 
+# Which engine moves what (NPCs tab, 1.5)
+Behind every region the NPCs tab shows "(Current: CBPC / SMP / CBPC + SMP / none)" for the chosen character: blue = CBPC, green = SMP, yellow = both (they can fight - Inspect), grey = nothing. A preset has a [CBPC], an [SMP] and a [Collision] part; the part of the engine that moves the region counts. Mixed bodies (breasts CBPC, butt SMP ...) just work.
+- Engine (per character, per region): Auto (default, as your body / xml set it up), CBPC only (SMP bones of that region off), SMP only (CBPC stops that region - needs SMP bones for it in the worn xml; the menu warns when there are none), Off. Runtime only: NBCPP never edits a body or xml; it is done again when the character loads, after an SMP swap and after distance culling. The schlong stays with Schlong Physics Swapper when it is installed ("by SPS").
+- SMP preset: where SMP moves a region you can pick a separate preset whose [SMP] part is used ("SMP: same" = one preset for both). Example: your butt SMP "Bouncy", NPC butts CBPC "Firm".
+- "Genitals" is shown as "Schlong (Genitals)". Vagina is its own region.
+
+# Futa (1.5)
+A female character with schlong bones (NPC Genitals01, SOS / TNG / SexLab futa) is detected when she loads; the NPCs tab shows "(futa)". Rules and Quick distribute groups have a filter: any / futa only / no futa. CBPC cannot test for a schlong itself, so NBCPP writes the found characters into the condition (Futa.ini keeps them); "futa only" matches nobody until one was found. When a new futa is found and a filter uses it, NBCPP applies once (one CBPC reload).
+
 # Quick start (many NPCs): Quick distribute
 - Quick distribute tab: pick a group (All women, Named women, Followers are there already) and per body part a LOW END and a HIGH END preset.
 - Press Distribute now. That's it - one CBPC reload, SMP follows a moment later.
@@ -231,6 +240,7 @@ Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files 
 - Quick distribute does nothing: did you press Distribute now (the page says "Edited - press Distribute now")? Preview shows who gets something. A group with "Race" and no race, or Females + sex male, matches nobody (Self-test says so). An NPC assignment or (with "Wins over Rules" off) a rule can win over it - Inspect shows the source per body part.
 - Game stutters with many NPCs: Performance > Medium or Low, or Custom with a smaller ms per frame / SMP updates per second and distance culling on.
 - Want an older setup back: Backups > choose a backup > Preview restore > Restore.
+- "SMP only" does nothing: the label says Current: CBPC and "no SMP bones here" - the worn xml has no SMP bones for that region. Install / choose an SMP body xml that has them, or keep Auto.
 - Hands go through the body / bounce off too early: Shape > Adaptive collision (Fit to the body), then Self-test > collision off / x1.6 to see that CBPC collision works at all.
 - Shape mode does nothing: Dashboard lamps (CBPC per-character profiles?), Shape page (both presets chosen? restart after writing profiles?), Measured characters list (body read? note?).
 - Ultra does not switch: GT & Scenes > checks. Only the player and unique NPCs; Ultra needs the GT Ultra skin in HDT SMP Object - Simple.esp.

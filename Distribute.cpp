@@ -78,6 +78,7 @@ namespace NBCPP::Distribute
 				g.priority = std::clamp(g.priority, 0, 39);
 				g.steps = std::clamp(g.steps, 2, 20);
 				g.who = std::clamp(g.who, 0, kWhoCount - 1);
+				g.futa = std::clamp(g.futa, 0, 2);
 				g.blend = g.blend == kBody ? kBody : kWeight;
 				for (auto it = g.regions.begin(); it != g.regions.end();) {
 					it->second.low = Util::Trim(it->second.low);
@@ -494,6 +495,7 @@ namespace NBCPP::Distribute
 		r.races = races;
 		r.factions = factions;
 		r.keywords = keywords;
+		r.futa = futa;
 		switch (who) {
 		case kFemales:
 			if (sex == "male") {
@@ -575,7 +577,7 @@ namespace NBCPP::Distribute
 		for (auto& g : s.groups) {
 			o << "\n[Group" << ++i << "]\nName = " << g.name << "\nEnabled = " << Bool(g.enabled) << "\nPriority = " << g.priority << "\nWho = " << kWhoKeys[std::clamp(g.who, 0, kWhoCount - 1)]
 			  << "\nIncludePlayer = " << Bool(g.includePlayer) << "\nSex = " << g.sex << "\nRaces = " << Join(g.races) << "\nFactions = " << Join(g.factions)
-			  << "\nKeywords = " << Join(g.keywords) << "\nBlend = " << (g.blend == kBody ? "Body" : "Weight") << "\nSteps = " << g.steps << "\n";
+			  << "\nKeywords = " << Join(g.keywords) << "\nFuta = " << (g.futa == 1 ? "Only" : g.futa == 2 ? "Exclude" : "Any") << "\nBlend = " << (g.blend == kBody ? "Body" : "Weight") << "\nSteps = " << g.steps << "\n";
 			for (auto& [region, p] : g.regions) {
 				o << "Region." << region << " = " << p.low << " | " << p.high << "\n";
 			}
@@ -640,6 +642,7 @@ namespace NBCPP::Distribute
 				else if (Util::IEquals(k, "Races")) g->races = List(v);
 				else if (Util::IEquals(k, "Factions")) g->factions = List(v);
 				else if (Util::IEquals(k, "Keywords")) g->keywords = List(v);
+				else if (Util::IEquals(k, "Futa")) g->futa = Util::IEquals(v, "Only") ? 1 : Util::IEquals(v, "Exclude") ? 2 : 0;
 				else if (Util::IEquals(k, "Blend")) g->blend = Util::IEquals(v, "Body") ? kBody : kWeight;
 				else if (Util::IEquals(k, "Steps")) g->steps = static_cast<int>(f(v, 5));
 				else if (Util::IStartsWith(k, "Region.")) {

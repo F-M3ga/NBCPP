@@ -10,7 +10,9 @@ namespace NBCPP
 		std::string name;
 		std::map<std::string, std::string> regions;  // region -> preset
 		std::map<std::string, Tweak> tweaks;         // region -> per NPC sliders on top of the preset
+		std::map<std::string, std::string> smpPresets;  // region -> separate preset whose [SMP] part is used (1.5)
 		Json::Value raw;                             // original json (unknown fields are kept when saving)
+		bool IsEmpty() const { return regions.empty() && smpPresets.empty(); }
 	};
 
 	struct BodyMorphCond
@@ -32,6 +34,7 @@ namespace NBCPP
 		std::string sex;         // "", "female", "male"
 		std::vector<std::string> races, factions, keywords, npcs, actorBases;
 		std::optional<bool> player, follower, unique;
+		int futa{ 0 };           // 1.5: 0 any, 1 futa only (female with schlong bones), 2 no futa
 		std::optional<float> weightMin, weightMax;  // runtime
 		std::optional<BodyMorphCond> bodyMorph;     // runtime
 		std::map<std::string, std::string> presets; // region -> preset
@@ -71,6 +74,8 @@ namespace NBCPP
 
 		void Assign(const std::string& a_key, const std::string& a_name, const std::string& a_region, const std::string& a_preset);
 		void SetTweak(const std::string& a_key, const std::string& a_region, const Tweak& a_tweak);
+		// "" = none: the SMP part of the normal preset counts again
+		void AssignSmp(const std::string& a_key, const std::string& a_name, const std::string& a_region, const std::string& a_preset);
 		void Unmanage(const std::string& a_key);
 
 		static std::string ConditionFor(const std::string& a_key);

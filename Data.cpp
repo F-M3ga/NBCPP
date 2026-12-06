@@ -1,6 +1,7 @@
 #include "Data.h"
 #include "CbpcData.h"
 #include "Backup.h"
+#include "Engines.h"
 #include "Config.h"
 #include "Game.h"
 #include "Log.h"
@@ -93,6 +94,10 @@ namespace NBCPP
 			r.player = OptBool(j, "player");
 			r.follower = OptBool(j, "follower");
 			r.unique = OptBool(j, "unique");
+			{
+				const auto f = Util::Lower(j.GetString("futa", ""));
+				r.futa = f == "only" ? 1 : f == "exclude" ? 2 : 0;
+			}
 			r.weightMin = OptNum(j, "weightMin");
 			r.weightMax = OptNum(j, "weightMax");
 			if (auto bm = j.Get("bodyMorph"); bm && bm->IsObject()) {
@@ -141,6 +146,7 @@ namespace NBCPP
 			opt("player", r.player);
 			opt("follower", r.follower);
 			opt("unique", r.unique);
+			j.Set("futa", r.futa == 1 ? Json::Value::Str("only") : r.futa == 2 ? Json::Value::Str("exclude") : Json::Value{});
 			j.Set("weightMin", r.weightMin ? Json::Value::Num(*r.weightMin) : Json::Value{});
 			j.Set("weightMax", r.weightMax ? Json::Value::Num(*r.weightMax) : Json::Value{});
 			if (r.bodyMorph) {
@@ -218,6 +224,18 @@ namespace NBCPP
 		}
 		if (unique) {
 			ands.push_back(*unique ? "IsUnique()" : "NOT IsUnique()");
+		}
+		if (futa == 1) {
+			const auto only = Futa::OnlyCondition();
+			if (only == kNeverCondition) {
+				impossible = true;  // no futa known yet
+			} else {
+				ands.push_back(only);
+			}
+		} else if (futa == 2) {
+			if (auto ex = Futa::ExcludeCondition(); !ex.empty()) {
+				ands.push_back(ex);
+			}
 		}
 		if (impossible) {
 			return std::string(kNeverCondition);  // never true
@@ -375,7 +393,16 @@ namespace NBCPP
 					}
 				}
 			}
-			if (!npc.regions.empty()) {
+			if (auto sp = j.Get("smpPresets"); sp && sp->IsObject()) {
+				for (std::size_t k = 0; k < sp->keys.size(); ++k) {
+					auto region = Util::SafeName(sp->keys[k]);
+					auto preset = Util::SafeName(sp->items[k].AsString());
+					if (!region.empty() && !preset.empty()) {
+						npc.smpPresets[region] = preset;
+					}
+				}
+			}
+			if (!npc.IsEmpty()) {
 				npcs[key] = std::move(npc);
 			}
 		}
@@ -395,7 +422,7 @@ namespace NBCPP
 		root.Set("_generatedBy", Json::Value::Str("NBCPP - managed NPCs (key: Player | Plugin.esp|LocalID | FFxxxxxx)"));
 		auto list = Json::Value::MakeObject();
 		for (auto& [key, npc] : npcs) {
-			if (npc.regions.empty()) {
+			if (npc.IsEmpty()) {
 				continue;
 			}
 			auto j = npc.raw.IsObject() ? npc.raw : Json::Value::MakeObject();
@@ -412,6 +439,11 @@ namespace NBCPP
 				}
 			}
 			j.Set("tweaks", tw);
+			auto sp = Json::Value::MakeObject();
+			for (auto& [region, preset] : npc.smpPresets) {
+				sp.Set(region, Json::Value::Str(preset));
+			}
+			j.Set("smpPresets", sp);
 			list.Set(key, j);
 		}
 		root.Set("npcs", list);
@@ -554,7 +586,7 @@ namespace NBCPP
 			if (auto it = npcs.find(a_key); it != npcs.end()) {
 				it->second.regions.erase(a_region);
 				it->second.tweaks.erase(a_region);
-				if (it->second.regions.empty()) {
+				if (it->second.IsEmpty()) {
 					npcs.erase(it);
 				}
 			}
@@ -579,6 +611,26 @@ namespace NBCPP
 			it->second.tweaks.erase(a_region);
 		} else {
 			it->second.tweaks[a_region] = a_tweak;
+		}
+		dirty = true;
+	}
+
+	void Store::AssignSmp(const std::string& a_key, const std::string& a_name, const std::string& a_region, const std::string& a_preset)
+	{
+		std::lock_guard g(lock);
+		if (a_preset.empty()) {
+			if (auto it = npcs.find(a_key); it != npcs.end()) {
+				it->second.smpPresets.erase(a_region);
+				if (it->second.IsEmpty()) {
+					npcs.erase(it);
+				}
+			}
+		} else {
+			auto& npc = npcs[a_key];
+			if (!a_name.empty()) {
+				npc.name = a_name;
+			}
+			npc.smpPresets[a_region] = a_preset;
 		}
 		dirty = true;
 	}
@@ -697,7 +749,7 @@ namespace NBCPP
 				}
 			}
 		}
-		std::erase_if(store.npcs, [](const auto& kv) { return kv.second.regions.empty(); });
+		std::erase_if(store.npcs, [](const auto& kv) { return kv.second.IsEmpty(); });
 		npcCount = static_cast<int>(store.npcs.size());
 		std::string msg;
 		if (npcCount > 0) {
