@@ -1,5 +1,6 @@
 #include "Data.h"
 #include "CbpcData.h"
+#include "Backup.h"
 #include "Config.h"
 #include "Game.h"
 #include "Log.h"
@@ -420,6 +421,7 @@ namespace NBCPP
 			Log::Issue(Log::Code::E003_WriteFailed, a_msg);
 			return false;
 		}
+		Backup::Request(Backup::Trigger::Settings, "NPCs / rules");
 		return true;
 	}
 
@@ -513,6 +515,7 @@ namespace NBCPP
 			Log::Issue(Log::Code::E003_WriteFailed, a_msg);
 			return false;
 		}
+		Backup::Request(Backup::Trigger::Settings, "NPCs / rules");
 		return true;
 	}
 

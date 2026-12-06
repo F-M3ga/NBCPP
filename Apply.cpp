@@ -3,10 +3,13 @@
 #include "CbpcData.h"
 #include "Config.h"
 #include "Data.h"
+#include "Distribute.h"
 #include "Game.h"
 #include "Integrations.h"
 #include "Log.h"
+#include "Notify.h"
 #include "Papyrus.h"
+#include "Perf.h"
 #include "Resolve.h"
 #include "SMP.h"
 #include "Shape.h"
@@ -51,6 +54,10 @@ namespace NBCPP::Apply
 			std::optional<SimpleParams> tweak;           // per NPC sliders (bounce targets only)
 			std::shared_ptr<Shape::CollisionAdapt> adapt;  // adaptive collision (collision targets only)
 			std::string describe;    // for the file header
+			// Quick distribute: presets = HIGH end, lowPresets = LOW end of each region
+			bool blend{ false };
+			std::map<std::string, std::string> lowPresets;
+			float blendT{ -1.0f };   // < 0: weight blend (CBPC weight 0 = low, 100 = high), else body step 0..1
 		};
 
 		std::string OrJoin(const std::vector<std::string>& a_items)
@@ -92,7 +99,7 @@ namespace NBCPP::Apply
 		}
 
 		// Managed NPCs grouped by (region, preset) and rules per region -> bounce targets.
-		std::vector<Target> BounceTargets(const Store& a_store, int a_rankManaged, const std::vector<const Rule*>& a_rules)
+		std::vector<Target> BounceTargets(const Store& a_store, int a_rankManaged, const std::vector<const Rule*>& a_rules, int a_ruleOffset)
 		{
 			std::vector<Target> out;
 			// (region, preset, tweak signature) -> conditions; NPCs with their own sliders get their own file
@@ -142,12 +149,151 @@ namespace NBCPP::Apply
 					Target t;
 					t.tag = std::format("R_{}_{:08X}_{}", Util::SafeName(r.name).substr(0, 24), hash, Util::SafeName(region));
 					t.conditions = cond;
-					t.rank = static_cast<int>(rank);
+					t.rank = a_ruleOffset + static_cast<int>(rank);
 					t.presets[region] = preset;
 					t.describe = std::format("rule '{}' ({}), region {}, preset {}", r.name, r.source, region, preset);
 					out.push_back(std::move(t));
 				}
 			}
+			return out;
+		}
+
+		// ------------------------------------------------------------------ Quick distribute
+		struct DistTargets
+		{
+			std::vector<Target> bounce, collision;
+			int ranks{ 0 };
+		};
+
+		// Groups in rank order; body mode groups use two ranks (weight blend for unmeasured characters, measured steps above it).
+		DistTargets DistributeTargets(int a_rankBase)
+		{
+			DistTargets out;
+			const auto act = Distribute::Active();
+			if (!act.enabled) {
+				return out;
+			}
+			auto& lib = PresetLibrary::Get();
+			std::vector<const Distribute::Group*> groups;
+			for (auto& g : act.groups) {
+				if (g.enabled && g.HasPresets()) {
+					groups.push_back(&g);
+				}
+			}
+			std::stable_sort(groups.begin(), groups.end(), [](auto* a, auto* b) { return a->priority < b->priority; });
+			const auto steps = Distribute::BodySteps();
+			int rank = a_rankBase;
+			for (auto* g : groups) {
+				const auto cond = g->Conditions();
+				if (cond.empty()) {
+					if (WarnOnce("dist:" + g->name)) {
+						Log::Issue(Log::Code::W112_RuleSkipped, std::format("Quick distribute group '{}' can match nobody (e.g. 'Race' without a race, or Females + sex male) - skipped", g->name));
+					}
+					continue;
+				}
+				const auto hash = static_cast<std::uint32_t>(Util::Fnv1a(g->name) & 0xFFFFFFFF);
+				const auto gtag = std::format("D_{}_{:08X}", Util::SafeName(g->name).substr(0, 20), hash);
+				auto hasCollision = [&](const std::string& region, const Distribute::RegionPair& p) {
+					for (auto* n : { &p.low, &p.high }) {
+						if (!n->empty()) {
+							if (auto pr = lib.Find(region, *n); pr && !pr->collision.empty()) {
+								return true;
+							}
+						}
+					}
+					return false;
+				};
+				// weight blend (all members; for body groups the not yet measured ones)
+				Target coll;
+				coll.blend = true;
+				coll.conditions = cond;
+				coll.rank = rank;
+				coll.describe = std::format("Quick distribute '{}' (weight blend)", g->name);
+				for (auto& [region, pair] : g->regions) {
+					Target t;
+					t.blend = true;
+					t.tag = gtag + "_" + Util::SafeName(region);
+					t.conditions = cond;
+					t.rank = rank;
+					t.presets[region] = pair.high;
+					t.lowPresets[region] = pair.low;
+					t.describe = std::format("Quick distribute '{}', region {}, {} ~ {} (weight blend)", g->name, region, pair.low.empty() ? "normal" : pair.low, pair.high.empty() ? "normal" : pair.high);
+					out.bounce.push_back(std::move(t));
+					if (hasCollision(region, pair)) {
+						coll.presets[region] = pair.high;
+						coll.lowPresets[region] = pair.low;
+					}
+				}
+				if (!coll.presets.empty()) {
+					out.collision.push_back(coll);
+				}
+				++rank;
+				if (g->blend != Distribute::kBody) {
+					continue;
+				}
+				// measured characters: region -> step -> keys, and the whole step set -> keys for collision
+				std::map<std::string, std::map<int, std::vector<std::string>>> perRegion;
+				std::map<std::map<std::string, int>, std::vector<std::string>> perCombo;
+				int stepsN = g->steps;
+				for (auto& [key, byGroup] : steps) {
+					auto it = byGroup.find(g->name);
+					if (it == byGroup.end()) {
+						continue;
+					}
+					std::map<std::string, int> combo;
+					for (auto& [region, st] : it->second) {
+						if (!g->regions.count(region) || st.steps != g->steps) {
+							continue;  // step count changed: measure again
+						}
+						perRegion[region][st.step].push_back(Store::ConditionFor(key));
+						if (hasCollision(region, g->regions.at(region))) {
+							combo[region] = st.step;
+						}
+					}
+					if (!combo.empty()) {
+						perCombo[combo].push_back(Store::ConditionFor(key));
+					}
+				}
+				constexpr std::size_t kChunk = 100;  // keep CBPC condition lines short
+				for (auto& [region, bySteps] : perRegion) {
+					const auto& pair = g->regions.at(region);
+					for (auto& [step, keys] : bySteps) {
+						for (std::size_t c = 0; c < keys.size(); c += kChunk) {
+							std::vector<std::string> part(keys.begin() + static_cast<std::ptrdiff_t>(c), keys.begin() + static_cast<std::ptrdiff_t>(std::min(keys.size(), c + kChunk)));
+							Target t;
+							t.blend = true;
+							t.blendT = Distribute::BodyStep{ step, stepsN }.T();
+							t.tag = std::format("{}_{}_S{}_{}", gtag, Util::SafeName(region), step, c / kChunk);
+							t.conditions = AndConditions(cond, OrJoin(part));
+							t.rank = rank;
+							t.presets[region] = pair.high;
+							t.lowPresets[region] = pair.low;
+							t.describe = std::format("Quick distribute '{}', region {}, body step {}/{} ({} character(s))", g->name, region, step + 1, stepsN, part.size());
+							out.bounce.push_back(std::move(t));
+						}
+					}
+				}
+				for (auto& [combo, keys] : perCombo) {
+					// one collision file set per step combination; the average step decides the radius blend
+					float sum = 0.0f;
+					for (auto& [r, st] : combo) {
+						sum += Distribute::BodyStep{ st, stepsN }.T();
+					}
+					Target t;
+					t.blend = true;
+					t.blendT = sum / static_cast<float>(combo.size());
+					t.conditions = AndConditions(cond, OrJoin(keys));
+					t.rank = rank;
+					for (auto& [r, st] : combo) {
+						t.presets[r] = g->regions.at(r).high;
+						t.lowPresets[r] = g->regions.at(r).low;
+					}
+					t.describe = std::format("Quick distribute '{}' (body steps, {} character(s))", g->name, keys.size());
+					out.collision.push_back(std::move(t));
+				}
+				++rank;
+			}
+			out.ranks = rank - a_rankBase;
 			return out;
 		}
 
@@ -203,6 +349,56 @@ namespace NBCPP::Apply
 			for (std::size_t i = 0; i < a_targets.size(); ++i) {
 				const auto& t = a_targets[i];
 				for (auto& [region, presetName] : t.presets) {
+					if (t.blend) {
+						// Quick distribute: low end / high end blended per value
+						auto aliases = data.AliasesForRegion(region);
+						auto resolveOne = [&](const std::string& a_name) -> AliasMap {
+							if (a_name.empty()) {
+								return {};  // "normal": your installed values
+							}
+							const auto* p = lib.Find(region, a_name);
+							if (!p) {
+								if (WarnOnce("preset:" + region + "/" + a_name)) {
+									Log::Issue(Log::Code::W103_PresetMissing, std::format("{}/{} not found ({}) - your normal values are used instead", region, a_name, t.describe));
+								}
+								return {};
+							}
+							return Resolve::ResolveCbpc(p->cbpc, p->simple, aliases, baseLookup, baseParams).values;
+						};
+						auto lowIt = t.lowPresets.find(region);
+						const auto lo = resolveOne(lowIt == t.lowPresets.end() ? std::string{} : lowIt->second);
+						const auto hi = resolveOne(presetName);
+						active[i] = true;
+						std::set<std::pair<std::string, std::string>> keys;
+						for (auto* m : { &lo, &hi }) {
+							for (auto& [alias, params] : *m) {
+								for (auto& [param, v] : params) {
+									keys.insert({ alias, param });
+								}
+							}
+						}
+						for (const auto& key : keys) {
+							const std::string& alias = key.first;  // plain names: no structured bindings captured by the lambda
+							const std::string& param = key.second;
+							auto get = [&alias, &param](const AliasMap& m) -> std::optional<Value> {
+								auto a = m.find(alias);
+								if (a == m.end()) {
+									return std::nullopt;
+								}
+								auto b = a->second.find(param);
+								return b == a->second.end() ? std::nullopt : std::optional<Value>(b->second);
+							};
+							auto base = data.BaseValue(alias, param);
+							if (!base) {
+								if (auto d = Resolve::KnownDefault(param)) {
+									base = Value{ *d, *d };
+								}
+							}
+							resolved[i][alias][param] = t.blendT < 0.0f ? Distribute::BlendWeight(get(lo), get(hi), base) : Distribute::BlendBody(get(lo), get(hi), base, t.blendT);
+							touched[region].insert({ alias, param });
+						}
+						continue;
+					}
 					const auto* preset = lib.Find(region, presetName);
 					if (!preset) {
 						if (WarnOnce("preset:" + region + "/" + presetName)) {
@@ -305,7 +501,7 @@ namespace NBCPP::Apply
 		}
 
 		// ------------------------------------------------------------------ collision files
-		void WriteCollision(const Store& a_store, int a_rankManaged, const std::vector<const Rule*>& a_rules, WriteState& a_state)
+		void WriteCollision(const Store& a_store, int a_rankManaged, const std::vector<const Rule*>& a_rules, int a_ruleOffset, const std::vector<Target>& a_distTargets, WriteState& a_state)
 		{
 			const auto& cfg = Config();
 			if (!cfg.collisionEnabled) {
@@ -399,11 +595,14 @@ namespace NBCPP::Apply
 					}
 					Target t;
 					t.conditions = cond;
-					t.rank = static_cast<int>(rank);
+					t.rank = a_ruleOffset + static_cast<int>(rank);
 					t.presets = combo;
 					t.describe = std::format("rule '{}' ({})", r.name, r.source);
 					targets.push_back(std::move(t));
 				}
+			}
+			for (auto& d : a_distTargets) {
+				targets.push_back(d);
 			}
 			if (targets.empty()) {
 				return;
@@ -424,6 +623,20 @@ namespace NBCPP::Apply
 
 			std::map<std::string, std::string> sourceText;
 			for (auto& t : targets) {
+				// Quick distribute: radius factor of the low end / high end preset of a node's region
+				auto endFactor = [&](const std::string& node, bool high) -> float {
+					auto region = cfg.RegionForCollisionNode(node);
+					if (!region) {
+						return 1.0f;
+					}
+					const auto& m = high ? t.presets : t.lowPresets;
+					auto it = m.find(region->name);
+					if (it == m.end() || it->second.empty()) {
+						return 1.0f;
+					}
+					auto p = lib.Find(it->first, it->second);
+					return p ? Resolve::CollisionRadiusFactor(p->collision, node) : 1.0f;
+				};
 				auto factor = [&](const std::string& node) -> float {
 					auto region = cfg.RegionForCollisionNode(node);
 					if (!region) {
@@ -440,6 +653,9 @@ namespace NBCPP::Apply
 				for (auto& [region, name] : t.presets) {
 					comboText += region + "=" + name + ";";
 				}
+				for (auto& [region, name] : t.lowPresets) {
+					comboText += region + "<" + name + ";";
+				}
 				for (auto* src : sources) {
 					auto& text = sourceText[src->file];
 					if (text.empty() && !Util::ReadText(src->path, text)) {
@@ -453,7 +669,23 @@ namespace NBCPP::Apply
 					const auto header = std::format("# {} - do not edit, NBCPP rewrites or removes this file\n# copy of {} for {} ({})", kMarker, src->file, t.describe, comboText);
 					Cbpc::CollisionResult res;
 					std::string adaptSig;
-					if (t.adapt) {
+					if (t.blend) {
+						const float bt = t.blendT;
+						adaptSig = std::format("blend{:.3f}", bt);
+						res = Cbpc::BuildCollisionCopyEx(text, header, conditions, priority,
+							[&endFactor, bt](const std::string& node, int g, int gs, float&, float&, float&, float& r) {
+								const float lo = endFactor(node, false), hi = endFactor(node, true);
+								float k = 1.0f;
+								if (bt >= 0.0f) {
+									k = lo + (hi - lo) * bt;
+								} else if (gs >= 2) {
+									k = g == 0 ? lo : hi;  // "weight 0 | weight 100"
+								} else {
+									k = (lo + hi) * 0.5f;  // a single value for every weight: middle
+								}
+								r *= k;
+							});
+					} else if (t.adapt) {
 						auto adapt = t.adapt;
 						adaptSig = adapt->signature;
 						res = Cbpc::BuildCollisionCopyEx(text, header, conditions, priority,
@@ -556,6 +788,7 @@ namespace NBCPP::Apply
 	std::string ApplyAll(bool a_forceReload)
 	{
 		std::string msg;
+		const auto started = std::chrono::steady_clock::now();
 		NBCPP_TRY_BEGIN
 		auto& store = Store::Get();
 		std::lock_guard g(store.lock);
@@ -590,10 +823,19 @@ namespace NBCPP::Apply
 		WriteState state;
 		if (cfg.enabled) {
 			const auto rules = OrderedRules(store);
-			const int rankManaged = static_cast<int>(rules.size()) + 1;
-			auto targets = BounceTargets(store, rankManaged, rules);
+			const int ruleCount = cfg.rulesEnabled ? static_cast<int>(rules.size()) : 0;
+			// Quick distribute sits above the rules ("wins over Rules", default) or below them; NPC assignments stay on top
+			const bool distOverRules = Distribute::Active().overRules;
+			int distBase = distOverRules ? ruleCount : 0;
+			auto dist = DistributeTargets(distBase);
+			const int ruleOffset = distOverRules ? 0 : dist.ranks;
+			const int rankManaged = ruleCount + dist.ranks + 1;
+			auto targets = BounceTargets(store, rankManaged, rules, ruleOffset);
+			for (auto& t : dist.bounce) {
+				targets.push_back(std::move(t));
+			}
 			WriteBounce(targets, cfg.priority, cfg.rulePriority, rankManaged, state);
-			WriteCollision(store, rankManaged, rules, state);
+			WriteCollision(store, rankManaged, rules, ruleOffset, dist.collision, state);
 		}
 		RemoveStale(state);
 
@@ -603,6 +845,8 @@ namespace NBCPP::Apply
 			if (somethingChanged || a_forceReload) {
 				// a CBPC reload resets every CBPC bone for a moment (small twitch) - only when needed
 				cbpc->ReloadConfig();
+				Perf::CountCbpcReload();
+				Notify::SendGlobal(Notify::Type::Reload, std::format("NBCPP: CBPC reloaded ({} file(s) changed, {} removed)", state.changed, state.removed));
 				cbpcPart = cfg.enabled ?
 				               std::format("CBPC: {} physics + {} collision file(s), {} changed, {} removed - reloaded.", state.bounce, state.collision, state.changed, state.removed) :
 				               std::format("NBCPP is OFF: {} file(s) removed, CBPC reloaded with your normal setup.", state.removed);
@@ -620,6 +864,7 @@ namespace NBCPP::Apply
 		store.lastStatus = msg;
 		Log::Info("Apply: " + msg);
 		NBCPP_TRY_END("Apply::ApplyAll")
+		Perf::RecordApplyMs(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - started).count());
 		if (msg.empty()) {
 			msg = "Apply failed - see NBCPP.log";
 		}

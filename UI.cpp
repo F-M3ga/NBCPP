@@ -1,5 +1,9 @@
 #include "UI.h"
 #include "Apply.h"
+#include "Backup.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
 #include "CBPCApi.h"
 #include "CbpcData.h"
 #include "Config.h"
@@ -1180,6 +1184,7 @@ namespace NBCPP::UI
 					g_importStatus = path.filename().string() + " exists and is not an NBCPP file.";
 				} else if (Util::WriteTextAtomic(path, WritePreset(p, kUserMarker), err)) {
 					g_importStatus = "Exported to Data\\SKSE\\Plugins\\NBCPP\\Exports\\" + path.filename().string() + " (MO2: Overwrite). Share this file; others put it in Exports and press Import.";
+					Backup::ArchiveExport(path, "Presets");
 				} else {
 					g_importStatus = err;
 				}
@@ -1218,6 +1223,7 @@ namespace NBCPP::UI
 					p.builtin = false;
 					std::string msg;
 					if (lib.SaveUser(p, msg)) {
+						Backup::Request(Backup::Trigger::Settings, "presets");
 						++added;
 					} else {
 						++skipped;
@@ -1299,6 +1305,7 @@ namespace NBCPP::UI
 				p.user = true;
 				std::string msg;
 				if (lib.SaveUser(p, msg)) {
+					Backup::Request(Backup::Trigger::Settings, "presets");
 					g_presetName = name;
 					g_editLoaded = false;
 					g_newName[0] = '\0';
@@ -1336,6 +1343,7 @@ namespace NBCPP::UI
 				g_edit.tags = g_tags;
 				std::string msg;
 				if (lib.SaveUser(g_edit, msg)) {
+					Backup::Request(Backup::Trigger::Settings, "presets");
 					g_editDirty = false;
 					g_status = "Preset saved to UserPresets (survives mod updates).";
 					Apply::NotifyEdited();
@@ -1467,20 +1475,27 @@ namespace NBCPP::UI
 			return changed;
 		}
 
-		bool ListInput(const char* a_label, char* a_buf, std::size_t a_size, std::vector<std::string>& a_list, const char* a_tip)
+		bool ListInput(const char* a_label, char* a_buf, std::size_t a_size, std::vector<std::string>& a_list, const char* a_tip, int a_pick = -1)
 		{
+			bool ch = false;
 			SetNextItemWidth(420.0f);
 			if (InputText(a_label, a_buf, a_size)) {
 				a_list.clear();
 				for (auto& x : Util::SplitList(a_buf)) {
-					if (!x.empty()) {
-						a_list.push_back(x);
+					auto t = Util::Trim(x);
+					if (!t.empty()) {
+						a_list.push_back(t);
 					}
 				}
-				return true;
+				ch = true;
 			}
 			Tip(a_tip);
-			return false;
+			if (a_pick >= 0) {
+				// dropdown with what exists in the game; typing stays possible
+				SameLine();
+				ch |= ListPicker(a_label, a_pick, a_buf, a_size, a_list);
+			}
+			return ch;
 		}
 
 		void __stdcall RenderRules()
@@ -1614,11 +1629,11 @@ namespace NBCPP::UI
 				ch |= TriState("Follower", r.follower, "Current followers (player teammates)");
 				SameLine();
 				ch |= TriState("Unique", r.unique, "Named unique NPCs (not generic bandits / guards)");
-				ch |= ListInput("Races", g_races, sizeof(g_races), r.races, "Race names (e.g. Nord, Imperial) or Plugin.esp|FormID, comma separated. Any of them.");
-				ch |= ListInput("Factions", g_factions, sizeof(g_factions), r.factions, "Plugin.esp|FormID, comma separated. Member of any of them.");
-				ch |= ListInput("Keywords", g_keywords, sizeof(g_keywords), r.keywords, "Keyword editor IDs (e.g. ActorTypeNPC) or Plugin.esp|FormID. NPC or its race has any of them.");
-				ch |= ListInput("NPCs", g_ruleNpcs, sizeof(g_ruleNpcs), r.npcs, "Specific NPC references: Plugin.esp|FormID (the ID shown in the NPCs tab).");
-				ch |= ListInput("Actor bases", g_bases, sizeof(g_bases), r.actorBases, "NPC base records: Plugin.esp|FormID. Catches every copy of a generic NPC.");
+				ch |= ListInput("Races", g_races, sizeof(g_races), r.races, "Race names (e.g. Nord, Imperial) or Plugin.esp|FormID, comma separated. Any of them. + = pick from your game.", kPickRaces);
+				ch |= ListInput("Factions", g_factions, sizeof(g_factions), r.factions, "Plugin.esp|FormID, comma separated. Member of any of them. + = pick from your game.", kPickFactions);
+				ch |= ListInput("Keywords", g_keywords, sizeof(g_keywords), r.keywords, "Keyword editor IDs (e.g. ActorTypeNPC) or Plugin.esp|FormID. NPC or its race has any of them. + = pick.", kPickKeywords);
+				ch |= ListInput("NPCs", g_ruleNpcs, sizeof(g_ruleNpcs), r.npcs, "Specific NPC references: Plugin.esp|FormID (the ID shown in the NPCs tab). + = characters near you.", kPickNpcs);
+				ch |= ListInput("Actor bases", g_bases, sizeof(g_bases), r.actorBases, "NPC base records: Plugin.esp|FormID. Catches every copy of a generic NPC. + = bases of characters near you.", kPickBases);
 
 				SeparatorText("Body (checked while playing)");
 				bool useW = r.weightMin.has_value() || r.weightMax.has_value();
@@ -2087,15 +2102,18 @@ namespace NBCPP::UI
 			return;
 		}
 		SKSEMenuFramework::SetSection("NBCPP");
-		RegisterExtras();
-		SKSEMenuFramework::AddSectionItem("NPCs", RenderNpcs);
-		SKSEMenuFramework::AddSectionItem("Presets", RenderPresets);
-		SKSEMenuFramework::AddSectionItem("Rules", RenderRules);
-		SKSEMenuFramework::AddSectionItem("Inspect", RenderInspect);
-		RegisterExtras2();
-		RegisterLab();
-		SKSEMenuFramework::AddSectionItem("Settings & Status", RenderSettings);
-		SKSEMenuFramework::AddSectionItem("Help", RenderHelp);
+		// every tab says if it is for everybody (Simple) or for fine tuning (Advanced); all tabs stay available
+		RegisterExtras();  // Dashboard (Simple)
+		RegisterQuickDistribute();
+		SKSEMenuFramework::AddSectionItem("NPCs (Simple)", RenderNpcs);
+		SKSEMenuFramework::AddSectionItem("Presets (Advanced)", RenderPresets);
+		SKSEMenuFramework::AddSectionItem("Rules (Advanced)", RenderRules);
+		SKSEMenuFramework::AddSectionItem("Inspect (Advanced)", RenderInspect);
+		RegisterExtras2();  // Shape (Advanced), GT & Scenes (Advanced), Self-test (Simple)
+		RegisterLab();      // SMP Lab (Advanced), Troubleshoot (Simple)
+		RegisterPerformanceBackups();
+		SKSEMenuFramework::AddSectionItem("Settings & Status (Advanced)", RenderSettings);
+		SKSEMenuFramework::AddSectionItem("Help (Simple)", RenderHelp);
 		Log::Info("Menu registered in SKSE Menu Framework");
 	}
 }

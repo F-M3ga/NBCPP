@@ -97,6 +97,7 @@ namespace NBCPP::Shape
 
 	// lifecycle
 	void Init();          // data loaded
+	void ReloadSettings();  // Shape.ini again (after a restore)
 	void OnPostLoad();    // SKSE post load: RaceMenu morph interface
 	void OnGameLoaded();
 

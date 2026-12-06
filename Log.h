@@ -68,6 +68,8 @@ namespace NBCPP::Log
 	bool DebugEnabled();
 
 	void Issue(Code a_code, const std::string& a_message);
+	// Called after every Issue (code, message, error). Used by on-screen notifications. Must not call Issue.
+	void SetIssueHook(std::function<void(const std::string&, const std::string&, bool)> a_hook);
 	void Info(const std::string& a_message);
 	void Debug(const std::string& a_message);
 

@@ -1,4 +1,8 @@
 #include "Apply.h"
+#include "Backup.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
 #include "CBPCApi.h"
 #include "Commands.h"
 #include "Config.h"
@@ -47,6 +51,10 @@ namespace
 			}
 			NBCPP::Scheduler::Start();
 			NBCPP::Store::Get().LoadAll();
+			NBCPP::Backup::Init();
+			NBCPP::Notify::Init();
+			NBCPP::Perf::Init();        // frame budget + pauses before the first jobs run
+			NBCPP::Distribute::Init();  // the active Quick distribute set is part of the first apply
 			NBCPP::SMP::Init();
 			NBCPP::Apply::Init();
 			NBCPP::Lab::Init();
@@ -60,6 +68,8 @@ namespace
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
 			NBCPP::SMP::ClearBlocked();
+			NBCPP::Perf::OnGameLoaded();
+			NBCPP::Distribute::OnGameLoaded();
 			NBCPP::Apply::OnGameLoaded();
 			NBCPP::Lab::OnGameLoaded();
 			NBCPP::GT::OnGameLoaded();

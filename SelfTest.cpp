@@ -1,4 +1,9 @@
 #include "SelfTest.h"
+#include "Backup.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
+#include "Presets.h"
 
 #include "CBPCApi.h"
 #include "CbpcData.h"
@@ -315,6 +320,60 @@ namespace NBCPP::SelfTest
 		}
 	}
 
+	namespace
+	{
+		void Check14()
+		{
+			// Quick distribute
+			const auto act = Distribute::Active();
+			int groups = 0, broken = 0;
+			std::string firstBroken;
+			auto& lib = PresetLibrary::Get();
+			for (auto& g : act.groups) {
+				if (!g.enabled || !g.HasPresets()) {
+					continue;
+				}
+				++groups;
+				bool bad = g.Conditions().empty();
+				for (auto& [region, p] : g.regions) {
+					for (auto* n : { &p.low, &p.high }) {
+						if (!n->empty() && !lib.Find(region, *n)) {
+							bad = true;
+						}
+					}
+				}
+				if (bad) {
+					++broken;
+					if (firstBroken.empty()) {
+						firstBroken = g.name;
+					}
+				}
+			}
+			if (!act.enabled || groups == 0) {
+				Add("Quick distribute", "Groups in the game", State::Skip, Distribute::Status());
+			} else {
+				Add("Quick distribute", "Groups in the game", broken ? State::Warn : State::Pass,
+					broken ? std::format("{} of {} group(s) have a problem (first: '{}'): a missing preset or a Who that matches nobody.", broken, groups, firstBroken) : Distribute::Status());
+			}
+			if (Distribute::PendingChanges()) {
+				Add("Quick distribute", "Edited settings", State::Warn, "Changed in the menu but not distributed yet - press Distribute now.");
+			}
+			// Performance
+			const auto ps = Perf::GetStats();
+			Add("Performance", "Level and live statistics", ps.paused ? State::Warn : State::Pass, Perf::StatsText() + (ps.paused ? " (paused now: " + ps.pauseReason + ")" : ""));
+			// Backups
+			const auto bs = Backup::Get();
+			if (!bs.enabled) {
+				Add("Backups", "Automatic backups", State::Skip, "Off (Backups page).");
+			} else {
+				Add("Backups", "Automatic backups", Backup::UsesOutputFolder() ? State::Pass : State::Warn,
+					Backup::UsesOutputFolder() ? Backup::Status() : "On, but no usable output folder: backups go to NBCPP\\Backups (MO2 Overwrite). Set an empty output mod (SMP Lab page).");
+			}
+			// Notifications
+			Add("Notifications", "On-screen messages", State::Pass, Notify::Status());
+		}
+	}
+
 	void RunAll()
 	{
 		NBCPP_TRY_BEGIN
@@ -334,6 +393,7 @@ namespace NBCPP::SelfTest
 		CheckShape(p);
 		CheckGT();
 		CheckScenes(run, p);
+		Check14();
 		Log::Info("Self-test run");
 		NBCPP_TRY_END("SelfTest::RunAll")
 	}

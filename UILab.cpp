@@ -565,6 +565,7 @@ namespace NBCPP::UI
 			if (!g_checked) {
 				RunChecks();
 			}
+			RenderNotificationsSection();
 			SeparatorText("Trembling / twitching meter (your character)");
 			TextWrapped("Stand still with the schlong visible, start a test and close the menu. The meter records the bones every frame: "
 						"trembling = moving back and forth every frame. The A/B test switches the schlong's SMP off halfway to see who causes it.");
@@ -685,7 +686,7 @@ namespace NBCPP::UI
 
 	void RegisterLab()
 	{
-		SKSEMenuFramework::AddSectionItem("SMP Lab", RenderLab);
-		SKSEMenuFramework::AddSectionItem("Troubleshoot", RenderTroubleshoot);
+		SKSEMenuFramework::AddSectionItem("SMP Lab (Advanced)", RenderLab);
+		SKSEMenuFramework::AddSectionItem("Troubleshoot (Simple)", RenderTroubleshoot);
 	}
 }

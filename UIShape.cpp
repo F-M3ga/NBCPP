@@ -1,7 +1,11 @@
 // SKSE Menu Framework pages "Dashboard", "Shape" and "GT & Scenes".
 #include "UI.h"
 #include "Apply.h"
+#include "Backup.h"
 #include "CBPCApi.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
 #include "Config.h"
 #include "Data.h"
 #include "Game.h"
@@ -190,6 +194,32 @@ namespace NBCPP::UI
 				}
 				EndDisabled();
 				Tip(Scenes::OStimInstalled() ? "What NBCPP does during OStim scenes (GT & Scenes page)." : "OStim is not installed.");
+				// --- 1.4
+				TableNextColumn();
+				bool dist = Distribute::Get().enabled;
+				if (Checkbox("Quick distribute", &dist)) {
+					Scheduler::Schedule("ui:distenable", 0.0f, [dist]() { Distribute::SetEnabled(dist); });
+				}
+				Tip("Physics for whole groups (women, named NPCs, followers ...) - Quick distribute page.");
+				auto perf = Perf::Get();
+				TableNextColumn();
+				if (Checkbox("Distance culling", &perf.cullEnabled)) {
+					perf.level = Perf::kCustom;
+					Perf::Set(perf, false);
+				}
+				Tip("Physics off for far away characters, on again when you come closer (Performance page).");
+				auto nt = Notify::Get();
+				TableNextColumn();
+				if (Checkbox("Notifications", &nt.enabled)) {
+					Notify::Set(nt);
+				}
+				Tip("Messages top left: which preset a character got and why (Troubleshoot > Notifications).");
+				auto bk = Backup::Get();
+				TableNextColumn();
+				if (Checkbox("Automatic backups", &bk.enabled)) {
+					Backup::Set(bk);
+				}
+				Tip("Copies of your NBCPP settings after changes (Backups page).");
 				EndTable();
 				if (cch) {
 					std::string msg;
@@ -218,6 +248,9 @@ namespace NBCPP::UI
 				}
 				EndTable();
 			}
+			TextDisabled("%s", Perf::Status().c_str());
+			TextDisabled("%s", Distribute::Status().c_str());
+			TextDisabled("%s | %s", Backup::Status().c_str(), Notify::Status().c_str());
 			if (Shape::ProfilesNeedRestart()) {
 				Wrapped(kYellow, "New CBPC shape / scene profiles were written this session - restart the game once so CBPC reads them.");
 			}
@@ -865,15 +898,20 @@ namespace NBCPP::UI
 		}
 	}
 
+	std::string KeyNameOf(std::uint32_t a_scanCode)
+	{
+		return KeyName(a_scanCode);
+	}
+
 	void RegisterExtras()
 	{
-		SKSEMenuFramework::AddSectionItem("Dashboard", RenderDashboard);
+		SKSEMenuFramework::AddSectionItem("Dashboard (Simple)", RenderDashboard);
 	}
 
 	void RegisterExtras2()
 	{
-		SKSEMenuFramework::AddSectionItem("Shape", RenderShape);
-		SKSEMenuFramework::AddSectionItem("GT & Scenes", RenderIntegrations);
-		SKSEMenuFramework::AddSectionItem("Self-test", RenderSelfTest);
+		SKSEMenuFramework::AddSectionItem("Shape (Advanced)", RenderShape);
+		SKSEMenuFramework::AddSectionItem("GT & Scenes (Advanced)", RenderIntegrations);
+		SKSEMenuFramework::AddSectionItem("Self-test (Simple)", RenderSelfTest);
 	}
 }

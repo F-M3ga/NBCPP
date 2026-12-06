@@ -1,7 +1,10 @@
 #include "Commands.h"
 #include "Apply.h"
 #include "Config.h"
+#include "Backup.h"
 #include "Data.h"
+#include "Distribute.h"
+#include "Perf.h"
 #include "Diag.h"
 #include "Integrations.h"
 #include "Papyrus.h"
@@ -51,7 +54,10 @@ namespace NBCPP::Commands
 				   "  nbcpp resetphysics [target]  - fresh SMP simulation (instead of GT's ~ key)\n"
 				   "  nbcpp gt | nbcpp scenes      - apply GT presets nearby / check OStim scenes now\n"
 				   "  nbcpp selftest               - check everything, writes NBCPP\\SelfTest.txt after a few seconds\n"
-				   "  nbcpp live <test> [target]   - live test: cbpc_off smp_off both_off coll_off coll_big shape_small shape_large measure ultra smp3ba reset jitter";
+				   "  nbcpp live <test> [target]   - live test: cbpc_off smp_off both_off coll_off coll_big shape_small shape_large measure ultra smp3ba reset jitter\n"
+				   "  nbcpp distribute [preview|clear] - Quick distribute now / count who would change / remove it from the game\n"
+				   "  nbcpp backup                 - make a backup of NBCPP's settings now\n"
+				   "  nbcpp perf                   - performance level and live statistics";
 		}
 
 		bool Execute(const RE::SCRIPT_PARAMETER*, RE::SCRIPT_FUNCTION::ScriptData*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script* a_script, RE::ScriptLocals*, double&, std::uint32_t&)
@@ -84,7 +90,8 @@ namespace NBCPP::Commands
 			{
 				const auto key = Config().disableHotkey;
 				const auto gt = GT::Get();
-				if ((key == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
+				const auto distKey = Distribute::Hotkey();
+				if ((key == 0 && distKey == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				NBCPP_TRY_BEGIN
@@ -97,7 +104,7 @@ namespace NBCPP::Commands
 						continue;
 					}
 					const auto code = btn->GetIDCode();
-					if (code == 0 || (code != key && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
+					if (code == 0 || (code != key && code != distKey && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
 						continue;
 					}
 					auto ui = RE::UI::GetSingleton();
@@ -106,6 +113,12 @@ namespace NBCPP::Commands
 					}
 					if (code == key) {
 						Apply::ToggleEnabled();
+					} else if (code == distKey) {
+						Scheduler::Schedule("hotkey:dist", 0.0f, []() {
+							auto msg = Distribute::DistributeNow("hotkey");
+							auto args = RE::MakeFunctionArguments(RE::BSFixedString("NBCPP: " + msg.substr(0, 90)));
+							Papyrus::Call("Debug", "Notification", args, [](const RE::BSScript::Variable&) {});
+						});
 					} else {
 						// game thread: Ultra / reset change forms and 3D; message through Papyrus Debug.Notification
 						const int what = code == gt.ultraPlayerKey ? 0 : code == gt.ultraTargetKey ? 1 : 2;
@@ -209,6 +222,27 @@ namespace NBCPP::Commands
 				return "Shape: measuring " + Game::NameFor(a) + " - see NBCPP menu > Shape.";
 			}
 			return Shape::Status();
+		}
+		if (cmd == "distribute") {
+			const auto sub = words.size() > 1 ? Util::Lower(words[1]) : std::string{};
+			if (sub == "preview") {
+				auto p = Distribute::MakePreview();
+				std::string out = std::format("Quick distribute preview: {} of {} loaded characters get physics, {} would change.", p.get, p.loaded, p.change);
+				for (auto& e : p.examples) {
+					out += "\n  " + e;
+				}
+				return out;
+			}
+			if (sub == "clear") {
+				return Distribute::Clear();
+			}
+			return Distribute::DistributeNow("console");
+		}
+		if (cmd == "backup") {
+			return Backup::BackupNow("console");
+		}
+		if (cmd == "perf") {
+			return Perf::StatsText();
 		}
 		if (cmd == "selftest") {
 			SelfTest::RunAll();

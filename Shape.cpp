@@ -4,6 +4,8 @@
 
 #include "Apply.h"
 #include "BodyMesh.h"
+#include "Backup.h"
+#include "Notify.h"
 #include "CbpcData.h"
 #include "Config.h"
 #include "Data.h"
@@ -171,6 +173,8 @@ namespace NBCPP::Shape
 			std::string err;
 			if (Util::IsOursOrMissing(kShapeIni, kUserMarker) && !Util::WriteTextAtomic(kShapeIni, text, err)) {
 				Log::Issue(Log::Code::E003_WriteFailed, "Shape.ini: " + err);
+			} else {
+				Backup::Request(Backup::Trigger::Settings, "shape settings");
 			}
 		}
 
@@ -413,6 +417,9 @@ namespace NBCPP::Shape
 				Scheduler::Schedule("shape:collision", a_delay, []() {
 					g_collPending = false;
 					Apply::Request(0.0f);
+					if (Notify::Wants(Notify::Type::Collision, nullptr)) {
+						Notify::SendGlobal(Notify::Type::Collision, std::format("NBCPP: body-fitted collision updated ({} character(s))", CollisionAdapts().size()));
+					}
 				});
 			}
 		}
@@ -700,6 +707,18 @@ namespace NBCPP::Shape
 				st.info.step[zi] = std::clamp(next, 0, n);
 			}
 			ApplyActor(actor, st, false, oldSteps != st.info.step);
+			if (oldSteps != st.info.step && s.enabled && Notify::Wants(Notify::Type::Shape, actor)) {
+				std::string steps;
+				for (int z = 0; z < kZones; ++z) {
+					const auto zi = static_cast<std::size_t>(z);
+					if (s.zones[zi].enabled && st.info.step[zi] >= 0 && st.info.step[zi] != oldSteps[zi]) {
+						steps += std::format("{}{} {}/{}", steps.empty() ? "" : ", ", ZoneName(z), st.info.step[zi], StepsFor(s, z));
+					}
+				}
+				if (!steps.empty()) {
+					Notify::Send(Notify::Type::Shape, actor, std::format("NBCPP: {} - shape {}", g.name, steps));
+				}
+			}
 			// adaptive collision: rewrite the collision files when this body's adapt changed
 			const auto oldSig = st.coll.signature;
 			st.coll = a_coll ? *a_coll : CollisionAdapt{};
@@ -985,6 +1004,13 @@ namespace NBCPP::Shape
 		}
 		WriteProfiles();
 		NBCPP_TRY_END("Shape::Init")
+	}
+
+	void ReloadSettings()
+	{
+		NBCPP_TRY_BEGIN
+		Set(FromIni(kShapeIni));
+		NBCPP_TRY_END("Shape::ReloadSettings")
 	}
 
 	void OnPostLoad()

@@ -2,14 +2,57 @@
 NBCPP gives NPCs (and you) their own body physics: one preset per body region, so you can mix a big butt with small firm breasts. It changes CBPC bounce, CBPC collision and (optionally) Faster HDT-SMP physics.
 NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, CBPCBounceinterpolationconfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite. Only the SMP Lab's Bake writes somewhere else: into the empty output mod you choose.
 
-# Quick start
+# Simple and Advanced tabs
+Every tab name says (Simple) or (Advanced). Simple tabs are all a normal player needs: Dashboard, Quick distribute, NPCs, Self-test, Troubleshoot, Performance, Backups, Help. Advanced tabs are for fine tuning: Presets, Rules, Inspect, Shape, GT & Scenes, SMP Lab, Settings & Status. All tabs are always there - nothing needs a restart.
+
+# Quick start (one NPC)
 - NPCs tab: choose an NPC (Player, Console selection or the nearby list).
 - Pick a preset per region (Breasts, Butt, ...). (none) = not assigned.
 - Press Apply. CBPC reloads and SMP is updated a moment later.
 - Not happy? Choose another preset, or Normal, and Apply again.
 
+# Quick start (many NPCs): Quick distribute
+- Quick distribute tab: pick a group (All women, Named women, Followers are there already) and per body part a LOW END and a HIGH END preset.
+- Press Distribute now. That's it - one CBPC reload, SMP follows a moment later.
+
+# Quick distribute (Simple)
+Gives physics to whole groups at once: everyone, all females, all males, named (unique) NPCs, your current followers, the player, a race, or your own filters (sex, races, factions, keywords - pick them from the "+" list or type them). Your body mod (OBody, BodySlide, AutoBody ...) gives the bodies; NBCPP only gives the physics.
+- Per body part a low end and a high end preset. (normal) = your installed values on that side; both (normal) = that body part is not touched.
+- Blend by weight (default): CBPC's own weight interpolation - a character with weight 0 gets the low end, weight 100 the high end, everything in between is blended by CBPC. Nothing is measured, works for every character immediately.
+- Blend by measured body: on Distribute now NBCPP measures the loaded characters (mesh + RaceMenu morphs + weight, the same measuring as shape mode - shape mode itself can stay off): a small body gets the low end, a large body the high end, in 2..20 steps. Characters that were not measured yet use the weight blend. The steps are remembered (DistributeBody.ini).
+- Priority per group (0..39): a character in several groups gets the highest priority group, per body part. "Wins over Rules" decides between Quick distribute and the Rules tab. A preset you give to one NPC (NPCs tab) always wins.
+- Nothing changes in the game until you press Distribute now. The page says when your edits are not distributed yet. Preview counts the loaded characters: "N get physics, M would change".
+- When: the button, a hotkey (optional) or "Also every X seconds" (off by default - the game is not changed in the background unless you want that). One CBPC reload per distribution, only when a file really changed.
+- Remove from game: takes Quick distribute out (your groups stay).
+- Console: nbcpp distribute / nbcpp distribute preview / nbcpp distribute clear
+
+# Performance (Simple)
+Levels Low / Medium / High (default) / Unlimited / Custom. Choosing a level sets every value below (and shape mode's load); changing any value makes it Custom.
+- Work per frame: NBCPP's jobs (writing files, SMP, measuring results) run in the game's main thread within N ms per frame; the rest waits for the next frame. 0 = no limit.
+- SMP: updates per second (characters whose SMP file is checked / swapped), SMP only for you + followers, SMP radius, max characters (nearest first; you always count).
+- Distance culling: beyond X units (70 units = 1 m) a character's CBPC bounce (with CBPC's collision of those bones - CBPC has no separate collision switch) and / or SMP bones are switched off; NBCPP remembers the presets and switches them on again when you come closer. A margin prevents flicker at the border. Only characters NBCPP gives physics to (option), max switches per check.
+- Pauses: background work (SMP updates, measuring, automatic distribute, culling) waits while loading, in menus and (optional) in combat. Your own clicks and hotkeys never wait.
+- Memory: forget measured body meshes after loading a save / Free memory now.
+- Live: ms per frame, jobs moved to a later frame, CBPC reloads, SMP swaps (and how many waited for the limit), culled characters. Also in Self-test and Diagnose.txt. Console: nbcpp perf
+- There is no "pause below X FPS": the game gives SKSE plugins no reliable frame clock for that, so NBCPP limits its own work per frame instead.
+
+# Backups (Simple)
+Copies of NBCPP's own settings (Settings, Shape, Quick distribute, Performance, Notifications, GT & Scenes, NPC assignments, rules, your presets, SMP Lab settings) and its generated CBPC files.
+- Where: <output folder>\NBCPP_Backups\<date_time> (the empty "NBCPP Output" mod you set on the SMP Lab page). Without an output folder: NBCPP\Backups (MO2: Overwrite).
+- Automatic after Quick distribute, after an SMP Lab bake and after saving settings (bundled: one backup when nothing was saved for 30 s). "Backup now" any time. A backup identical to the newest one is skipped. Keep the newest N (default 20); older ones are removed - only the files listed in that backup's own manifest.
+- Restore: Preview restore shows what would be added / replaced / kept; Restore makes a "before restore" backup first, writes only NBCPP's own settings files (never a file without NBCPP's marker), then reloads NBCPP's data and applies. Generated CBPC files are rebuilt from the restored settings. GT & Scenes settings are read at the next start.
+- Profiles: export your settings (no generated files) under a name, import (= restore) or delete them. Shareable.
+- Files that must live in MO2's Overwrite (live CBPC files, SMP copies) stay there; the backup is an archive copy. Exports (presets, SMP files) are also copied into <output folder>\NBCPP_Exports (option).
+- The output folder must be its own empty mod: NBCPP only writes NBCPP-marked files into it and never touches anything else.
+- Console: nbcpp backup
+
+# Notifications (Troubleshoot > Notifications)
+Off by default. Short messages at the top left, e.g. "NBCPP: Aela - Breasts: Soft_Low ~ Firm_Big (weight 63) (Quick distribute 'Followers')".
+- Types (each on / off): preset applied + where it comes from (NPC assignment, rule, Quick distribute, Shape), shape step changed, adaptive collision updated, culling on / off, OStim scene, GT Ultra / GT preset, CBPC reload / SMP swap, Quick distribute, backup / restore, errors.
+- About: you / you + followers / everybody. At most N messages per window, the rest becomes one "+N more" line. "Log only" writes them to NBCPP.log and the list on the page only.
+
 # Dashboard (first page)
-The NBCPP on/off switch, a "Features" block with a separate on/off for every part (rules, collision presets, SMP presets, shape mode, adaptive collision, GT Softbody tools, OStim integration - use only what you want), a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
+The NBCPP on/off switch, a "Features" block with a separate on/off for every part (rules, collision presets, SMP presets, shape mode, adaptive collision, GT Softbody tools, OStim integration, Quick distribute, distance culling, notifications, automatic backups - use only what you want), a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
 NBCPP works with any mix of these mods. Nothing is required except SKSE, Address Library and CBPC: without FSMP the SMP parts are off, without RaceMenu shape mode measures meshes only, without OStim / GT the pages say "not installed".
 
 # Shape mode: physics that follow the body
@@ -171,9 +214,11 @@ Console: nbcpp off / nbcpp on
 - nbcpp ultra [target]  /  nbcpp resetphysics [target]
 - nbcpp gt  /  nbcpp scenes
 - nbcpp selftest  /  nbcpp live coll_off target
+- nbcpp distribute  /  nbcpp distribute preview  /  nbcpp distribute clear
+- nbcpp backup  /  nbcpp perf
 
 # Updating NBCPP
-Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json and Settings.ini are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
+Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json, Settings.ini and the other NBCPP\*.ini files (Shape, Distribute, Performance, Notify, Backup, Integrations) are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
 
 # Sharing presets
 Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files from others in NBCPP\Exports and press Import all. Existing presets are never replaced (imported ones get _imported).
@@ -183,6 +228,9 @@ Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files 
 - A new preset file you added while the game runs cannot be read: MO2 only shows files that existed when the game started. Restart the game.
 - Trembling / twitching: Troubleshoot tab, A/B test.
 - Not sure what works on your setup: Self-test > Run all checks.
+- Quick distribute does nothing: did you press Distribute now (the page says "Edited - press Distribute now")? Preview shows who gets something. A group with "Race" and no race, or Females + sex male, matches nobody (Self-test says so). An NPC assignment or (with "Wins over Rules" off) a rule can win over it - Inspect shows the source per body part.
+- Game stutters with many NPCs: Performance > Medium or Low, or Custom with a smaller ms per frame / SMP updates per second and distance culling on.
+- Want an older setup back: Backups > choose a backup > Preview restore > Restore.
 - Hands go through the body / bounce off too early: Shape > Adaptive collision (Fit to the body), then Self-test > collision off / x1.6 to see that CBPC collision works at all.
 - Shape mode does nothing: Dashboard lamps (CBPC per-character profiles?), Shape page (both presets chosen? restart after writing profiles?), Measured characters list (body read? note?).
 - Ultra does not switch: GT & Scenes > checks. Only the player and unique NPCs; Ultra needs the GT Ultra skin in HDT SMP Object - Simple.esp.

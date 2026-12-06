@@ -1,4 +1,8 @@
 #include "Diag.h"
+#include "Backup.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
 #include "CbpcData.h"
 #include "Config.h"
 #include "Game.h"
@@ -826,6 +830,23 @@ namespace NBCPP::Diag
 				out << "  " << LevelTag(f.level) << " " << f.text << "\n";
 			}
 		}
+
+		out << "\n[NBCPP 1.4: Quick distribute / Performance / Backups / Notifications]\n";
+		out << Distribute::Status() << "\n";
+		{
+			const auto act = Distribute::Active();
+			for (auto& g : act.groups) {
+				std::string parts;
+				for (auto& [r, p] : g.regions) {
+					parts += std::format("{}{}={}~{}", parts.empty() ? "" : ", ", r, p.low.empty() ? "normal" : p.low, p.high.empty() ? "normal" : p.high);
+				}
+				out << std::format("  group '{}' {} prio {} who {} blend {}: {} | {}\n", g.name, g.enabled ? "on" : "off", g.priority, Distribute::WhoName(g.who),
+					g.blend == Distribute::kBody ? std::format("body/{}", g.steps) : std::string("weight"), parts.empty() ? "(no presets)" : parts, g.Conditions().empty() ? "MATCHES NOBODY" : g.Conditions());
+			}
+		}
+		out << Perf::StatsText() << "\n";
+		out << Backup::Status() << " - " << Backup::BackupDir().string() << "\n";
+		out << Notify::Status() << "\n";
 
 		out << "\n[FSMP settings]\n";
 		auto fsmp = ReadFsmpConfig();

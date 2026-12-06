@@ -90,6 +90,19 @@ namespace NBCPP::Log
 		return std::format("NBCPP-{}{:03}", v >= 100 ? 'W' : 'E', v);
 	}
 
+	namespace
+	{
+		std::mutex g_hookLock;
+		std::function<void(const std::string&, const std::string&, bool)> g_hook;
+		thread_local bool g_inHook{ false };
+	}
+
+	void SetIssueHook(std::function<void(const std::string&, const std::string&, bool)> a_hook)
+	{
+		std::lock_guard l(g_hookLock);
+		g_hook = std::move(a_hook);
+	}
+
 	void Issue(Code a_code, const std::string& a_message)
 	{
 		const bool isError = static_cast<int>(a_code) < 100;
@@ -101,10 +114,25 @@ namespace NBCPP::Log
 		} else {
 			logger::warn("[{}] {}", code, a_message);
 		}
-		std::lock_guard lock(g_lock);
-		g_recent.push_back({ Now(), code, a_message, isError });
-		while (g_recent.size() > 50) {
-			g_recent.pop_front();
+		{
+			std::lock_guard lock(g_lock);
+			g_recent.push_back({ Now(), code, a_message, isError });
+			while (g_recent.size() > 50) {
+				g_recent.pop_front();
+			}
+		}
+		std::function<void(const std::string&, const std::string&, bool)> hook;
+		{
+			std::lock_guard l(g_hookLock);
+			hook = g_hook;
+		}
+		if (hook && !g_inHook) {
+			g_inHook = true;
+			try {
+				hook(code, a_message, isError);
+			} catch (...) {
+			}
+			g_inHook = false;
 		}
 	}
 

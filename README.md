@@ -19,6 +19,12 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 - Self-test page: PASS / WARN / FAIL / NOT USED for every part on your mod list (SelfTest.txt), plus live tests that undo themselves (CBPC / SMP / collision off, shape small / large, Ultra, 3BA switch, reset, trembling).
 - GT Softbody: checks, GT preset per character / race, SMP Lab profile for the GT body, GT Ultra on/off per character (runtime skin, no plugin edits), reset-physics and Ultra hotkeys.
 - OStim (only when installed, off by default): keep CBPC with scene presets, switch 3BA to SMP, or do nothing; optional GT Ultra during scenes.
+- Quick distribute (1.4): physics for whole groups (everyone, females, males, named NPCs, current followers, player, race, custom filters) with a low end and a high end preset per body part, blended by weight (CBPC interpolation) or by the measured body in steps; priorities, preview ("N get it, M change"), Distribute now button / hotkey / optional interval, one CBPC reload per distribution.
+- Performance tab (1.4): Low / Medium / High / Unlimited / Custom; work budget per frame, SMP updates per second, SMP only for player + followers / radius / nearest N, distance culling of CBPC and SMP with a margin, pauses while loading / in menus / in combat, memory options, live statistics.
+- Backups (1.4): automatic and manual snapshots of NBCPP's settings and generated files in the output mod (identical ones skipped, keep newest N), restore with preview and a safety backup first, settings profiles export / import, export archive.
+- Notifications (1.4): optional top-left messages per type (preset + source, shape step, adaptive collision, culling, OStim, GT, reloads, distribute, backups, errors), for you / followers / everyone, rate limited and bundled.
+- Rules tab: "+" dropdowns with the races, factions, keywords, nearby NPCs and actor bases in your game (free typing still works).
+- Every tab is marked (Simple) or (Advanced).
 - Dashboard with status lamps for every optional mod; everything optional is detected and switched off when missing.
 - Global on/off (menu, console, optional hotkey), console commands, export / import of presets, rule packs.
 - Never edits other mods' files. All user data is in separate files and survives updates.
@@ -32,7 +38,9 @@ CBPC bounce, CBPC collision and Faster HDT-SMP, per body region (Breasts, Butt, 
 |---|---|---|
 | SKSE/Plugins/NBCPP.ini | never | replaced by updates |
 | NBCPP/Presets/*, NBCPP/Rules/*.json, NBCPP/Help/* | never | replaced by updates |
-| NBCPP/Settings.ini, Shape.ini, Integrations.ini, UserPresets/, UserRules.json, ManagedNPCs.json | yes | yes |
+| NBCPP/Settings.ini, Shape.ini, Integrations.ini, Distribute.ini, Performance.ini, Notify.ini, Backup.ini, UserPresets/, UserRules.json, ManagedNPCs.json | yes | yes |
+| NBCPP/DistributeActive.ini, NBCPP/DistributeBody.ini | when you distribute | yes |
+| <your output folder>/NBCPP_Backups/, NBCPP_Profiles/, NBCPP_Exports/ | backups / profiles / export copies | yes |
 | CBPCBounceinterpolationconfig_NBCPP_*.txt | yes (regenerated) | regenerated |
 | NBCPP/SelfTest.txt, NBCPP/Diagnose.txt | when you ask | regenerated |
 | CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, NBCPP/SMP/, NBCPP/Live/ | yes (regenerated) | regenerated |

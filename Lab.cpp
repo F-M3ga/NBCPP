@@ -1,3 +1,4 @@
+#include "Backup.h"
 #include "Lab.h"
 #include "Config.h"
 #include "Diag.h"
@@ -925,6 +926,14 @@ namespace NBCPP::Lab
 		// only NBCPP files (and MO2's meta.ini) may be in it: NBCPP never touches other files
 		int seen = 0;
 		for (std::filesystem::recursive_directory_iterator it(p, ec), end; !ec && it != end && seen < 500; it.increment(ec), ++seen) {
+			if (it->is_directory()) {
+				// NBCPP's own backup / profile / export archive folders (each backup has its own marked manifest)
+				const auto dn = Util::Lower(it->path().filename().string());
+				if (it.depth() == 0 && (dn == "nbcpp_backups" || dn == "nbcpp_profiles" || dn == "nbcpp_exports")) {
+					it.disable_recursion_pending();
+				}
+				continue;
+			}
 			if (!it->is_regular_file()) {
 				continue;
 			}
@@ -1006,6 +1015,9 @@ namespace NBCPP::Lab
 		                "Nothing baked - see NBCPP.log.";
 		if (!b.warnings.empty()) {
 			msg += " Check: " + b.warnings.front();
+		}
+		if (written) {
+			Backup::Request(Backup::Trigger::Bake, "SMP Lab bake " + names2);
 		}
 		NBCPP_TRY_END("Lab::Bake")
 		return msg.empty() ? "Bake failed - see NBCPP.log" : msg;

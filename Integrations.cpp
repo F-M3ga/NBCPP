@@ -1,3 +1,4 @@
+#include "Notify.h"
 #include "Integrations.h"
 #include "CbpcData.h"
 #include "Config.h"
@@ -450,9 +451,10 @@ namespace NBCPP
 						return;  // already the wanted preset
 					}
 					auto actor = RE::TESForm::LookupByID<RE::Actor>(id);
-					Reload(actor, f.armaId, wantPath, [key, want](bool ok) {
+					Reload(actor, f.armaId, wantPath, [id, key, want](bool ok) {
 						if (ok) {
 							Log::Info("GT: " + key + " -> " + want);
+							Notify::Send(Notify::Type::GT, RE::TESForm::LookupByID<RE::Actor>(id), "NBCPP: " + key + " - GT preset " + want);
 							SMP::Schedule(key, 1.5f);  // NBCPP SMP copies follow the new GT file
 						} else {
 							Log::Issue(Log::Code::W121_GT, "GT preset " + want + " could not be loaded on " + key + " (file missing?)");
@@ -547,6 +549,7 @@ namespace NBCPP
 				}
 			}
 			SetStatus(Game::NameFor(a_actor) + ": " + msg);
+			Notify::Send(Notify::Type::GT, a_actor, "NBCPP: " + Game::NameFor(a_actor) + " - GT Ultra " + (a_on ? "on" : "off"));
 			NBCPP_TRY_END("GT::SetUltra")
 			return msg;
 		}
@@ -825,6 +828,7 @@ namespace NBCPP
 					GT::SetUltra(a_actor, true, false);
 					rec.ultra = GT::UltraOn(a_actor);
 				}
+				Notify::Send(Notify::Type::Scene, a_actor, std::format("NBCPP: {} - scene started{}{}", rec.name, rec.cbpcScene ? ", scene physics on" : "", rec.ultra ? ", GT Ultra on" : ""));
 				std::lock_guard l(g_activeLock);
 				g_active[rec.id] = rec;
 			}
@@ -859,6 +863,7 @@ namespace NBCPP
 				if (a_rec.ultra) {
 					GT::SetUltra(actor, false, false);
 				}
+				Notify::Send(Notify::Type::Scene, actor, std::format("NBCPP: {} - scene ended, physics back to normal", a_rec.name));
 			}
 
 			void Process(const std::map<RE::FormID, int>& a_threads)

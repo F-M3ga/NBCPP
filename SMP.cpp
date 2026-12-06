@@ -1,7 +1,11 @@
 #include "SMP.h"
 #include "Shape.h"
 #include "Config.h"
+#include "Backup.h"
 #include "Data.h"
+#include "Distribute.h"
+#include "Notify.h"
+#include "Perf.h"
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
@@ -162,7 +166,8 @@ namespace NBCPP::SMP
 			if (!cfg.enabled || !cfg.smpEnabled) {
 				return out;
 			}
-			auto eff = EffectivePresets(a_actor);
+			std::map<std::string, std::string> sources;
+			auto eff = EffectivePresets(a_actor, &sources);
 			auto& store = Store::Get();
 			std::lock_guard g(store.lock);
 			auto& lib = PresetLibrary::Get();
@@ -185,6 +190,7 @@ namespace NBCPP::SMP
 					out[region] = std::move(t);
 				}
 			}
+			Distribute::AdjustSmp(a_actor, sources, out);  // Quick distribute: low end / high end blend
 			Shape::AdjustSmp(a_actor, out);  // shape mode: blend small/large presets by body size
 			return out;
 		}
@@ -324,6 +330,10 @@ namespace NBCPP::SMP
 				const bool ok = r.IsBool() && r.GetBool();
 				if (ok) {
 					++g_applied;
+					Perf::CountSmpSwap();
+					if (Notify::Wants(Notify::Type::Reload, nullptr)) {
+						Notify::SendGlobal(Notify::Type::Reload, std::format("NBCPP: SMP swap {}", a_key));
+					}
 					std::lock_guard l(g_stateLock);
 					if (a_targetIsOurs) {
 						g_overridden.insert(a_key);
@@ -418,6 +428,18 @@ namespace NBCPP::SMP
 			if (a_key != "*") {
 				auto actor = Game::FindActor(a_key);
 				if (actor && actor->Is3DLoaded()) {
+					bool had = false;
+					{
+						std::lock_guard l(g_stateLock);
+						had = g_overridden.count(a_key) > 0;
+					}
+					if (!had && !Perf::SmpAllowedFor(actor)) {
+						return;  // Performance: followers only / radius / culled (restored characters are scheduled again)
+					}
+					if (!Perf::TakeSmpToken()) {
+						Schedule(a_key, 1.0f);  // over the SMP updates per second limit: later
+						return;
+					}
 					ApplyActorNow(actor);
 				}
 				return;
@@ -446,14 +468,39 @@ namespace NBCPP::SMP
 					}
 				}
 			}
-			int n = 0;
+			// nearest first (Performance: max characters, SMP updates per second)
+			std::vector<std::pair<float, RE::Actor*>> sorted;
+			auto player = RE::PlayerCharacter::GetSingleton();
+			const auto ppos = player ? player->GetPosition() : RE::NiPoint3{};
 			for (auto* a : actors) {
 				if (a && a->Is3DLoaded()) {
-					ApplyActorNow(a);
-					++n;
+					sorted.push_back({ a == player || !player ? 0.0f : ppos.GetDistance(a->GetPosition()), a });
 				}
 			}
-			SetStatus(std::format("SMP: checked {} loaded NPC(s)", n));
+			std::stable_sort(sorted.begin(), sorted.end(), [](auto& x, auto& y) { return x.first < y.first; });
+			const auto perf = Perf::Get();
+			int n = 0, later = 0, skipped = 0;
+			for (auto& [d, a] : sorted) {
+				bool had = false;
+				{
+					std::lock_guard l(g_stateLock);
+					had = g_overridden.count(Game::KeyFor(a)) > 0;
+				}
+				if (!had && (!Perf::SmpAllowedFor(a) || (perf.maxActors > 0 && n + later >= perf.maxActors))) {
+					++skipped;  // restoring an NBCPP file always happens
+					continue;
+				}
+				if (!Perf::TakeSmpToken()) {
+					// spread the rest over the next seconds
+					const float rate = static_cast<float>(std::max(perf.smpPerSecond, 1));
+					Schedule(Game::KeyFor(a), 1.0f + static_cast<float>(later) / rate);
+					++later;
+					continue;
+				}
+				ApplyActorNow(a);
+				++n;
+			}
+			SetStatus(std::format("SMP: checked {} loaded NPC(s){}{}", n, later ? std::format(", {} spread over the next seconds", later) : "", skipped ? std::format(", {} skipped (Performance)", skipped) : ""));
 		}
 
 		class EventSink :
@@ -776,6 +823,7 @@ namespace NBCPP::SMP
 			}
 			++written;
 			names += (names.empty() ? "" : ", ") + fileName.string();
+			Backup::ArchiveExport(dir / fileName, "SMP");
 		}
 		auto msg = std::format("Exported {} file(s) to Data\\SKSE\\Plugins\\NBCPP\\Exports\\SMP (MO2: Overwrite): {}.", written, names);
 		if (failed) {

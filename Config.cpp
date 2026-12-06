@@ -1,4 +1,5 @@
 #include "Config.h"
+#include "Backup.h"
 #include "Log.h"
 #include "Util.h"
 
@@ -257,6 +258,7 @@ namespace NBCPP
 		}
 		a_msg = "Settings saved.";
 		Log::Init(s.debugLog);
+		Backup::Request(Backup::Trigger::Settings, "settings");
 		return true;
 	}
 }

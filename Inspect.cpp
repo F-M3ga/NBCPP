@@ -1,3 +1,5 @@
+#include "Distribute.h"
+#include "Perf.h"
 #include "Inspect.h"
 #include "Integrations.h"
 #include "Shape.h"
@@ -139,6 +141,13 @@ namespace NBCPP::Inspect
 
 			std::map<std::string, std::string> sources;
 			auto eff = cfg.enabled ? EffectivePresets(actor, &sources) : std::map<std::string, std::string>{};
+			if (cfg.enabled) {
+				// Quick distribute decides some regions (in NBCPP's order)
+				for (auto& [region, e] : Distribute::EffectiveFor(actor)) {
+					eff[region] = e.preset;
+					sources[region] = e.source;
+				}
+			}
 			if (!cfg.enabled) {
 				rep.notes.push_back("NBCPP is OFF - you see your normal setup.");
 			}
@@ -226,6 +235,22 @@ namespace NBCPP::Inspect
 			}
 			if (!Config().collisionEnabled) {
 				rep.notes.push_back("Collision presets are off in settings.");
+			}
+			// Quick distribute / performance
+			if (cfg.enabled) {
+				for (auto& [region, e] : Distribute::EffectiveFor(actor)) {
+					if (e.source.starts_with("Quick distribute")) {
+						rep.notes.push_back(std::format("{}: {} ({})", region, e.preset, e.source));
+					}
+				}
+				if (Distribute::PendingChanges()) {
+					rep.notes.push_back("Quick distribute was edited but not distributed yet - the game still uses the last distributed set.");
+				}
+			}
+			if (Perf::IsCulled(actor->GetFormID())) {
+				rep.notes.push_back("Performance: this character is far away - its physics are switched off (culling) until you come closer.");
+			} else if (!Perf::SmpAllowedFor(actor)) {
+				rep.notes.push_back("Performance: NBCPP's SMP presets are not given to this character (SMP only for you + followers, or outside the SMP radius).");
 			}
 			// shape mode / GT / scenes
 			if (auto si = Shape::InfoFor(actor->GetFormID())) {
