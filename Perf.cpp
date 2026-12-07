@@ -95,6 +95,9 @@ namespace NBCPP::Perf
 			std::set<std::string> nodes;
 			auto& data = CbpcData::Get();
 			for (auto& r : Config().regions) {
+				if (r.name == "Genitals" && Env::SPSLoaded()) {
+					continue;  // Schlong Physics Swapper switches the schlong between CBPC and SMP itself
+				}
 				for (auto& alias : data.AliasesForRegion(r.name)) {
 					for (auto& n : data.NodesForAlias(alias)) {
 						nodes.insert(n);
@@ -108,6 +111,9 @@ namespace NBCPP::Perf
 		{
 			std::set<std::string> bones;
 			for (auto& r : Config().regions) {
+				if (r.name == "Genitals" && Env::SPSLoaded()) {
+					continue;  // Schlong Physics Swapper switches the schlong between CBPC and SMP itself
+				}
 				for (auto& b : SMP::RegionBones(r.name)) {
 					bones.insert(b);
 				}

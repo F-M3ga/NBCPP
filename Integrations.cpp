@@ -1059,6 +1059,12 @@ namespace NBCPP
 			return true;
 		}
 
+		bool InScene(RE::FormID a_id)
+		{
+			std::lock_guard l(g_activeLock);
+			return g_active.count(a_id) > 0;
+		}
+
 		std::vector<Active> ActiveActors()
 		{
 			std::lock_guard l(g_activeLock);

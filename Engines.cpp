@@ -153,8 +153,16 @@ namespace NBCPP::Futa
 
 	void OnGameLoaded()
 	{
-		std::lock_guard l(g_lock);
-		std::erase_if(g_keys, [](const std::string& k) { return Store::IsRuntimeKey(k); });
+		{
+			std::lock_guard l(g_lock);
+			std::erase_if(g_keys, [](const std::string& k) { return Store::IsRuntimeKey(k); });
+		}
+		// the player gets no "loaded" event: check her skeleton a moment after loading
+		Scheduler::Schedule("futa:player", 6.0f, []() {
+			NBCPP_TRY_BEGIN
+			Detect(RE::PlayerCharacter::GetSingleton());
+			NBCPP_TRY_END("Futa player")
+		});
 	}
 
 	bool IsFuta(const std::string& a_key)

@@ -5,6 +5,8 @@
 #include "Data.h"
 #include "Distribute.h"
 #include "Engines.h"
+#include "Integrations.h"
+#include "Lab.h"
 #include "Notify.h"
 #include "Perf.h"
 #include "Game.h"
@@ -368,6 +370,44 @@ namespace NBCPP::SMP
 			});
 		}
 
+		// does this physics file move schlong bones? (cached per file; such files belong to Schlong Physics Swapper)
+		std::mutex g_genBoneLock;
+		std::map<std::string, bool> g_genBoneCache;
+		bool FileMovesGenitals(const std::string& a_original)
+		{
+			const auto key = Util::Lower(a_original);
+			{
+				std::lock_guard l(g_genBoneLock);
+				if (auto it = g_genBoneCache.find(key); it != g_genBoneCache.end()) {
+					return it->second;
+				}
+			}
+			bool yes = Util::IContains(a_original, "genital");
+			if (!yes) {
+				std::string text;
+				if (Util::ReadText(DiskPath(a_original), text)) {
+					const auto info = SmpXml::Read(text);
+					std::vector<std::string> names;
+					for (auto& d : info.dynamic) {
+						names.push_back(d.name);
+					}
+					names.insert(names.end(), info.kinematic.begin(), info.kinematic.end());  // listed bones are bound by FSMP too
+					for (auto& n : names) {
+						auto r = Config().RegionForBone(n);
+						if ((r && Util::IEquals(r->name, "Genitals")) || Util::IContains(n, "Genitals")) {
+							yes = true;
+							break;
+						}
+					}
+				}
+			}
+			std::lock_guard l(g_genBoneLock);
+			g_genBoneCache[key] = yes;
+			return yes;
+		}
+
+		std::atomic<long long> g_lastStaleFix{ 0 };
+
 		void HandleQueried(RE::FormID a_actorId, RE::FormID a_armaId, const std::string& a_key, const std::string& a_current, const RegionParams& a_params)
 		{
 			if (a_current.empty()) {
@@ -375,7 +415,17 @@ namespace NBCPP::SMP
 			}
 			const auto current = Normalize(a_current);
 			if (Util::IStartsWith(current, kLivePrefix)) {
-				return;  // SMP Lab live file on this item: the Lab owns it (Stop in the SMP Lab restores the original)
+				// SMP Lab live file: the Lab owns it while live tuning runs. A live file left behind after the Lab stopped
+				// (e.g. Schlong Physics Swapper put it back on its next soft / erect switch) is restored here.
+				if (!Lab::LiveActive() && a_key == "Player") {
+					const auto now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+					if (now - g_lastStaleFix.load() > 30) {
+						g_lastStaleFix = now;
+						Log::Info("SMP: an SMP Lab test file was still on your character after the Lab stopped - putting the original back");
+						Scheduler::Schedule("lab:stale", 1.0f, []() { Lab::StopLive(); });
+					}
+				}
+				return;
 			}
 			bool currentIsOurs = false;
 			const auto original = OriginalOf(current, currentIsOurs);
@@ -386,13 +436,24 @@ namespace NBCPP::SMP
 			RegionParams params = a_params;
 			if (Config().smpSkipGenitalsWithSPS && Env::SPSLoaded()) {  // false = "follow SPS": tune the file SPS / the mesh uses
 				// SPS swaps the genital physics itself: never touch genital bones, in any file
-				const bool genitalFile = Util::IContains(original, "genital");
+				// a file that moves schlong bones is SPS's: reloading it hands those bones back to SMP while SPS has them on
+				// CBPC (erect) - SPS then fights ("SMP resumed ownership") and the schlong barely moves. Never swap it.
+				// only for characters that have a schlong (male / futa): SPS manages those
+				bool hasSchlong = Futa::IsFuta(a_key);
+				if (!hasSchlong) {
+					if (auto a = RE::TESForm::LookupByID<RE::Actor>(a_actorId)) {
+						auto base = a->GetActorBase();
+						hasSchlong = base && base->GetSex() == RE::SEX::kMale;
+					}
+				}
+				const bool genitalFile = hasSchlong && FileMovesGenitals(original);
 				std::erase_if(params, [](const auto& kv) { return Util::IContains(kv.first, "genital"); });
 				if (genitalFile) {
 					params.clear();
 				}
-				if (params.size() != a_params.size() && WarnOnce("sps:" + Util::Lower(original))) {
-					Log::Issue(Log::Code::W102_SPSGenitalsSkipped, original + ": genital SMP is left to Schlong Physics Swapper ([SMP] SkipGenitalsWhenSPS)");
+				if ((params.size() != a_params.size() || (genitalFile && !a_params.empty())) && WarnOnce("sps:" + Util::Lower(original))) {
+					Log::Issue(Log::Code::W102_SPSGenitalsSkipped, original + (genitalFile ? ": moves schlong bones - NBCPP leaves this file to Schlong Physics Swapper (no SMP preset on it; [SMP] SkipGenitalsWhenSPS)" :
+					                                                                          ": genital SMP is left to Schlong Physics Swapper ([SMP] SkipGenitalsWhenSPS)"));
 				}
 			}
 			std::string target = original;
@@ -405,6 +466,33 @@ namespace NBCPP::SMP
 			}
 			if (Util::IEquals(target, current)) {
 				return;
+			}
+			// ping-pong guard: another mod keeps putting its own file back -> stop fighting over this item for 10 minutes
+			{
+				using SC = std::chrono::steady_clock;
+				static std::mutex lock;
+				static std::map<std::pair<RE::FormID, RE::FormID>, std::deque<SC::time_point>> swaps;
+				static std::map<std::pair<RE::FormID, RE::FormID>, SC::time_point> pausedUntil;
+				std::lock_guard l(lock);
+				const auto now = SC::now();
+				const auto id = std::make_pair(a_actorId, a_armaId);
+				if (auto p = pausedUntil.find(id); p != pausedUntil.end()) {
+					if (now < p->second) {
+						return;
+					}
+					pausedUntil.erase(p);
+				}
+				auto& q = swaps[id];
+				q.push_back(now);
+				while (!q.empty() && now - q.front() > std::chrono::seconds(60)) {
+					q.pop_front();
+				}
+				if (q.size() > 4 && !Util::IEquals(target, original)) {
+					pausedUntil[id] = now + std::chrono::minutes(10);
+					q.clear();
+					Log::Issue(Log::Code::W102_SPSGenitalsSkipped, std::format("{}: {} keeps being switched back by another mod (5 times in a minute) - NBCPP stops swapping it for 10 minutes", a_key, original));
+					return;
+				}
 			}
 			Reload(a_actorId, a_armaId, a_key, target, !Util::IEquals(target, original));
 		}
@@ -456,6 +544,12 @@ namespace NBCPP::SMP
 					if (!had && !Perf::SmpAllowedFor(actor)) {
 						return;  // Performance: followers only / radius / culled (restored characters are scheduled again)
 					}
+					if (Scenes::InScene(actor->GetFormID())) {
+						// during an OStim scene undressing fires equip events: reloading a body xml then resets the
+						// physics (and flashes a T-pose). Wait for the scene to end.
+						Schedule(a_key, 5.0f);
+						return;
+					}
 					if (!Perf::TakeSmpToken()) {
 						Schedule(a_key, 1.0f);  // over the SMP updates per second limit: later
 						return;
@@ -505,6 +599,10 @@ namespace NBCPP::SMP
 				{
 					std::lock_guard l(g_stateLock);
 					had = g_overridden.count(Game::KeyFor(a)) > 0;
+				}
+				if (Scenes::InScene(a->GetFormID())) {
+					Schedule(Game::KeyFor(a), 5.0f);  // after the OStim scene
+					continue;
 				}
 				if (!had && (!Perf::SmpAllowedFor(a) || (perf.maxActors > 0 && n + later >= perf.maxActors))) {
 					++skipped;  // restoring an NBCPP file always happens

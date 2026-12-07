@@ -78,6 +78,7 @@ namespace NBCPP::Scenes
 		bool cbpcScene{ false }, toggledSmp{ false }, ultra{ false };
 	};
 	std::vector<Active> ActiveActors();
+	bool InScene(RE::FormID a_id);  // thread safe: character is in an OStim scene NBCPP tracks
 	std::string WriteProfiles();
 	std::string LastStatus();
 
