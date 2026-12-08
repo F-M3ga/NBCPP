@@ -64,7 +64,7 @@ jobs:
           $pdb = Get-ChildItem -Recurse -Path build -Filter NBCPP.pdb | Select-Object -First 1
           if ($pdb) { Copy-Item $pdb.FullName $root/ }
           Copy-Item NBCPP.ini $root/
-          Copy-Item Guide.txt, Parameters.txt "$root/NBCPP/Help/"
+          Copy-Item Guide.txt, GuideFull.txt, Parameters.txt "$root/NBCPP/Help/"
           Copy-Item Examples.json "$root/NBCPP/Rules/"
           Copy-Item NBCPP_Schlong_Stable_6of6.xml "$root/NBCPP/SmpBases/"
           Copy-Item README.md package/NBCPP_README.md
