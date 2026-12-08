@@ -1,5 +1,5 @@
 // SKSE Menu Framework pages added in 1.4: "Quick distribute", "Performance", "Backups", the Notifications part of
-// "Troubleshoot" and the dropdown pickers of the Rules page.
+// "Troubleshoot" and the dropdown pickers of the Advanced Distribute Preset Rules tab.
 #include "UI.h"
 #include "Apply.h"
 #include "Backup.h"
@@ -236,7 +236,7 @@ namespace NBCPP::UI
 			}
 		}
 
-		// ============================================================ Quick distribute page
+		// ============================================================ Simple Distribute Presets tab
 		Distribute::Settings g_dist;
 		bool g_distLoaded{ false };
 		int g_groupSel{ -1 };
@@ -316,11 +316,14 @@ namespace NBCPP::UI
 			}
 
 			bool ch = false;
+			const bool adv = UI::AdvancedOn();
 			ch |= Checkbox("Quick distribute on", &g_dist.enabled);
 			Tip("Off = Quick distribute does nothing (after Distribute now). Your groups stay saved.");
-			SameLine();
-			ch |= Checkbox("Wins over Rules", &g_dist.overRules);
-			Tip("On: a Quick distribute group beats a matching rule (Rules page). Off: rules win. A preset you give to one NPC (NPCs page) always wins.");
+			if (adv) {
+				SameLine();
+				ch |= Checkbox("Wins over Rules", &g_dist.overRules);
+			}
+			Tip("On: a Quick distribute group beats a matching rule (Advanced Distribute Preset Rules tab). Off: rules win. A preset you give to one NPC (Assign NPC Preset Directly tab) always wins.");
 
 			// ---- big buttons
 			if (Button("Distribute now", ImVec2(180.0f, 0.0f))) {
@@ -359,23 +362,25 @@ namespace NBCPP::UI
 						}
 						TextDisabled("%s", pg.c_str());
 					}
-					for (auto& e : g_preview.examples) {
-						TextDisabled("  %s", e.c_str());
+					for (std::size_t e = 0; e < g_preview.examples.size() && (adv || e < 4); ++e) {
+						TextDisabled("  %s", g_preview.examples[e].c_str());
 					}
 				}
 			}
 
 			// ---- when
-			SeparatorText("When");
-			TextDisabled("The button above always works. Optional:");
-			KeyField("Hotkey##dist", g_dist.hotkey, ch, "DirectX scan code (0 = none). Pressing it in the game = Distribute now.");
-			ch |= Checkbox("Also every", &g_dist.intervalOn);
-			Tip("Off by default: the game is not changed every few seconds. On: new characters around you are included automatically.");
-			SameLine();
-			BeginDisabled(!g_dist.intervalOn);
-			SetNextItemWidth(200.0f);
-			ch |= SliderFloat("seconds##dist", &g_dist.intervalSeconds, 10.0f, 600.0f, "%.0f");
-			EndDisabled();
+			if (adv) {
+				SeparatorText("When");
+				TextDisabled("The button above always works. Optional:");
+				KeyField("Hotkey##dist", g_dist.hotkey, ch, "DirectX scan code (0 = none). Pressing it in the game = Distribute now.");
+				ch |= Checkbox("Also every", &g_dist.intervalOn);
+				Tip("Off by default: the game is not changed every few seconds. On: new characters around you are included automatically.");
+				SameLine();
+				BeginDisabled(!g_dist.intervalOn);
+				SetNextItemWidth(200.0f);
+				ch |= SliderFloat("seconds##dist", &g_dist.intervalSeconds, 10.0f, 600.0f, "%.0f");
+				EndDisabled();
+			}  // advanced: when
 
 			// ---- groups
 			SeparatorText("Groups");
@@ -449,10 +454,12 @@ namespace NBCPP::UI
 					ch = true;
 				}
 				Tip("Press Enter to rename.");
-				SameLine();
-				SetNextItemWidth(160.0f);
-				ch |= SliderInt("Priority##g", &g.priority, 0, 39);
-				Tip("0..39. Higher wins when a character is in several groups.");
+				if (adv) {
+					SameLine();
+					SetNextItemWidth(160.0f);
+					ch |= SliderInt("Priority##g", &g.priority, 0, 39);
+					Tip("0..39. Higher wins when a character is in several groups.");
+				}
 
 				SetNextItemWidth(220.0f);
 				if (BeginCombo("Who##g", Distribute::WhoName(g.who))) {
@@ -469,7 +476,7 @@ namespace NBCPP::UI
 					SameLine();
 					ch |= Checkbox("Include the player##g", &g.includePlayer);
 				}
-				if (TreeNode("Extra filters (optional, all must match)")) {
+				if (adv && TreeNode("Extra filters (optional, all must match)")) {
 					const char* sexes[] = { "any", "female", "male" };
 					int sex = g.sex == "female" ? 1 : g.sex == "male" ? 2 : 0;
 					SetNextItemWidth(120.0f);
@@ -509,8 +516,8 @@ namespace NBCPP::UI
 				SameLine();
 				ch |= RadioButton("By measured body##g", &g.blend, Distribute::kBody);
 				Tip("Measures each loaded character's body (mesh + morphs) on Distribute now: small = low end, large = high end, in steps. "
-					"Characters that were not measured yet use the weight blend. Uses the Shape page's measuring (shape mode itself can stay off).");
-				if (g.blend == Distribute::kBody) {
+					"Characters that were not measured yet use the weight blend. Uses the Adaptive Physics to Shape tab's measuring (shape mode itself can stay off).");
+				if (g.blend == Distribute::kBody && adv) {
 					SameLine();
 					SetNextItemWidth(160.0f);
 					ch |= SliderInt("steps##g", &g.steps, 2, 20);
@@ -549,15 +556,20 @@ namespace NBCPP::UI
 					EndTable();
 				}
 				const auto cond = g.Conditions();
-				TextDisabled("CBPC condition: %s", cond.empty() ? "(matches nobody - check Who / filters)" : cond.c_str());
+				if (adv) {
+					TextDisabled("CBPC condition: %s", cond.empty() ? "(matches nobody - check Who / filters)" : cond.c_str());
+				} else if (cond.empty()) {
+					TextColored(kYellow, "This group matches nobody - check Who.");
+				}
 			}
+			UI::AdvancedHint("hotkey, timer, priorities, race / faction / futa filters");
 			if (ch) {
 				SaveDist();
 			}
 			NBCPP_TRY_END("UI Quick distribute")
 		}
 
-		// ============================================================ Performance page
+		// ============================================================ Performance tab
 		void __stdcall RenderPerformance()
 		{
 			NBCPP_TRY_BEGIN
@@ -585,108 +597,120 @@ namespace NBCPP::UI
 			}
 			TextDisabled("%s", Perf::LevelHelp(s.level));
 
+			const bool adv = UI::AdvancedOn();
 			SeparatorText("Live");
-			for (auto& line : Util::SplitList(Perf::StatsText(), '\n')) {
-				TextS(line);
+			{
+				const auto lines = Util::SplitList(Perf::StatsText(), '\n');
+				for (std::size_t i = 0; i < lines.size() && (adv || i < 1); ++i) {
+					TextS(lines[i]);
+				}
 			}
-			if (Button("Reset statistics")) {
-				Perf::ResetStats();
+			if (adv) {
+				if (Button("Reset statistics")) {
+					Perf::ResetStats();
+				}
+				TextDisabled("Also in Self-test and Diagnose.txt.");
 			}
-			TextDisabled("Also in Self-test and Diagnose.txt.");
 
 			bool custom = false;  // any value changed by hand -> Custom
-			SeparatorText("Work per frame");
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("ms per frame", &s.budgetMs, 0.0f, 20.0f, s.budgetMs <= 0.0f ? "no limit" : "%.1f ms");
-			Tip("How long NBCPP may work in one frame (writing files, SMP, measuring results). The rest waits for the next frame. 0 = no limit.");
-
-			SeparatorText("SMP");
-			SetNextItemWidth(260.0f);
-			custom |= SliderInt("updates per second", &s.smpPerSecond, 0, 50, s.smpPerSecond <= 0 ? "no limit" : "%d");
-			Tip("Characters whose SMP file NBCPP checks / swaps per second. The rest follow a moment later. 0 = no limit.");
-			custom |= Checkbox("SMP only for you and your followers", &s.smpOnlyPlayerFollowers);
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("SMP radius", &s.smpRadius, 0.0f, 20000.0f, s.smpRadius <= 0.0f ? "every loaded character" : "%.0f units");
-			Tip("NBCPP's SMP presets only for characters within this distance. 0 = everybody who is loaded.");
-			SetNextItemWidth(260.0f);
-			custom |= SliderInt("max characters", &s.maxActors, 0, 100, s.maxActors <= 0 ? "no limit" : "nearest %d");
-			Tip("SMP updates and body measuring of Quick distribute: only the nearest N characters (you always count). 0 = no limit.");
-
-			SeparatorText("Distance culling");
-			custom |= Checkbox("Switch physics off far away", &s.cullEnabled);
-			Tip("Beyond the distance the physics of a character are stopped; NBCPP remembers its presets and switches them on again when you come closer.");
-			BeginDisabled(!s.cullEnabled);
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("distance", &s.cullDistance, 512.0f, 20000.0f, "%.0f units");
-			Tip("70 units = 1 meter. 2048 = about 29 m.");
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("margin", &s.cullHysteresis, 0.0f, 3000.0f, "%.0f units");
-			Tip("Off at distance + margin, on again below the distance: no flicker when someone stands at the border.");
-			custom |= Checkbox("CBPC bounce (+ its collision)", &s.cullCbpc);
-			Tip("CBPC stops the bones; CBPC's collision of those bones stops with them (CBPC has no separate collision switch).");
-			SameLine();
-			BeginDisabled(!SMP::Available());
-			custom |= Checkbox("SMP", &s.cullSmp);
-			EndDisabled();
-			Tip(SMP::Available() ? "FSMP TogglePhysics on the body part bones." : "Faster HDT-SMP not found.");
-			custom |= Checkbox("Only characters NBCPP gives physics to", &s.cullOnlyAffected);
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("check every", &s.cullCheckSeconds, 0.5f, 30.0f, "%.1f s");
-			SetNextItemWidth(260.0f);
-			custom |= SliderInt("max switches per check", &s.cullPerCheck, 1, 50);
-			Tip("Spreads the work when many characters cross the border at once.");
-			EndDisabled();
-			if (auto culled = Perf::Culled(); !culled.empty()) {
-				TextDisabled("Off right now:");
-				for (auto& c : culled) {
-					TextDisabled("  %s (%.0f units)%s%s", c.name.c_str(), c.distance, c.cbpc ? " CBPC" : "", c.smp ? " SMP" : "");
-				}
+			const bool details = adv || s.level == Perf::kCustom;
+			if (!details) {
+				TextDisabled("Pick Custom (or tick 'Show advanced settings' on the Dashboard) to change single values.");
 			}
+			if (details) {
+				SeparatorText("Work per frame");
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("ms per frame", &s.budgetMs, 0.0f, 20.0f, s.budgetMs <= 0.0f ? "no limit" : "%.1f ms");
+				Tip("How long NBCPP may work in one frame (writing files, SMP, measuring results). The rest waits for the next frame. 0 = no limit.");
 
-			SeparatorText("Pause background work");
-			TextDisabled("SMP updates, measuring, automatic distribute and culling wait. Your clicks and hotkeys never wait.");
-			custom |= Checkbox("while loading", &s.pauseLoading);
-			SameLine();
-			custom |= Checkbox("in menus", &s.pauseMenus);
-			SameLine();
-			custom |= Checkbox("in combat", &s.pauseCombat);
+				SeparatorText("SMP");
+				SetNextItemWidth(260.0f);
+				custom |= SliderInt("updates per second", &s.smpPerSecond, 0, 50, s.smpPerSecond <= 0 ? "no limit" : "%d");
+				Tip("Characters whose SMP file NBCPP checks / swaps per second. The rest follow a moment later. 0 = no limit.");
+				custom |= Checkbox("SMP only for you and your followers", &s.smpOnlyPlayerFollowers);
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("SMP radius", &s.smpRadius, 0.0f, 20000.0f, s.smpRadius <= 0.0f ? "every loaded character" : "%.0f units");
+				Tip("NBCPP's SMP presets only for characters within this distance. 0 = everybody who is loaded.");
+				SetNextItemWidth(260.0f);
+				custom |= SliderInt("max characters", &s.maxActors, 0, 100, s.maxActors <= 0 ? "no limit" : "nearest %d");
+				Tip("SMP updates and body measuring of Quick distribute: only the nearest N characters (you always count). 0 = no limit.");
 
-			SeparatorText("Shape mode load (set by the level)");
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("measure radius", &s.shapeRadius, 200.0f, 20000.0f, "%.0f units");
-			SetNextItemWidth(260.0f);
-			custom |= SliderInt("measured characters", &s.shapeMaxActors, 1, 100);
-			SetNextItemWidth(260.0f);
-			custom |= SliderInt("steps", &s.shapeSteps, 1, 50);
-			Tip("Fewer steps = fewer changes (each change refreshes that character's CBPC).");
-			const char* modes[] = { "Off", "Size only", "Fit to the mesh" };
-			SetNextItemWidth(260.0f);
-			if (BeginCombo("adaptive collision", modes[std::clamp(s.shapeCollisionMode, 0, 2)])) {
-				for (int i = 0; i < 3; ++i) {
-					if (Selectable(modes[i], i == s.shapeCollisionMode)) {
-						s.shapeCollisionMode = i;
-						custom = true;
+				SeparatorText("Distance culling");
+				custom |= Checkbox("Switch physics off far away", &s.cullEnabled);
+				Tip("Beyond the distance the physics of a character are stopped; NBCPP remembers its presets and switches them on again when you come closer.");
+				BeginDisabled(!s.cullEnabled);
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("distance", &s.cullDistance, 512.0f, 20000.0f, "%.0f units");
+				Tip("70 units = 1 meter. 2048 = about 29 m.");
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("margin", &s.cullHysteresis, 0.0f, 3000.0f, "%.0f units");
+				Tip("Off at distance + margin, on again below the distance: no flicker when someone stands at the border.");
+				custom |= Checkbox("CBPC bounce (+ its collision)", &s.cullCbpc);
+				Tip("CBPC stops the bones; CBPC's collision of those bones stops with them (CBPC has no separate collision switch).");
+				SameLine();
+				BeginDisabled(!SMP::Available());
+				custom |= Checkbox("SMP", &s.cullSmp);
+				EndDisabled();
+				Tip(SMP::Available() ? "FSMP TogglePhysics on the body part bones." : "Faster HDT-SMP not found.");
+				custom |= Checkbox("Only characters NBCPP gives physics to", &s.cullOnlyAffected);
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("check every", &s.cullCheckSeconds, 0.5f, 30.0f, "%.1f s");
+				SetNextItemWidth(260.0f);
+				custom |= SliderInt("max switches per check", &s.cullPerCheck, 1, 50);
+				Tip("Spreads the work when many characters cross the border at once.");
+				EndDisabled();
+				if (auto culled = Perf::Culled(); !culled.empty()) {
+					TextDisabled("Off right now:");
+					for (auto& c : culled) {
+						TextDisabled("  %s (%.0f units)%s%s", c.name.c_str(), c.distance, c.cbpc ? " CBPC" : "", c.smp ? " SMP" : "");
 					}
 				}
-				EndCombo();
-			}
-			SetNextItemWidth(260.0f);
-			custom |= SliderFloat("scan every", &s.shapeScanSeconds, 1.0f, 60.0f, "%.0f s");
-			if (Button("Use these shape values now")) {
-				pushShape = true;
-				ch = true;
-			}
-			Tip("Writes them into the Shape page settings (choosing a level does this automatically).");
 
-			SeparatorText("Memory");
-			custom |= Checkbox("Forget measured body meshes after loading a save", &s.freeCacheOnLoad);
-			SameLine();
-			if (Button("Free memory now")) {
-				Scheduler::Schedule("ui:freemem", 0.0f, []() { SetText(g_perfMsg, Perf::FreeMemory()); });
-			}
-			if (auto m = GetText(g_perfMsg); !m.empty()) {
-				Wrapped(kGrey, m);
-			}
+				SeparatorText("Pause background work");
+				TextDisabled("SMP updates, measuring, automatic distribute and culling wait. Your clicks and hotkeys never wait.");
+				custom |= Checkbox("while loading", &s.pauseLoading);
+				SameLine();
+				custom |= Checkbox("in menus", &s.pauseMenus);
+				SameLine();
+				custom |= Checkbox("in combat", &s.pauseCombat);
+
+				SeparatorText("Shape mode load (set by the level)");
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("measure radius", &s.shapeRadius, 200.0f, 20000.0f, "%.0f units");
+				SetNextItemWidth(260.0f);
+				custom |= SliderInt("measured characters", &s.shapeMaxActors, 1, 100);
+				SetNextItemWidth(260.0f);
+				custom |= SliderInt("steps", &s.shapeSteps, 1, 50);
+				Tip("Fewer steps = fewer changes (each change refreshes that character's CBPC).");
+				const char* modes[] = { "Off", "Size only", "Fit to the mesh" };
+				SetNextItemWidth(260.0f);
+				if (BeginCombo("adaptive collision", modes[std::clamp(s.shapeCollisionMode, 0, 2)])) {
+					for (int i = 0; i < 3; ++i) {
+						if (Selectable(modes[i], i == s.shapeCollisionMode)) {
+							s.shapeCollisionMode = i;
+							custom = true;
+						}
+					}
+					EndCombo();
+				}
+				SetNextItemWidth(260.0f);
+				custom |= SliderFloat("scan every", &s.shapeScanSeconds, 1.0f, 60.0f, "%.0f s");
+				if (Button("Use these shape values now")) {
+					pushShape = true;
+					ch = true;
+				}
+				Tip("Writes them into the Adaptive Physics to Shape tab settings (choosing a level does this automatically).");
+
+				SeparatorText("Memory");
+				custom |= Checkbox("Forget measured body meshes after loading a save", &s.freeCacheOnLoad);
+				SameLine();
+				if (Button("Free memory now")) {
+					Scheduler::Schedule("ui:freemem", 0.0f, []() { SetText(g_perfMsg, Perf::FreeMemory()); });
+				}
+				if (auto m = GetText(g_perfMsg); !m.empty()) {
+					Wrapped(kGrey, m);
+				}
+			}  // details
 			if (custom) {
 				s.level = Perf::kCustom;
 				ch = true;
@@ -697,7 +721,7 @@ namespace NBCPP::UI
 			NBCPP_TRY_END("UI Performance")
 		}
 
-		// ============================================================ Backups page
+		// ============================================================ Backups tab
 		std::vector<Backup::Entry> g_backups, g_profiles;
 		Clock::time_point g_backupListTime{};
 		int g_backupSel{ -1 };
@@ -759,7 +783,7 @@ namespace NBCPP::UI
 						"A restore only writes NBCPP's own settings files and makes a backup of the current state first. Identical backups are skipped.");
 			TextDisabled("Where: %s", Backup::BackupDir().string().c_str());
 			if (!Backup::UsesOutputFolder()) {
-				Wrapped(kYellow, "No (usable) output folder: backups go to NBCPP\\Backups (MO2: Overwrite). Set an empty 'NBCPP Output' mod as output folder (SMP Lab page) to keep them in their own mod.");
+				Wrapped(kYellow, "No (usable) output folder: backups go to NBCPP\\Backups (MO2: Overwrite). Set an empty 'NBCPP Output' mod as output folder (SMP Editor tab) to keep them in their own mod.");
 			}
 			if (Button("Backup now", ImVec2(160.0f, 0.0f))) {
 				SetText(g_backupMsg, Backup::BackupNow("manual"));
@@ -775,11 +799,12 @@ namespace NBCPP::UI
 			}
 
 			bool ch = false;
-			if (TreeNode("Automatic backups")) {
+			const bool adv = UI::AdvancedOn();
+			if (adv && TreeNode("Automatic backups")) {
 				ch |= Checkbox("Backups on", &s.enabled);
 				ch |= Checkbox("after Quick distribute", &s.onDistribute);
 				SameLine();
-				ch |= Checkbox("after an SMP Lab bake", &s.onBake);
+				ch |= Checkbox("after an SMP Editor bake", &s.onBake);
 				SameLine();
 				ch |= Checkbox("after saving settings", &s.onSettings);
 				Tip("Settings, rules, presets, NPC assignments ... - bundled: one backup when nothing was saved for 30 s.");
@@ -826,25 +851,29 @@ namespace NBCPP::UI
 				TextDisabled("No backups yet.");
 			}
 
-			SeparatorText("Settings profiles (export / import)");
-			TextDisabled("A profile = your settings only (no generated files). Share it or switch between setups. Where: %s", Backup::ProfileDir().string().c_str());
-			SetNextItemWidth(220.0f);
-			InputText("##profilename", g_profileName, sizeof(g_profileName));
-			SameLine();
-			if (Button("Export profile")) {
-				SetText(g_backupMsg, Backup::ExportProfile(g_profileName));
-				RefreshBackupList(true);
-			}
-			for (int i = 0; i < static_cast<int>(g_profiles.size()); ++i) {
-				auto& e = g_profiles[static_cast<std::size_t>(i)];
-				PushID(1000 + i);
-				if (Selectable(std::format("{}  ({}, {} files)", e.id, e.time, e.files).c_str(), g_selIsProfile && g_profileSel == i)) {
-					g_profileSel = i;
-					g_selIsProfile = true;
-					g_planValid = false;
-					g_confirm = false;
+			if (adv) {
+				SeparatorText("Settings profiles (export / import)");
+				TextDisabled("A profile = your settings only (no generated files). Share it or switch between setups. Where: %s", Backup::ProfileDir().string().c_str());
+				SetNextItemWidth(220.0f);
+				InputText("##profilename", g_profileName, sizeof(g_profileName));
+				SameLine();
+				if (Button("Export profile")) {
+					SetText(g_backupMsg, Backup::ExportProfile(g_profileName));
+					RefreshBackupList(true);
 				}
-				PopID();
+				for (int i = 0; i < static_cast<int>(g_profiles.size()); ++i) {
+					auto& e = g_profiles[static_cast<std::size_t>(i)];
+					PushID(1000 + i);
+					if (Selectable(std::format("{}  ({}, {} files)", e.id, e.time, e.files).c_str(), g_selIsProfile && g_profileSel == i)) {
+						g_profileSel = i;
+						g_selIsProfile = true;
+						g_planValid = false;
+						g_confirm = false;
+					}
+					PopID();
+				}
+			} else {
+				UI::AdvancedHint("automatic backup options, settings profiles");
 			}
 
 			if (auto* sel = SelectedEntry()) {
@@ -884,7 +913,7 @@ namespace NBCPP::UI
 							g_planValid = false;
 							Scheduler::Schedule("ui:restore", 0.0f, [entry]() {
 								SetText(g_backupMsg, Backup::Restore(entry));
-								g_distLoaded = false;  // the Quick distribute page reloads its settings
+								g_distLoaded = false;  // the Simple Distribute Presets tab reloads its settings
 							});
 						}
 						EndDisabled();
@@ -1026,12 +1055,12 @@ namespace NBCPP::UI
 
 	void RegisterQuickDistribute()
 	{
-		SKSEMenuFramework::AddSectionItem("Quick distribute (Simple)", RenderDistribute);
+		AddPage("distribute", RenderDistribute);
 	}
 
 	void RegisterPerformanceBackups()
 	{
-		SKSEMenuFramework::AddSectionItem("Performance (Simple)", RenderPerformance);
-		SKSEMenuFramework::AddSectionItem("Backups (Simple)", RenderBackups);
+		AddPage("performance", RenderPerformance);
+		AddPage("backups", RenderBackups);
 	}
 }

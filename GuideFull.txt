@@ -1,0 +1,265 @@
+# What NBCPP does
+NBCPP gives NPCs (and you) their own body physics: one preset per body region, so you can mix a big butt with small firm breasts. It changes CBPC bounce, CBPC collision and (optionally) Faster HDT-SMP physics.
+NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, CBPCBounceinterpolationconfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite. Only the SMP Editor's Bake writes somewhere else: into the empty output mod you choose.
+
+# Simple and advanced view
+The tabs are in the order you use them: Dashboard, assigning (one NPC, groups, rules), making physics (presets, shape, SMP Editor, Softbody and OStim), the three Troubleshoot tabs, then Performance, Backups, Settings and Help. All tabs are always there - nothing needs a restart. 'Show advanced settings' (Dashboard, off by default) decides how much you see: off = only the basics on every page and a short intro on the advanced tabs, on = every setting. It only shows or hides options; nothing changes in the game.
+
+# Quick start (one NPC): Assign NPC Preset Directly
+- Assign NPC Preset Directly tab: choose an NPC (Player, Console selection or the nearby list).
+- Pick a preset per region (Breasts, Butt, ...). (none) = not assigned.
+- Press Apply. CBPC reloads and SMP is updated a moment later.
+- Not happy? Choose another preset, or Normal, and Apply again.
+
+# Which engine moves what (Assign NPC Preset Directly tab, 1.5)
+Behind every region the Assign NPC Preset Directly tab shows "(Current: CBPC / SMP / CBPC + SMP / none)" for the chosen character: blue = CBPC, green = SMP, yellow = both (they can fight - Inspect), grey = nothing. A preset has a [CBPC], an [SMP] and a [Collision] part; the part of the engine that moves the region counts. Mixed bodies (breasts CBPC, butt SMP ...) just work.
+- Engine (per character, per region): Auto (default, as your body / xml set it up), CBPC only (SMP bones of that region off), SMP only (CBPC stops that region - needs SMP bones for it in the worn xml; the menu warns when there are none), Off. Runtime only: NBCPP never edits a body or xml; it is done again when the character loads, after an SMP swap and after distance culling. The schlong stays with Schlong Physics Swapper when it is installed ("by SPS").
+- SMP preset: where SMP moves a region you can pick a separate preset whose [SMP] part is used ("SMP: same" = one preset for both). Example: your butt SMP "Bouncy", NPC butts CBPC "Firm".
+- "Genitals" is shown as "Schlong (Genitals)". Vagina is its own region.
+
+# Futa (1.5)
+A female character with schlong bones (NPC Genitals01, SOS / TNG / SexLab futa) is detected when she loads; the Assign NPC Preset Directly tab shows "(futa)". Rules and Quick distribute groups have a filter: any / futa only / no futa. CBPC cannot test for a schlong itself, so NBCPP writes the found characters into the condition (Futa.ini keeps them); "futa only" matches nobody until one was found. When a new futa is found and a filter uses it, NBCPP applies once (one CBPC reload).
+
+# Quick start (many NPCs): Simple Distribute Presets
+- Simple Distribute Presets tab: pick a group (All women, Named women, Followers are there already) and per body part a LOW END and a HIGH END preset.
+- Press Distribute now. That's it - one CBPC reload, SMP follows a moment later.
+
+# Simple Distribute Presets
+Gives physics to whole groups at once: everyone, all females, all males, named (unique) NPCs, your current followers, the player, a race, or your own filters (sex, races, factions, keywords - pick them from the "+" list or type them). Your body mod (OBody, BodySlide, AutoBody ...) gives the bodies; NBCPP only gives the physics.
+- Per body part a low end and a high end preset. (normal) = your installed values on that side; both (normal) = that body part is not touched.
+- Blend by weight (default): CBPC's own weight interpolation - a character with weight 0 gets the low end, weight 100 the high end, everything in between is blended by CBPC. Nothing is measured, works for every character immediately.
+- Blend by measured body: on Distribute now NBCPP measures the loaded characters (mesh + RaceMenu morphs + weight, the same measuring as shape mode - shape mode itself can stay off): a small body gets the low end, a large body the high end, in 2..20 steps. Characters that were not measured yet use the weight blend. The steps are remembered (DistributeBody.ini).
+- Priority per group (0..39): a character in several groups gets the highest priority group, per body part. "Wins over Rules" decides between Quick distribute and the Advanced Distribute Preset Rules tab. A preset you give to one NPC (Assign NPC Preset Directly tab) always wins.
+- Nothing changes in the game until you press Distribute now. The page says when your edits are not distributed yet. Preview counts the loaded characters: "N get physics, M would change".
+- When: the button, a hotkey (optional) or "Also every X seconds" (off by default - the game is not changed in the background unless you want that). One CBPC reload per distribution, only when a file really changed.
+- Remove from game: takes Quick distribute out (your groups stay).
+- Console: nbcpp distribute / nbcpp distribute preview / nbcpp distribute clear
+
+# Performance
+Levels Low / Medium / High (default) / Unlimited / Custom. Choosing a level sets every value below (and shape mode's load); changing any value makes it Custom.
+- Work per frame: NBCPP's jobs (writing files, SMP, measuring results) run in the game's main thread within N ms per frame; the rest waits for the next frame. 0 = no limit.
+- SMP: updates per second (characters whose SMP file is checked / swapped), SMP only for you + followers, SMP radius, max characters (nearest first; you always count).
+- Distance culling: beyond X units (70 units = 1 m) a character's CBPC bounce (with CBPC's collision of those bones - CBPC has no separate collision switch) and / or SMP bones are switched off; NBCPP remembers the presets and switches them on again when you come closer. A margin prevents flicker at the border. Only characters NBCPP gives physics to (option), max switches per check.
+- Pauses: background work (SMP updates, measuring, automatic distribute, culling) waits while loading, in menus and (optional) in combat. Your own clicks and hotkeys never wait.
+- Memory: forget measured body meshes after loading a save / Free memory now.
+- Live: ms per frame, jobs moved to a later frame, CBPC reloads, SMP swaps (and how many waited for the limit), culled characters. Also in Troubleshoot: Self Tests and Diagnose.txt. Console: nbcpp perf
+- There is no "pause below X FPS": the game gives SKSE plugins no reliable frame clock for that, so NBCPP limits its own work per frame instead.
+
+# Backups
+Copies of NBCPP's own settings (Settings, Shape, Quick distribute, Performance, Notifications, Softbody and OStim, NPC assignments, rules, your presets, SMP Editor settings) and its generated CBPC files.
+- Where: <output folder>\NBCPP_Backups\<date_time> (the empty "NBCPP Output" mod you set on the SMP Editor tab). Without an output folder: NBCPP\Backups (MO2: Overwrite).
+- Automatic after Quick distribute, after an SMP Editor bake and after saving settings (bundled: one backup when nothing was saved for 30 s). "Backup now" any time. A backup identical to the newest one is skipped. Keep the newest N (default 20); older ones are removed - only the files listed in that backup's own manifest.
+- Restore: Preview restore shows what would be added / replaced / kept; Restore makes a "before restore" backup first, writes only NBCPP's own settings files (never a file without NBCPP's marker), then reloads NBCPP's data and applies. Generated CBPC files are rebuilt from the restored settings. Softbody and OStim settings are read at the next start.
+- Profiles: export your settings (no generated files) under a name, import (= restore) or delete them. Shareable.
+- Files that must live in MO2's Overwrite (live CBPC files, SMP copies) stay there; the backup is an archive copy. Exports (presets, SMP files) are also copied into <output folder>\NBCPP_Exports (option).
+- The output folder must be its own empty mod: NBCPP only writes NBCPP-marked files into it and never touches anything else.
+- Console: nbcpp backup
+
+# Notifications (Troubleshoot: Simple Info > Notifications)
+Off by default. Short messages at the top left, e.g. "NBCPP: Aela - Breasts: Soft_Low ~ Firm_Big (weight 63) (Quick distribute 'Followers')".
+- Types (each on / off): preset applied + where it comes from (NPC assignment, rule, Quick distribute, Shape), shape step changed, adaptive collision updated, culling on / off, OStim scene, GT Ultra / GT preset, CBPC reload / SMP swap, Quick distribute, backup / restore, errors.
+- About: you / you + followers / everybody. At most N messages per window, the rest becomes one "+N more" line. "Log only" writes them to NBCPP.log and the list on the page only.
+
+# Dashboard (first page)
+The NBCPP on/off switch, a "Features" block with a separate on/off for every part (rules, collision presets, SMP presets, shape mode, adaptive collision, GT Softbody tools, OStim integration, Quick distribute, distance culling, notifications, automatic backups - use only what you want), a lamp per mod NBCPP can work with (green = found, grey = not installed, that feature is simply off), your own body zones and quick tools (Reset my physics, Re-apply everything, Write Diagnose.txt).
+NBCPP works with any mix of these mods. Nothing is required except SKSE, Address Library and CBPC: without FSMP the SMP parts are off, without RaceMenu shape mode measures meshes only, without OStim / GT the pages say "not installed".
+
+# Adaptive Physics to Shape: physics that follow the body
+Shape mode gives every character physics that fit their body: you choose ONE preset for small proportions and ONE for large, NBCPP measures each character and blends between them.
+- Measuring: NBCPP reads the body mesh (the skin, or the worn body item when that option is on), the character's weight and their RaceMenu body morphs (OBody, BodyGen, Body Change and similar all end up there). It works on any body mesh without OBody.
+- Zones: Breasts, Butt, Belly, Thighs and Schlong (schlong = bone chain length x scale). Each zone uses the presets of one region (Thighs = Legs, Schlong = Genitals by default; Advanced > region).
+- Thresholds: Auto = the 10% smallest nearby characters get the small preset, the 10% biggest the large one (needs about 5 measured characters; before that it guesses). Manual = your own numbers. "small = this character" / "large = this character" fill them from the selected character.
+- Steps: the blend is cut into steps (default 10). Fewer steps = fewer reloads. A character only changes physics when they move to another step.
+- CBPC: per-character profiles through CBPC bounce interpolation (needs a current CBPC). The profiles are files CBPCBounceinterpolationconfig_NBCPP_<Zone>_<step>.txt. Restart the game once after you choose new small / large presets or change the steps: CBPC reads these files at startup. The Adaptive Physics to Shape tab says when.
+- SMP: the SMP part of both presets is blended the same way and applied per character (needs FSMP).
+- For the zones it handles, shape mode replaces the SMP part of a normal NPC preset and its CBPC profile comes on top of the normal CBPC values. For clean results do not also give those characters a normal preset in that region. Turn a zone off to use normal presets again.
+- Shape mode is NBCPP's own feature and needs no other mod. Only if someone ALSO has the separate Shape Physics mod (ShapePhysicsUnified.esp) installed, NBCPP leaves breasts, butt, belly and thighs to it (Advanced > Leave ... to the Shape Physics mod) and only does the schlong. Do not run both on the same zones.
+- Emergency mapping (Advanced > Bodies): if a body mesh cannot be read (shown in the list), give that body file fixed values per zone (0 = small .. 1 = large, -1 = measure).
+- Console: nbcpp shape player / nbcpp shape target / nbcpp shape scan / nbcpp shape profiles
+
+# Adaptive collision (Adaptive Physics to Shape tab > Adaptive collision)
+CBPC collision spheres follow each body. NBCPP compares the character's body (the mesh it wears + morphs + weight) with the race's normal body, bone by bone, and moves / resizes the spheres of YOUR collision config so they sit where this body really is. Characters with your normal body keep your config unchanged.
+- Fit to the body (default): per bone (breasts, butt, belly, thighs, arms ...). Size only: spheres of a zone scale with the zone size. Off.
+- Smallest / Largest: limits for the sphere scale. Update at most every N seconds: every update reloads CBPC once (a short twitch).
+- Needs Shape mode on (it measures the bodies) and collision presets on (Settings). Zones do not need small / large presets for this.
+- Lines with "weight 0 | weight 100" values are fitted against the thin and the heavy body separately.
+- An NPC assignment with a collision preset keeps it: the preset is applied on top of the fitted spheres. Collision presets from RULES do not apply to adapted characters.
+- Test: "Test: collision off 10 s" (hands should go through the body) and "x1.6 10 s" (hands stay further out).
+
+# Troubleshoot: Self Tests
+- Run all checks: every part of NBCPP on your mod list - PASS / WARN / FAIL / NOT USED (a mod you do not have). Some answers take a few seconds (CBPC, FSMP, OStim are asked through Papyrus).
+- Write SelfTest.txt: the result as a file (SKSE\Plugins\NBCPP, MO2: Overwrite) - send it with Diagnose.txt when asking for help.
+- Live tests on you or the character in front of you; each switches itself back: CBPC off 6 s, SMP off 6 s, both off 6 s, collision off / x1.6 10 s, shape small / large preset 8 s, measure again, GT Ultra flip 15 s, 3BA SMP switch 10 s, reset physics, trembling A/B test. Close the menu after pressing one.
+- Console: nbcpp selftest, nbcpp live <test> [target]
+
+# Softbody and OStim: GT Softbody
+Page Softbody and OStim. Only active when HDT SMP Object - Simple.esp (GT Softbody) is loaded.
+- "Use GT Softbody tools" (also on the Dashboard) switches every GT feature on or off at once: presets, Ultra and the GT hotkeys. Off = NBCPP leaves GT Softbody alone; Ultra characters get their own skin back.
+- Checks: GT found, GT's xml files present, GT's weight-based preset choice (set it to Disable in GT's MCM when you use NBCPP's GT presets), Ultra available, the GT reset key (= console key).
+- GT presets per character: give the player, an NPC or a whole race (race:NordRace) another GT xml (softbody_preset*.xml or your own). NBCPP switches it for that character only, through DynamicHDT. Files stay as they are.
+- SMP Editor: "What to tune" = GT Softbody body tunes the GT xml (Breasts, Butt, Vagina, Belly, Thighs). Ignore schlong collision when the schlong pushes the body around.
+- GT Ultra: Ultra on/off for you or the character in front of you (only you and unique NPCs). NBCPP gives that character a combined skin in memory (your hands / feet / head + the GT Ultra body); nothing is written to a plugin. It is remembered in Integrations.ini and put back after loading a save.
+- Hotkeys (DirectX scan codes, 0 = off): Ultra me, Ultra character in front, Reset physics (a fresh SMP simulation for you - use this instead of GT's ~ key, which is also the console key).
+- Console: nbcpp ultra / nbcpp ultra target / nbcpp resetphysics / nbcpp resetphysics target / nbcpp gt
+
+# Softbody and OStim: OStim scenes
+Only active when OStim is installed (otherwise the page says "not installed" and nothing happens). Off by default.
+- Keep CBPC: scene characters get your scene presets per region (for example softer breasts) through CBPC profiles; shape mode pauses for them and comes back after the scene.
+- Switch 3BA to SMP: casts 3BA's own physics toggle spell on the scene characters and switches back afterwards (needs 3BBB.esp with the toggle spells).
+- Do nothing: NBCPP does not touch scene physics (choose this when another mod handles scenes, or you use CBPC in scenes as it is).
+- Only scenes with the player, and GT Ultra during scenes (leave off when GT's own OStim option already does this).
+- Console: nbcpp scenes
+
+# Edit CBPC Presets
+A preset only says what is DIFFERENT from your normal physics. Everything it does not mention stays as your CBPC configs (3BA, CBBE, Softbody, SPS ...) set it.
+Every value has a mode:
+- Exact (0.5): exactly this value.
+- +/- normal (+=0.2, -=0.2): your normal value plus or minus this.
+- x normal (x1.5): your normal value times this. x1 = unchanged, x0 = off.
+Use +/- and x for presets you want to share: they work with every body and CBPC setup. The shipped presets are all x presets.
+Simple mode = a few sliders (bounce, up/down, side to side, stiffness, damping, range, tip movement, clothing). Advanced mode = every CBPC parameter. Both can be used together; simple sliders work on top.
+
+# Simple sliders: on the preset or on your normal values
+Every simple slider block has two modes:
+- On the values of this preset (default): x1.2 = 20% more than what the preset gives. For Firm_Big, 20% more than Firm_Big.
+- On your normal values: x1.2 = 20% more than your installed CBPC values; the preset's own value for that slider is ignored.
+Sag adds a constant pull downwards (CBPC gravityBias), Lift moves the rest position up or down (gravityCorrection). They are amounts, not factors, because most configs use 0.
+
+# Sliders for one NPC
+Assign NPC Preset Directly tab: after choosing a preset for a region, open "Sliders for this NPC". These sliders work only for that NPC, on top of the preset (or on your normal values). The preset itself is not changed. They are saved in ManagedNPCs.json.
+
+# Parts and selectors
+A preset value belongs to a part. A part is either one exact CBPC alias (ExtraBreast1L) or a group:
+- * = every part of the region
+- *L / *R = all left / right parts
+- *1, *2, *3 = chain bone 1, 2, 3 (for breasts: 1 = whole breast, 2 and 3 = towards the nipple)
+- *0 = parts without a number (LBreast, RBreast)
+- *1L = chain bone 1, left side only
+When several parts match, the most exact one wins: alias > *1L > *1 > *L > *.
+Copy right -> left / left -> right copies one side to the other and mirrors side movement (Xmaxoffset and Xminoffset swap).
+Link X / Y / Z: changing linearX also changes linearY and linearZ.
+
+# Tuning tips
+- Too much bounce: lower amplitude (Bounce slider) or linearZ (Up / down).
+- Breasts fly apart: lower linearX (Side to side), Xminoffset (left) / Xmaxoffset (right) and linearZspreadforceX.
+- Keeps wobbling forever: raise damping. Want more bounce that lasts: lower damping a bit (Bounce_ presets).
+- Feels like jelly: raise stiffness. Feels like a rock: lower stiffness.
+- Nipples flip up or fold in: lower rotational X/Y/Z and Zmaxoffset of chain bone 1.
+- Implant look: high stiffness and damping on *2 and *3, small offsets (Firm_ and Firm2_ presets).
+- Clothing: the Clothed / Light armor / Heavy armor sliders scale bounce when the NPC wears something.
+- Weight 0 column: values for thin NPCs. CBPC blends between weight 0 and weight 100.
+
+# Advanced Distribute Preset Rules
+Rules give presets to many NPCs at once: by sex, race, faction, keyword, follower, unique, player, specific NPCs, NPC weight (0..100) and, optionally, a BodySlide morph (needs RaceMenu; works with OBody / BodyGen).
+An NPC assignment always wins over rules. Of several matching rules, the one with the highest priority decides each region.
+Rules from rule packs (NBCPP\Rules\*.json, for example from other mods) are read only: switch them on / off or Duplicate them into your own rules.
+Weight and morph rules are checked a few seconds after an NPC loads; CBPC then reloads once.
+
+# Collision
+The Collision part of a preset scales the collision spheres of a region (x0 = no collision, x1.3 = bigger). NBCPP writes a copy of your collision config for those NPCs; your files are not changed.
+An NPC assignment's collision replaces rule collision for that NPC.
+
+# SMP
+The SMP part of a preset has multipliers for the whole region (weight, gravity, damping, stiffness, range, frozen) and values per bone:
+- Per bone: mass, gravity, damping, inertia, friction of the bone, and the joint to its parent: angle limits (how far it may swing), rest angle (where the spring pulls to), stiffness and damping of the spring. Angles are radians (1 = 57 degrees).
+- A bone entry matches every SMP bone whose name contains it: Gen01 = NPC Genitals01 [Gen01]. * = all bones of the region.
+- +/- and x work on the value in the SMP xml the NPC uses, so the same preset works for MaleGenitals.xml, MaleGenitalsSoft.xml and MaleGenitalsToAnus.xml.
+NBCPP writes an adjusted copy of the physics xml and tells FSMP to use it for that NPC only (needs Faster HDT-SMP with DynamicHDT).
+Export SMP xml writes tuned copies of every xml with bones of the region to NBCPP\Exports\SMP. Copy them into your own mod to use the tuning for everybody without any runtime switching.
+
+# Schlong Physics Swapper (SPS)
+SPS decides WHO moves the schlong (CBPC when erect, SMP when soft, PPA in scenes) and WHEN. NBCPP only changes HOW MUCH it moves:
+- Hard / erect (CBPC): NBCPP's per-NPC files win over SPS's CBPC config automatically. Use the Genitals region (UBEPS01-06 or *1..*6).
+- Soft (SMP): by default NBCPP leaves genital SMP to SPS. Tune soft for everybody with Export SMP xml, or turn off "leave genitals to SPS" to let NBCPP follow SPS per NPC. NBCPP never switches CBPC / SMP itself and stops for an NPC when another mod keeps switching the file back.
+- Do not use "Apply automatically while editing" for genitals: every CBPC reload makes SPS re-check ownership. NBCPP 1.2 only reloads CBPC when one of its files really changed.
+- Soft schlong trembles or SPS says "SMP not proven 5/6": SMP Editor, start from NBCPP_Schlong_Stable_6of6.xml, tune, Bake.
+
+# SMP Editor (tune the soft schlong or any SMP file)
+The SMP Editor tunes ONE physics file (e.g. MaleGenitalsSoft.xml) and shows the result on your own character first:
+- Start from: the game's current file, or a base in NBCPP\SmpBases. NBCPP_Schlong_Stable_6of6.xml is a stable GT-style soft schlong with all 6 bones moving (no trembling, works with SPS). "Save game file as base" keeps a copy of your current file.
+- Parts: Base (Genitals01, the root), Shaft (Genitals02-06), Scrotum. Sliders: weight, inertia (higher = calmer), stiffness (lower = floppier), follow animation, joint damping, gravity, max angle up / down / sideways, max lag behind the animation and rest angle. Off = keep the file's value.
+- If "up" moves it down on your mesh, tick Invert up / down.
+- Collision: do not collide with own body parts (vagina, brs, belly, anus) or collision off (test).
+- Expert: exact values per bone, e.g. NPC Genitals03 . jointAngularStiffness@Lag = x0.5 (@ = only joints to bones whose name contains that text).
+- Result shows how many schlong bones move (SPS needs 6/6), warnings (light bones + strong damping = trembling) and every resulting value.
+Apply live: a temporary copy (NBCPP\Live, MO2: Overwrite) is put on your character only. While live, every change is re-applied 0.8 s after you stop moving a slider - close the menu to see it. If SPS keeps switching it back (more than 8 times a minute) live stops - use Bake.
+Bake for everybody: writes the tuned file (both MaleGenitals.xml and MaleGenitalsSoft.xml when "Bake both names" is on) into YOUR output folder - an empty mod:
+- MO2: create an empty mod "NBCPP Output", drag it to the BOTTOM of the left list, right-click > Open in Explorer, copy the path into the SMP Editor and press Save output folder.
+- Restart the game after baking (MO2 only sees new files after a restart). The status line says ACTIVE, "after restart" or NOT WINNING (move NBCPP Output lower).
+- NBCPP writes only into that folder, only files with its marker, and refuses folders that contain other files. Remove baked files deletes them again.
+Save / load settings keeps your tuning in NBCPP\SmpLab (survives updates).
+
+# Troubleshoot: Simple Info
+- Trembling meter: stand still, press Measure (or A/B test) and close the menu. It records the schlong bones every frame. Trembling = movement that reverses every frame. A/B switches the schlong's SMP off halfway: trembling stops = the SMP xml causes it, still trembling = CBPC / animation / mesh. It also counts stutters (frames over 100 ms), which look like twitches but are not physics.
+- Physics files: what the game uses for the schlong, what kind of file it is (SPS style, GT style, NBCPP) and known problems: fewer than 6 moving bones (SPS "SMP not proven 5/6" / SPS-022), light bones with very strong joint damping (trembling), stiff limits, gravity 0.
+- FSMP settings: shows configs.json values; warns when "auto adjust max SMP NPCs" is on (physics popping on / off).
+- Setup checks: SMPFixes.dll with Faster HDT-SMP 4.x (remove it), the GT Softbody reset hotkey (~ = console key), CBPC aliases with spaces (CBPC cannot read them), body parts mapped by two CBPC master configs (one is ignored), the old NBPP.
+- Shape mode / GT / OStim: which body files could be read, GT checks, whether the 3BA SMP switch is available, the last scene action.
+- Write Diagnose.txt: everything above (plus every measured character and shape setting) in one file to send when asking for help.
+
+# Troubleshoot: Inspect Body Physics - who moves this?
+The Troubleshoot: Inspect Body Physics tab shows for one NPC, per region: which CBPC aliases and skeleton nodes move, every config file that changes them (later files win), the final values, which SMP files and bones are active and which collision config is used.
+Notes at the top: the measured size and step per zone (shape mode), GT body / Ultra / GT preset and whether the character is in an OStim scene.
+The test buttons switch CBPC, SMP or both off for 6 seconds for that region only. What still moves is driven by the other system. If CBPC and SMP both move a region, they fight (twitching).
+Console: nbcpp test Breasts cbpc
+
+# Turning NBCPP off
+Settings: Disable NBCPP. All NBCPP files are removed and everybody has your normal physics again. Your presets, NPCs and rules are kept. Optional hotkey (unbound by default).
+Console: nbcpp off / nbcpp on
+
+# Console commands
+- nbcpp help
+- nbcpp status
+- nbcpp set Breasts Big   (selected NPC, or you)
+- nbcpp clear  /  nbcpp clear Breasts
+- nbcpp who
+- nbcpp presets Breasts
+- nbcpp apply  /  nbcpp reload
+- nbcpp test Breasts both
+- nbcpp jitter  /  nbcpp jitter ab  /  nbcpp jitter result
+- nbcpp lab apply  /  nbcpp lab stop  /  nbcpp lab bake  /  nbcpp lab status
+- nbcpp diag
+- nbcpp shape [player|target|scan|profiles]
+- nbcpp ultra [target]  /  nbcpp resetphysics [target]
+- nbcpp gt  /  nbcpp scenes
+- nbcpp selftest  /  nbcpp live coll_off target
+- nbcpp distribute  /  nbcpp distribute preview  /  nbcpp distribute clear
+- nbcpp backup  /  nbcpp perf
+
+# Updating NBCPP
+Your files are never overwritten by an update: UserPresets, UserRules.json, ManagedNPCs.json, Settings.ini and the other NBCPP\*.ini files (Shape, Distribute, Performance, Notify, Backup, Integrations) are yours. Shipped presets may change; a shipped preset you edited is saved as your own copy and keeps winning. "Back to shipped version" removes your copy.
+
+# Sharing presets
+Edit CBPC Presets tab > Share: Export writes NBCPP\Exports\<Region>_<Name>.txt. Put files from others in NBCPP\Exports and press Import all. Existing presets are never replaced (imported ones get _imported).
+
+# Problems
+- Nothing changes: check the Settings tab (CBPC found? errors?), use Troubleshoot: Inspect Body Physics to see which file wins, and check that the region's CBPC aliases exist in your setup.
+- A new preset file you added while the game runs cannot be read: MO2 only shows files that existed when the game started. Restart the game.
+- Trembling / twitching: Troubleshoot: Simple Info tab, A/B test.
+- Not sure what works on your setup: Troubleshoot: Self Tests > Run all checks.
+- Simple Distribute Presets does nothing: did you press Distribute now (the page says "Edited - press Distribute now")? Preview shows who gets something. A group with "Race" and no race, or Females + sex male, matches nobody (Troubleshoot: Self Tests says so). An NPC assignment or (with "Wins over Rules" off) a rule can win over it - Troubleshoot: Inspect Body Physics shows the source per body part.
+- Game stutters with many NPCs: Performance > Medium or Low, or Custom with a smaller ms per frame / SMP updates per second and distance culling on.
+- Want an older setup back: Backups > choose a backup > Preview restore > Restore.
+- "SMP only" does nothing: the label says Current: CBPC and "no SMP bones here" - the worn xml has no SMP bones for that region. Install / choose an SMP body xml that has them, or keep Auto.
+- Hands go through the body / bounce off too early: Adaptive Physics to Shape > Adaptive collision (Fit to the body), then Troubleshoot: Self Tests > collision off / x1.6 to see that CBPC collision works at all.
+- Shape mode does nothing: Dashboard lamps (CBPC per-character profiles?), Adaptive Physics to Shape tab (both presets chosen? restart after writing profiles?), Measured characters list (body read? note?).
+- Ultra does not switch: Softbody and OStim > checks. Only the player and unique NPCs; Ultra needs the GT Ultra skin in HDT SMP Object - Simple.esp.
+- OStim scene presets do nothing: CBPC needs the scene profiles from startup - restart once after choosing them.
+- Error codes (NBCPP-E0xx / W1xx) are in the Settings tab and in Documents\My Games\Skyrim Special Edition\SKSE\NBCPP.log. "Write diagnostic report" makes NBCPP\Report.txt for bug reports.
+
+# Common physics and collision problems
+Most of these are not caused by NBCPP but by how CBPC, SMP and your body / armor mods work together. Each line: what you see - likely cause - what to try.
+- Body part does not move at all - nothing moves that region (no CBPC node, no SMP bones), or distance culling switched it off - look at "(Current: ...)" on Assign NPC Preset Directly; "none" means your body / armor has nothing for it. Come closer or turn culling off (Performance) to rule culling out.
+- Moves far too much / explodes / stretches - preset too strong for this body, or CBPC and SMP both move the same bones - try a calmer preset; if the label says "CBPC + SMP", set that region's engine to "CBPC only" or "SMP only".
+- Shaking, trembling or twitching while standing still - two engines fight over the same bones, or an SMP file with too little damping - Troubleshoot: Simple Info > A/B test shows if SMP causes it; Inspect shows who moves the bones; raise damping / lower stiffness in the preset.
+- Physics reset, snap back or a short T-pose - an SMP file was reloaded (clothes changed, a mod swapped the xml, Reset physics) - normal for one moment; if it keeps happening, check NBCPP.log for "SMP swap" and do not press Apply during scenes.
+- Physics stop after changing clothes - the armor has its own SMP / CBPC setup or no body physics bones - test without the armor; NBCPP re-applies SMP after an equip change ("SMP: apply when NPCs load / change clothes").
+- Hands go through the body - collision spheres too small, collision off, or the armor / body has no collision nodes - Troubleshoot: Self Tests > Collision x1.6; if nothing changes, CBPC collision does not reach that body. Try a preset with a bigger collision factor or Adaptive collision.
+- Hands bounce off before touching - collision spheres too big - a preset with a smaller collision factor (x0.7 - x0.9), or Adaptive collision.
+- Body parts push each other strangely (breasts into arms, thighs into each other) - collision spheres overlap - lower the collision factor of that region, or turn collision off for it (x0).
+- Collision works on you but not on NPCs - the NPC has no preset / rule / group, or CBPC's player-only collision options - give the NPC a preset and check CBPC's own collision settings.
+- Schlong stiff, floppy, or switching between two behaviours - Schlong Physics Swapper switches soft (SMP) and erect (CBPC) - tune erect with the Schlong (Genitals) preset and soft with the SMP Editor (Bake).
+- Changes only show after a restart - a new file was added while the game runs (MO2 sees it only at start), or CBPC profiles (shape / scene) - restart once.
+- Everything stopped after an update of another mod - its files changed names or bones - Troubleshoot: Self Tests > Run all checks, then Write Diagnose.txt.
+- Still stuck - Write Diagnose.txt (Troubleshoot: Simple Info) and send it with NBCPP.log when you ask for help.
+

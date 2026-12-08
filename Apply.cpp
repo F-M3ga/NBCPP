@@ -808,7 +808,7 @@ namespace NBCPP::Apply
 				}
 			}
 			if (old > 0) {
-				Log::Issue(Log::Code::W110_OldNbppActive, std::format("{} CBPConfig_NBPP_*.txt file(s) of the old NBPP mod still active - they fight with NBCPP. Settings & Status > 'Remove old NBPP files'", old));
+				Log::Issue(Log::Code::W110_OldNbppActive, std::format("{} CBPConfig_NBPP_*.txt file(s) of the old NBPP mod still active - they fight with NBCPP. Settings > 'Remove old NBPP files'", old));
 			}
 		}
 

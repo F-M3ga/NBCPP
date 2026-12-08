@@ -61,9 +61,9 @@ namespace NBCPP::Log
 			case Code::E023_ShapeFiles:
 				return "NBCPP could not write one of its own CBPC profile files (shape / scene) - check the Data\\SKSE\\Plugins folder rights.";
 			case Code::E021_OutputFolder:
-				return "SMP Lab output folder not set or not usable - set [Output] Folder to an EMPTY mod folder (e.g. MO2 mods\\NBCPP Output).";
+				return "SMP Editor output folder not set or not usable - set [Output] Folder to an EMPTY mod folder (e.g. MO2 mods\\NBCPP Output).";
 			case Code::E022_LabBuild:
-				return "SMP Lab could not build the physics file - your base file was not changed.";
+				return "SMP Editor could not build the physics file - your base file was not changed.";
 			case Code::E019_MigrationFailed:
 				return "Importing NBPP data failed - NBPP files were not changed.";
 			case Code::E020_ConsoleCommand:

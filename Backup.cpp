@@ -19,7 +19,7 @@ namespace NBCPP::Backup
 		const std::filesystem::path kFallbackDir = kRootDir / "Backups";
 		const std::filesystem::path kFallbackProfiles = kRootDir / "Profiles";
 		constexpr auto kManifest = "NBCPP_Backup.txt";
-		constexpr auto kVersion = "1.5.0";
+		constexpr auto kVersion = "1.6.0";
 
 		std::mutex g_lock;
 		Settings g_cfg;

@@ -1,4 +1,5 @@
 #include "CbpcFiles.h"
+#include "Log.h"
 #include "Util.h"
 
 namespace NBCPP::Cbpc
@@ -42,6 +43,24 @@ namespace NBCPP::Cbpc
 			return false;
 		}
 
+		// Sane limits for a collision sphere (vanilla/3BA values: coords < 50, radius < 20)
+		constexpr float kMaxCoord = 200.0f;
+		constexpr float kMaxRadius = 60.0f;
+
+		bool ClampSphere(float (&v)[4])
+		{
+			bool changed = false;
+			for (int c = 0; c < 3; ++c) {
+				const float n = std::clamp(v[c], -kMaxCoord, kMaxCoord);
+				changed = changed || n != v[c];
+				v[c] = n;
+			}
+			const float r = std::clamp(v[3], 0.0f, kMaxRadius);
+			changed = changed || (r != v[3] && v[3] > 0.0f);
+			v[3] = r;
+			return changed;
+		}
+
 		std::string Fmt(float v)
 		{
 			return Util::FormatFloat(std::round(v * 10000.0f) / 10000.0f);
@@ -60,7 +79,7 @@ namespace NBCPP::Cbpc
 				ok = false;
 				return Util::Trim(p);
 			}
-			return parts[0] + "," + parts[1] + "," + parts[2] + "," + Fmt(std::max(r * f, 0.0f));
+			return parts[0] + "," + parts[1] + "," + parts[2] + "," + Fmt(std::clamp(r * f, 0.0f, kMaxRadius));
 		}
 
 		std::string ScaleLine(const std::string& line, float f, bool& ok)
@@ -226,7 +245,7 @@ namespace NBCPP::Cbpc
 		out << a_header << "\n";
 		out << "[Options]\n";
 		out << "Conditions = " << a_conditions << "\n";
-		out << "Priority = " << a_priority << "\n\n";
+		out << "Priority = " << std::to_string(a_priority) << "\n\n";
 
 		std::string section;
 		bool special = true;
@@ -268,10 +287,16 @@ namespace NBCPP::Cbpc
 						if (!ok) {
 							break;
 						}
+						const float orig[4]{ v[0], v[1], v[2], v[3] };
 						a_fn(section, g, ng, v[0], v[1], v[2], v[3]);
 						if (!std::isfinite(v[0]) || !std::isfinite(v[1]) || !std::isfinite(v[2]) || !std::isfinite(v[3])) {
 							ok = false;
 							break;
+						}
+						if (ClampSphere(v)) {
+							++r.clamped;
+							Log::Info(std::format("Collision {}: sphere {},{},{},{} became {},{},{},{} - out of range, limited",
+								section, Fmt(orig[0]), Fmt(orig[1]), Fmt(orig[2]), Fmt(orig[3]), Fmt(v[0]), Fmt(v[1]), Fmt(v[2]), Fmt(v[3])));
 						}
 						gs += (i ? " & " : "") + Fmt(v[0]) + "," + Fmt(v[1]) + "," + Fmt(v[2]) + "," + Fmt(std::max(v[3], 0.0f));
 					}
@@ -299,7 +324,7 @@ namespace NBCPP::Cbpc
 		out << a_header << "\n";
 		out << "[Options]\n";
 		out << "Conditions = " << a_conditions << "\n";
-		out << "Priority = " << a_priority << "\n\n";
+		out << "Priority = " << std::to_string(a_priority) << "\n\n";
 
 		std::string section;
 		float factor = 1.0f;

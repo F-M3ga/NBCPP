@@ -50,6 +50,7 @@ namespace NBCPP::Cbpc
 	{
 		std::string text;
 		int changedNodes{ 0 };
+		int clamped{ 0 };  // spheres limited to sane values
 	};
 	CollisionResult BuildCollisionCopy(const std::string& a_source, const std::string& a_header,
 		const std::string& a_conditions, int a_priority, const std::function<float(const std::string&)>& a_radiusFactor);

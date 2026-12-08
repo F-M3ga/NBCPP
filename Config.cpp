@@ -67,6 +67,8 @@ namespace NBCPP
 					else if (Util::IEquals(k, "RulePriority")) s.rulePriority = std::clamp(static_cast<int>(f(e.value, 60)), 0, 100000);
 					else if (Util::IEquals(k, "DebugLog")) s.debugLog = Util::ParseBool(e.value, false);
 					else if (Util::IEquals(k, "DisableHotkey")) s.disableHotkey = static_cast<std::uint32_t>(std::clamp(f(e.value, 0), 0.0f, 255.0f));
+				} else if (Util::IEquals(e.section, "UI")) {
+					if (Util::IEquals(k, "ShowAdvanced")) s.showAdvanced = Util::ParseBool(e.value, false);
 				} else if (Util::IEquals(e.section, "Live")) {
 					if (Util::IEquals(k, "AutoApplyWhileEditing")) s.autoApply = Util::ParseBool(e.value, false);
 					else if (Util::IEquals(k, "AutoApplyDelayMs")) s.autoApplyDelayMs = std::clamp(static_cast<int>(f(e.value, 750)), 200, 10000);
@@ -215,6 +217,9 @@ namespace NBCPP
 		out << "DebugLog = " << (s.debugLog ? "true" : "false") << "\n";
 		out << "; DirectX scan code (0 = unbound). Example: 0x57 = F11 -> write 87\n";
 		out << "DisableHotkey = " << s.disableHotkey << "\n\n";
+		out << "[UI]\n";
+		out << "; false = the menu only shows the basics, true = every setting\n";
+		out << "ShowAdvanced = " << (s.showAdvanced ? "true" : "false") << "\n\n";
 		out << "[Live]\n";
 		out << "AutoApplyWhileEditing = " << (s.autoApply ? "true" : "false") << "\n";
 		out << "AutoApplyDelayMs = " << s.autoApplyDelayMs << "\n\n";

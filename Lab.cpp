@@ -191,7 +191,7 @@ namespace NBCPP::Lab
 		std::string ToIni(const State& s, bool a_live)
 		{
 			std::ostringstream out;
-			out << "; " << kUserMarker << " - NBCPP SMP Lab settings. Empty value = keep the value of the file.\n";
+			out << "; " << kUserMarker << " - NBCPP SMP Editor settings. Empty value = keep the value of the file.\n";
 			out << "[Lab]\n";
 			out << "File = " << s.file << "\n";
 			out << "Base = " << s.base << "\n";
@@ -411,7 +411,7 @@ namespace NBCPP::Lab
 							++g_watchGen;
 							g_liveStatus = "STOPPED: another mod (Schlong Physics Swapper?) switched the file back more than 8 times in a minute. "
 							               "Live tuning cannot win against it - use 'Bake' instead (works for SPS and every NPC).";
-							Log::Issue(Log::Code::W115_LabPingPong, "SMP Lab: " + s.file + " keeps being switched back on your character - live tuning stopped (use Bake)");
+							Log::Issue(Log::Code::W115_LabPingPong, "SMP Editor: " + s.file + " keeps being switched back on your character - live tuning stopped (use Bake)");
 							return;
 						}
 					}
@@ -428,10 +428,10 @@ namespace NBCPP::Lab
 					ReloadFile(f.armaId, a_rel, [a_rel, s](bool ok) {
 						if (ok) {
 							SetLiveStatus(std::format("LIVE on your character: {} (tuned {}). Changes show after closing the menu.", FileName(a_rel), s.file));
-							Log::Debug("SMP Lab: player now uses " + a_rel);
+							Log::Debug("SMP Editor: player now uses " + a_rel);
 						} else {
 							SetLiveStatus("FSMP refused the live file - see NBCPP.log (try another base).");
-							Log::Issue(Log::Code::E009_SMPReloadFailed, "SMP Lab: player -> " + a_rel);
+							Log::Issue(Log::Code::E009_SMPReloadFailed, "SMP Editor: player -> " + a_rel);
 						}
 					});
 				}
@@ -499,7 +499,7 @@ namespace NBCPP::Lab
 			auto stem = Util::SafeName(std::filesystem::path(s.file).stem().string());
 			const auto fname = std::format("{}_{:016X}.xml", stem.empty() ? "lab" : stem, Util::Fnv1a(b.text));
 			const auto disk = kLiveDir / fname;
-			const auto text = SmpXml::MarkCopy(b.text, std::format("{} - SMP Lab live file for {} from {} (temporary, removed automatically)", kMarker, s.file, b.baseName));
+			const auto text = SmpXml::MarkCopy(b.text, std::format("{} - SMP Editor live file for {} from {} (temporary, removed automatically)", kMarker, s.file, b.baseName));
 			std::string err;
 			std::error_code ec;
 			std::filesystem::create_directories(kLiveDir, ec);
@@ -801,7 +801,7 @@ namespace NBCPP::Lab
 		probe.profile = a_gt ? "GT" : "Schlong";
 		std::string text;
 		if (!Util::ReadText(GameDir(probe) / a_file, text)) {
-			Log::Issue(Log::Code::E008_SMPFileMissing, "SMP Lab: " + FsmpPrefix(probe) + a_file + " not found as a loose file");
+			Log::Issue(Log::Code::E008_SMPFileMissing, "SMP Editor: " + FsmpPrefix(probe) + a_file + " not found as a loose file");
 			return {};
 		}
 		if (text.substr(0, std::min<std::size_t>(text.size(), 400)).find(kMarker) != std::string::npos) {
@@ -816,11 +816,11 @@ namespace NBCPP::Lab
 		}
 		std::filesystem::create_directories(kSmpBasesDir, ec);
 		std::string err;
-		if (!Util::WriteTextAtomic(path, SmpXml::MarkCopy(text, std::format("{} - copy of your {} ({}), start file for the SMP Lab", kUserMarker, a_file, Now())), err)) {
+		if (!Util::WriteTextAtomic(path, SmpXml::MarkCopy(text, std::format("{} - copy of your {} ({}), start file for the SMP Editor", kUserMarker, a_file, Now())), err)) {
 			Log::Issue(Log::Code::E003_WriteFailed, path.string() + " " + err);
 			return {};
 		}
-		Log::Info("SMP Lab: saved " + a_file + " as base " + name);
+		Log::Info("SMP Editor: saved " + a_file + " as base " + name);
 		return name;
 	}
 
@@ -859,7 +859,7 @@ namespace NBCPP::Lab
 					++restored;
 					ReloadFile(f.armaId, original, [original](bool ok) {
 						if (!ok) {
-							Log::Issue(Log::Code::E009_SMPReloadFailed, "SMP Lab stop: player -> " + original);
+							Log::Issue(Log::Code::E009_SMPReloadFailed, "SMP Editor stop: player -> " + original);
 						}
 					});
 				}
@@ -978,7 +978,7 @@ namespace NBCPP::Lab
 		const auto dir = gt ? OutputGTDir() : OutputHdtDir();
 		std::error_code ec;
 		std::filesystem::create_directories(dir, ec);
-		const auto text = SmpXml::MarkCopy(b.text, std::format("{} - baked by the NBCPP SMP Lab from {} on {}. Remove: NBCPP menu > SMP Lab > Remove baked files", kMarker, b.baseName, Now()));
+		const auto text = SmpXml::MarkCopy(b.text, std::format("{} - baked by the NBCPP SMP Editor from {} on {}. Remove: NBCPP menu > SMP Editor > Remove baked files", kMarker, b.baseName, Now()));
 		// keep earlier bakes (other files / the other profile) in the record
 		auto entries = ReadRecord(BakeRecord());
 		std::erase_if(entries, [&](const BakeEntry& e) {
@@ -1002,14 +1002,14 @@ namespace NBCPP::Lab
 			names2 += (names2.empty() ? "" : " + ") + n;
 		}
 		std::ostringstream record;
-		record << "# " << kMarker << " - files the NBCPP SMP Lab baked into this folder (name|hash|base|folder)\n";
+		record << "# " << kMarker << " - files the NBCPP SMP Editor baked into this folder (name|hash|base|folder)\n";
 		for (auto& e : entries) {
 			record << e.name << "|" << e.hash << "|" << e.base << "|" << (e.gt ? "gt" : "smp") << "\n";
 		}
 		std::string err;
 		std::filesystem::create_directories(BakeRecord().parent_path(), ec);
 		Util::WriteTextAtomic(BakeRecord(), record.str(), err);
-		Log::Info(std::format("SMP Lab: baked {} into {}", names2, Config().outputFolder));
+		Log::Info(std::format("SMP Editor: baked {} into {}", names2, Config().outputFolder));
 		msg = written ? std::format("Baked {} into your output folder. RESTART the game to use it (MO2 sees new files only after a restart); "
 		                            "'NBCPP Output' must be at the bottom of MO2's left list.", names2) :
 		                "Nothing baked - see NBCPP.log.";
@@ -1017,7 +1017,7 @@ namespace NBCPP::Lab
 			msg += " Check: " + b.warnings.front();
 		}
 		if (written) {
-			Backup::Request(Backup::Trigger::Bake, "SMP Lab bake " + names2);
+			Backup::Request(Backup::Trigger::Bake, "SMP Editor bake " + names2);
 		}
 		NBCPP_TRY_END("Lab::Bake")
 		return msg.empty() ? "Bake failed - see NBCPP.log" : msg;
@@ -1052,7 +1052,7 @@ namespace NBCPP::Lab
 		if (Util::ReadFirstLine(BakeRecord()).find(kMarker) != std::string::npos) {
 			std::filesystem::remove(BakeRecord(), ec);
 		}
-		Log::Info(std::format("SMP Lab: removed {} baked file(s)", removed));
+		Log::Info(std::format("SMP Editor: removed {} baked file(s)", removed));
 		return std::format("Removed {} baked file(s){}. Restart the game to use your normal files again.", removed, kept ? std::format(" ({} other file(s) left alone)", kept) : "");
 	}
 
@@ -1120,7 +1120,7 @@ namespace NBCPP::Lab
 			a_msg = "Could not save: " + err;
 			return false;
 		}
-		a_msg = "Saved SMP Lab settings '" + name + "' (NBCPP\\SmpLab - survives updates).";
+		a_msg = "Saved SMP Editor settings '" + name + "' (NBCPP\\SmpLab - survives updates).";
 		return true;
 	}
 

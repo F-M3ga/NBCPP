@@ -36,6 +36,7 @@ namespace NBCPP::UI
 		// ------------------------------------------------------------ help texts (NBCPP/Help/*.txt)
 		std::map<std::string, std::string> g_paramHelp;  // lower case param -> text
 		std::vector<std::string> g_guide;
+		std::vector<std::string> g_guideFull;  // GuideFull.txt: every detail (Help > Full guide)
 		bool g_helpLoaded{ false };
 
 		void LoadHelp()
@@ -61,6 +62,29 @@ namespace NBCPP::UI
 					line.pop_back();
 				}
 				g_guide.push_back(line);
+			}
+			g_guideFull.clear();
+			std::ifstream gf(kHelpDir / "GuideFull.txt");
+			while (std::getline(gf, line)) {
+				if (!line.empty() && line.back() == '\r') {
+					line.pop_back();
+				}
+				g_guideFull.push_back(line);
+			}
+		}
+
+		void RenderGuideLines(const std::vector<std::string>& a_lines)
+		{
+			for (auto& l : a_lines) {
+				if (l.rfind("# ", 0) == 0) {
+					SeparatorText(l.substr(2).c_str());
+				} else if (l.rfind("- ", 0) == 0) {
+					BulletText("%s", l.substr(2).c_str());
+				} else if (l.empty()) {
+					Spacing();
+				} else {
+					TextWrapped("%s", l.c_str());
+				}
 			}
 		}
 
@@ -155,11 +179,11 @@ namespace NBCPP::UI
 			}
 			TextDisabled("Last apply: %s", last.c_str());
 			if (Log::ErrorCount() > 0) {
-				TextColored(kRed, "%d error(s) - see the Status tab.", Log::ErrorCount());
+				TextColored(kRed, "%d error(s) - see the Settings tab.", Log::ErrorCount());
 			}
 		}
 
-		// ------------------------------------------------------------ NPC picking (shared by NPC + Inspect tab)
+		// ------------------------------------------------------------ NPC picking (shared by NPC + Troubleshoot: Inspect Body Physics tab)
 		Game::ActorInfo g_target;
 		bool g_hasTarget{ false };
 		int g_pendingPick{ 0 };  // 1 player, 2 console
@@ -255,9 +279,10 @@ namespace NBCPP::UI
 				if (Store::IsRuntimeKey(g_target.key)) {
 					TextColored(kYellow, "Spawned NPC: an assignment only works in the current save.");
 				}
-				TextDisabled("(none) = not assigned: rules (Rules tab) or your normal physics decide.");
+				TextDisabled("(none) = not assigned: rules (Advanced Distribute Preset Rules tab) or your normal physics decide.");
 				// which engine moves each region right now (checked in the background, refreshed every 10 s)
 				const auto engines = Inspect::EnginesFor(g_target.key, 10.0f);
+				const bool adv = UI::AdvancedOn();
 				for (auto& region : Config().regions) {
 					PushID(region.name.c_str());
 					auto it = store.npcs.find(g_target.key);  // looked up again: Assign below may change the map
@@ -301,65 +326,79 @@ namespace NBCPP::UI
 						if (IsItemHovered()) {
 							SetTooltip("%s", eng == "CBPC" ? "CBPC moves this region now: the [CBPC] part of the preset counts." :
 							                 eng == "SMP" ? "SMP moves this region now: the [SMP] part of the preset counts." :
-							                 eng == "CBPC + SMP" ? "Both move this region: both parts of the preset count. If it twitches they fight (Inspect tab)." :
+							                 eng == "CBPC + SMP" ? "Both move this region: both parts of the preset count. If it twitches they fight (Troubleshoot: Inspect Body Physics tab)." :
 							                 eng == "none" ? "Nothing moves this region on this character (no CBPC nodes, no SMP bones)." :
 							                                 "Checking which engine moves this region...");
 						}
 						// 1.5: engine per region
-						SameLine();
 						const auto blocked = Engine::Blocked(region.name);
 						int mode = Engine::Get(g_target.key, region.name);
-						SetNextItemWidth(110.0f);
-						BeginDisabled(!blocked.empty());
-						if (BeginCombo("##engine", blocked.empty() ? Engine::ModeName(mode) : "by SPS")) {
-							for (int m = 0; m < Engine::kModeCount; ++m) {
-								if (Selectable(Engine::ModeName(m), m == mode)) {
-									Engine::Set(g_target.key, region.name, m);
-									if (m == Engine::kSmpOnly || m == Engine::kCbpcOnly) {
-										Inspect::EnginesFor(g_target.key, 0.0f);  // label refresh
+						if (!adv) {
+							// simple view: no engine / SMP-preset pickers; only show a setting that is not the default
+							if (mode != Engine::kAuto && blocked.empty()) {
+								SameLine();
+								TextDisabled("[%s]", Engine::ModeName(mode));
+							}
+							if (auto n = store.npcs.find(g_target.key); n != store.npcs.end()) {
+								if (auto sp = n->second.smpPresets.find(region.name); sp != n->second.smpPresets.end() && !sp->second.empty()) {
+									SameLine();
+									TextDisabled("[SMP: %s]", sp->second.c_str());
+								}
+							}
+						} else {
+							SameLine();
+							SetNextItemWidth(110.0f);
+							BeginDisabled(!blocked.empty());
+							if (BeginCombo("##engine", blocked.empty() ? Engine::ModeName(mode) : "by SPS")) {
+								for (int m = 0; m < Engine::kModeCount; ++m) {
+									if (Selectable(Engine::ModeName(m), m == mode)) {
+										Engine::Set(g_target.key, region.name, m);
+										if (m == Engine::kSmpOnly || m == Engine::kCbpcOnly) {
+											Inspect::EnginesFor(g_target.key, 0.0f);  // label refresh
+										}
 									}
-								}
-								if (IsItemHovered()) {
-									SetTooltip("%s", Engine::ModeHelp(m));
-								}
-							}
-							EndCombo();
-						}
-						EndDisabled();
-						if (IsItemHovered()) {
-							SetTooltip("%s", blocked.empty() ? "Engine for this region on this character (Auto = as your body / xml set it up)." : blocked.c_str());
-						}
-						if (mode == Engine::kSmpOnly && engines && eng == "CBPC") {
-							SameLine();
-							TextColored(kYellow, "no SMP bones here");
-						}
-						// 1.5: separate SMP preset (only useful where SMP moves the region)
-						std::string smpCur;
-						if (auto n = store.npcs.find(g_target.key); n != store.npcs.end()) {
-							if (auto sp = n->second.smpPresets.find(region.name); sp != n->second.smpPresets.end()) {
-								smpCur = sp->second;
-							}
-						}
-						if (eng.find("SMP") != std::string::npos || !smpCur.empty()) {
-							SameLine();
-							SetNextItemWidth(170.0f);
-							if (BeginCombo("##smppreset", smpCur.empty() ? "SMP: same" : ("SMP: " + smpCur).c_str())) {
-								if (Selectable("same as the preset", smpCur.empty())) {
-									store.AssignSmp(g_target.key, g_target.name, region.name, "");
-									Apply::NotifyEdited();
-								}
-								for (auto& name : lib.Names(region.name)) {
-									if (Selectable(name.c_str(), name == smpCur)) {
-										store.AssignSmp(g_target.key, g_target.name, region.name, name);
-										Apply::NotifyEdited();
+									if (IsItemHovered()) {
+										SetTooltip("%s", Engine::ModeHelp(m));
 									}
 								}
 								EndCombo();
 							}
+							EndDisabled();
 							if (IsItemHovered()) {
-								SetTooltip("Use the [SMP] part of another preset for this region (the [CBPC] part still comes from the preset on the left). 'same' = one preset for both.");
+								SetTooltip("%s", blocked.empty() ? "Engine for this region on this character (Auto = as your body / xml set it up)." : blocked.c_str());
 							}
-						}
+							if (mode == Engine::kSmpOnly && engines && eng == "CBPC") {
+								SameLine();
+								TextColored(kYellow, "no SMP bones here");
+							}
+							// 1.5: separate SMP preset (only useful where SMP moves the region)
+							std::string smpCur;
+							if (auto n = store.npcs.find(g_target.key); n != store.npcs.end()) {
+								if (auto sp = n->second.smpPresets.find(region.name); sp != n->second.smpPresets.end()) {
+									smpCur = sp->second;
+								}
+							}
+							if (eng.find("SMP") != std::string::npos || !smpCur.empty()) {
+								SameLine();
+								SetNextItemWidth(170.0f);
+								if (BeginCombo("##smppreset", smpCur.empty() ? "SMP: same" : ("SMP: " + smpCur).c_str())) {
+									if (Selectable("same as the preset", smpCur.empty())) {
+										store.AssignSmp(g_target.key, g_target.name, region.name, "");
+										Apply::NotifyEdited();
+									}
+									for (auto& name : lib.Names(region.name)) {
+										if (Selectable(name.c_str(), name == smpCur)) {
+											store.AssignSmp(g_target.key, g_target.name, region.name, name);
+											Apply::NotifyEdited();
+										}
+									}
+									EndCombo();
+								}
+								if (IsItemHovered()) {
+									SetTooltip("Use the [SMP] part of another preset for this region (the [CBPC] part still comes from the preset on the left). 'same' = one preset for both.");
+								}
+							}
+						}  // advanced view
 					}
 					it = store.npcs.find(g_target.key);
 					if (it != store.npcs.end() && it->second.regions.count(region.name)) {
@@ -370,7 +409,13 @@ namespace NBCPP::UI
 						}
 						SameLine();
 						const auto label = std::format("Sliders for this NPC{}###tweak", tweak.IsNeutral() ? "" : " (changed)");
-						if (TreeNode(label.c_str())) {
+						if (!adv) {
+							if (!tweak.IsNeutral()) {
+								TextDisabled("[sliders changed]");
+							} else {
+								NewLine();
+							}
+						} else if (TreeNode(label.c_str())) {
 							bool ch = false;
 							TextDisabled("Only for %s, on top of %s. The preset itself is not changed.", g_target.name.c_str(), current.c_str());
 							SeparatorText(CbpcLabel(region.name).c_str());
@@ -386,6 +431,7 @@ namespace NBCPP::UI
 					}
 					PopID();
 				}
+				UI::AdvancedHint("engine per region, separate SMP preset, sliders per NPC");
 				if (store.npcs.count(g_target.key)) {
 					if (Button("Clear all regions for this NPC")) {
 						store.Unmanage(g_target.key);
@@ -1324,6 +1370,9 @@ namespace NBCPP::UI
 		void __stdcall RenderPresets()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Edit CBPC Presets: make and edit your own physics presets (bounce, collision, SMP) per body region. Not needed if the shipped presets are fine for you.")) {
+				return;
+			}
 			auto& store = Store::Get();
 			std::lock_guard g(store.lock);
 			EnsureLoaded();
@@ -1605,13 +1654,16 @@ namespace NBCPP::UI
 		void __stdcall RenderRules()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Advanced Distribute Preset Rules: give presets to groups of NPCs by race, faction, weight, keyword ... For most people Simple Distribute Presets does this more easily.")) {
+				return;
+			}
 			auto& store = Store::Get();
 			std::lock_guard g(store.lock);
 			EnsureLoaded();
 			auto& lib = PresetLibrary::Get();
 
 			TextWrapped("Rules give presets to many NPCs at once (e.g. all women in heavy armor factions, all Nords, everybody heavier than 70). "
-						"An NPC assignment (NPCs tab) always wins over rules. Of several matching rules the highest priority wins per region.");
+						"An NPC assignment (Assign NPC Preset Directly tab) always wins over rules. Of several matching rules the highest priority wins per region.");
 			if (!Config().rulesEnabled) {
 				TextColored(kYellow, "Rules are off in settings.");
 			}
@@ -1737,7 +1789,7 @@ namespace NBCPP::UI
 				ch |= ListInput("Races", g_races, sizeof(g_races), r.races, "Race names (e.g. Nord, Imperial) or Plugin.esp|FormID, comma separated. Any of them. + = pick from your game.", kPickRaces);
 				ch |= ListInput("Factions", g_factions, sizeof(g_factions), r.factions, "Plugin.esp|FormID, comma separated. Member of any of them. + = pick from your game.", kPickFactions);
 				ch |= ListInput("Keywords", g_keywords, sizeof(g_keywords), r.keywords, "Keyword editor IDs (e.g. ActorTypeNPC) or Plugin.esp|FormID. NPC or its race has any of them. + = pick.", kPickKeywords);
-				ch |= ListInput("NPCs", g_ruleNpcs, sizeof(g_ruleNpcs), r.npcs, "Specific NPC references: Plugin.esp|FormID (the ID shown in the NPCs tab). + = characters near you.", kPickNpcs);
+				ch |= ListInput("NPCs", g_ruleNpcs, sizeof(g_ruleNpcs), r.npcs, "Specific NPC references: Plugin.esp|FormID (the ID shown in the Assign NPC Preset Directly tab). + = characters near you.", kPickNpcs);
 				ch |= ListInput("Actor bases", g_bases, sizeof(g_bases), r.actorBases, "NPC base records: Plugin.esp|FormID. Catches every copy of a generic NPC. + = bases of characters near you.", kPickBases);
 
 				SeparatorText("Body (checked while playing)");
@@ -1842,6 +1894,9 @@ namespace NBCPP::UI
 		void __stdcall RenderInspect()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Troubleshoot: Inspect Body Physics shows exactly which mod and which file moves each body part of an NPC. For finding conflicts.")) {
+				return;
+			}
 			auto& store = Store::Get();
 			{
 				std::lock_guard g(store.lock);
@@ -1971,6 +2026,9 @@ namespace NBCPP::UI
 		void __stdcall RenderSettings()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Settings: priorities, delays, debug log and the full status of NBCPP. Turning NBCPP on / off is also on the Dashboard.")) {
+				return;
+			}
 			auto& store = Store::Get();
 			std::lock_guard g(store.lock);
 			EnsureLoaded();
@@ -2112,16 +2170,11 @@ namespace NBCPP::UI
 				TextColored(kYellow, "Help\\Guide.txt not found (Data\\SKSE\\Plugins\\NBCPP\\Help).");
 				return;
 			}
-			for (auto& l : g_guide) {
-				if (l.rfind("# ", 0) == 0) {
-					SeparatorText(l.substr(2).c_str());
-				} else if (l.rfind("- ", 0) == 0) {
-					BulletText("%s", l.substr(2).c_str());
-				} else if (l.empty()) {
-					Spacing();
-				} else {
-					TextWrapped("%s", l.c_str());
-				}
+			RenderGuideLines(g_guide);  // short: tabs + quick start
+			if (!g_guideFull.empty()) {
+				Spacing();
+				SeparatorText("Full guide - every detail, so you do not need Nexus");
+				RenderGuideLines(g_guideFull);
 			}
 			NBCPP_TRY_END("UI Help")
 		}
@@ -2200,6 +2253,69 @@ namespace NBCPP::UI
 		return "Report written to Data\\SKSE\\Plugins\\NBCPP\\Report.txt (MO2: Overwrite).";
 	}
 
+	namespace
+	{
+		std::map<std::string, PageFn> g_pages;
+		// id -> tab name, in menu order
+		const std::pair<const char*, const char*> kPageOrder[] = {
+			{ "dashboard", "Dashboard" },
+			{ "npcs", "Assign NPC Preset Directly" },
+			{ "distribute", "Simple Distribute Presets" },
+			{ "rules", "Advanced Distribute Preset Rules" },
+			{ "presets", "Edit CBPC Presets" },
+			{ "shape", "Adaptive Physics to Shape" },
+			{ "lab", "SMP Editor" },
+			{ "gt", "Softbody and OStim" },
+			{ "troubleshoot", "Troubleshoot: Simple Info" },
+			{ "selftest", "Troubleshoot: Self Tests" },
+			{ "inspect", "Troubleshoot: Inspect Body Physics" },
+			{ "performance", "Performance" },
+			{ "backups", "Backups" },
+			{ "settings", "Settings" },
+			{ "help", "Help" },
+		};
+	}
+
+	void AddPage(const char* a_id, PageFn a_fn)
+	{
+		g_pages[a_id] = a_fn;
+	}
+
+	bool AdvancedOn()
+	{
+		return Config().showAdvanced;
+	}
+
+	void AdvancedToggle()
+	{
+		auto& cfg = Config();
+		if (Checkbox("Show advanced settings", &cfg.showAdvanced)) {
+			std::string msg;
+			SaveUserSettings(msg);
+		}
+		SameLine();
+		TextDisabled(cfg.showAdvanced ? "(everything is shown)" : "(off = only the basics)");
+	}
+
+	bool AdvancedPage(const char* a_intro)
+	{
+		if (AdvancedOn()) {
+			return true;
+		}
+		TextWrapped("%s", a_intro);
+		Spacing();
+		TextColored(kGrey, "This is an advanced page. You do not need it for normal use.");
+		AdvancedToggle();
+		return false;
+	}
+
+	void AdvancedHint(const char* a_what)
+	{
+		if (!AdvancedOn()) {
+			TextDisabled("More options (%s): tick 'Show advanced settings' on the Dashboard.", a_what);
+		}
+	}
+
 	void Register()
 	{
 		if (!SKSEMenuFramework::IsInstalled()) {
@@ -2207,18 +2323,30 @@ namespace NBCPP::UI
 			return;
 		}
 		SKSEMenuFramework::SetSection("NBCPP");
-		// every tab says if it is for everybody (Simple) or for fine tuning (Advanced); all tabs stay available
-		RegisterExtras();  // Dashboard (Simple)
+		// collect every page, then add them in the order a player uses them
+		AddPage("npcs", RenderNpcs);
+		AddPage("presets", RenderPresets);
+		AddPage("rules", RenderRules);
+		AddPage("inspect", RenderInspect);
+		AddPage("settings", RenderSettings);
+		AddPage("help", RenderHelp);
+		RegisterExtras();
+		RegisterExtras2();
+		RegisterLab();
 		RegisterQuickDistribute();
-		SKSEMenuFramework::AddSectionItem("NPCs (Simple)", RenderNpcs);
-		SKSEMenuFramework::AddSectionItem("Presets (Advanced)", RenderPresets);
-		SKSEMenuFramework::AddSectionItem("Rules (Advanced)", RenderRules);
-		SKSEMenuFramework::AddSectionItem("Inspect (Advanced)", RenderInspect);
-		RegisterExtras2();  // Shape (Advanced), GT & Scenes (Advanced), Self-test (Simple)
-		RegisterLab();      // SMP Lab (Advanced), Troubleshoot (Simple)
 		RegisterPerformanceBackups();
-		SKSEMenuFramework::AddSectionItem("Settings & Status (Advanced)", RenderSettings);
-		SKSEMenuFramework::AddSectionItem("Help (Simple)", RenderHelp);
+		for (auto& [id, title] : kPageOrder) {
+			if (auto it = g_pages.find(id); it != g_pages.end()) {
+				SKSEMenuFramework::AddSectionItem(title, it->second);
+				g_pages.erase(it);
+			} else {
+				Log::Info(std::string("Menu: page '") + id + "' missing");
+			}
+		}
+		for (auto& [id, fn] : g_pages) {  // a page not in the list still shows up (at the end)
+			SKSEMenuFramework::AddSectionItem(id, fn);
+		}
+		g_pages.clear();
 		Log::Info("Menu registered in SKSE Menu Framework");
 	}
 }

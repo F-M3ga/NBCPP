@@ -421,7 +421,7 @@ namespace NBCPP::SMP
 					const auto now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 					if (now - g_lastStaleFix.load() > 30) {
 						g_lastStaleFix = now;
-						Log::Info("SMP: an SMP Lab test file was still on your character after the Lab stopped - putting the original back");
+						Log::Info("SMP: an SMP Editor test file was still on your character after the Lab stopped - putting the original back");
 						Scheduler::Schedule("lab:stale", 1.0f, []() { Lab::StopLive(); });
 					}
 				}

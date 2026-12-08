@@ -30,7 +30,7 @@ namespace NBCPP::Notify
 		std::string ToIni(const Settings& s)
 		{
 			std::ostringstream o;
-			o << "; " << kUserMarker << " - NBCPP notifications (menu: Troubleshoot > Notifications). Survives updates.\n";
+			o << "; " << kUserMarker << " - NBCPP notifications (menu: Troubleshoot: Simple Info > Notifications). Survives updates.\n";
 			o << "[Notify]\nEnabled = " << Bool(s.enabled) << "\nAudience = " << (s.audience == kPlayer ? "Player" : s.audience == kEveryone ? "Everyone" : "PlayerAndFollowers")
 			  << "\nMaxPerWindow = " << s.maxPerWindow << "\nWindowSeconds = " << Util::FormatFloat(s.windowSeconds) << "\nLogOnly = " << Bool(s.logOnly)
 			  << "\nShowSource = " << Bool(s.showSource) << "\nPresetDelay = " << Util::FormatFloat(s.presetDelay) << "\n\n[Types]\n";
@@ -128,7 +128,7 @@ namespace NBCPP::Notify
 				reschedule = g_bundled > 0;
 			}
 			if (bundled > 0) {
-				ShowOnScreen(std::format("NBCPP: +{} more (see Troubleshoot > Notifications)", bundled));
+				ShowOnScreen(std::format("NBCPP: +{} more (see Troubleshoot: Simple Info > Notifications)", bundled));
 			}
 			for (auto& s : show) {
 				ShowOnScreen(s);

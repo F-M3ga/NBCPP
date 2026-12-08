@@ -108,10 +108,21 @@ namespace NBCPP::Util
 
 	std::string FormatFloat(float v)
 	{
-		if (v == 0.0f) {
+		// Always plain decimals with a '.', never "1e-04" / "1e+05": CBPC does not read exponents
+		if (!std::isfinite(v)) {
+			return "0";
+		}
+		auto s = std::format("{:.6f}", v);
+		while (!s.empty() && s.back() == '0') {
+			s.pop_back();
+		}
+		if (!s.empty() && s.back() == '.') {
+			s.pop_back();
+		}
+		if (s.empty() || s == "-0") {
 			return "0";  // avoids "-0"
 		}
-		return std::format("{}", v);
+		return s;
 	}
 
 	std::string SafeName(const std::string& a_name)

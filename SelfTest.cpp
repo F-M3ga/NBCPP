@@ -167,7 +167,7 @@ namespace NBCPP::SelfTest
 		{
 			const auto s = Shape::Get();
 			if (!s.enabled) {
-				Add("Shape", "Shape mode", State::Skip, "Off (Dashboard / Shape page).");
+				Add("Shape", "Shape mode", State::Skip, "Off (Dashboard / Adaptive Physics to Shape tab).");
 			} else {
 				Add("Shape", "Shape mode", State::Pass, Shape::Status());
 			}
@@ -250,7 +250,7 @@ namespace NBCPP::SelfTest
 			}
 			Add("OStim", "OStim", State::Pass, det);
 			const auto sc = Scenes::Get();
-			Add("OStim", "Integration", sc.enabled ? State::Pass : State::Skip, sc.enabled ? "On." : "Off (GT & Scenes page).");
+			Add("OStim", "Integration", sc.enabled ? State::Pass : State::Skip, sc.enabled ? "On." : "Off (Softbody and OStim tab).");
 			std::string last;
 			const int n = Scenes::EventsSeen(&last);
 			Add("OStim", "Scene events received", n > 0 ? State::Pass : State::Warn,
@@ -296,7 +296,7 @@ namespace NBCPP::SelfTest
 			Add("NBCPP", "Hotkeys", clash.empty() ? State::Pass : State::Fail, clash.empty() ? std::format("{} bound, no clash.", used.size()) : clash);
 			Add("NBCPP", "SPS", Env::SPSLoaded() ? State::Pass : State::Skip, Env::SPSLoaded() ? "Found - the soft schlong SMP is left to SPS." : "Not installed.");
 			const auto out = Lab::OutputFolderProblem();
-			Add("NBCPP", "SMP Lab output folder", out.empty() ? State::Pass : State::Skip, out.empty() ? "Ready for Bake." : "Only needed for Bake: " + out);
+			Add("NBCPP", "SMP Editor output folder", out.empty() ? State::Pass : State::Skip, out.empty() ? "Ready for Bake." : "Only needed for Bake: " + out);
 			for (auto& f : Diag::CheckSetup()) {
 				if (f.level == Diag::Level::Warn || f.level == Diag::Level::Bad) {
 					Add("Setup", "Setup check", FromLevel(f.level), f.text);
@@ -365,17 +365,17 @@ namespace NBCPP::SelfTest
 			// Backups
 			const auto bs = Backup::Get();
 			if (!bs.enabled) {
-				Add("Backups", "Automatic backups", State::Skip, "Off (Backups page).");
+				Add("Backups", "Automatic backups", State::Skip, "Off (Backups tab).");
 			} else {
 				Add("Backups", "Automatic backups", Backup::UsesOutputFolder() ? State::Pass : State::Warn,
-					Backup::UsesOutputFolder() ? Backup::Status() : "On, but no usable output folder: backups go to NBCPP\\Backups (MO2 Overwrite). Set an empty output mod (SMP Lab page).");
+					Backup::UsesOutputFolder() ? Backup::Status() : "On, but no usable output folder: backups go to NBCPP\\Backups (MO2 Overwrite). Set an empty output mod (SMP Editor tab).");
 			}
 			// Notifications
 			Add("Notifications", "On-screen messages", State::Pass, Notify::Status());
 			// 1.5
 			Add("Futa", "Detected futa characters", State::Pass, std::format("{} known (female + schlong bones, found when they load)", Futa::Count()));
 			Add("Engine per region", "Overrides", State::Pass,
-				Engine::Count() ? std::format("{} character(s) with an engine override (NPCs tab){}", Engine::Count(), Env::SPSLoaded() ? "; the schlong stays with Schlong Physics Swapper" : "") :
+				Engine::Count() ? std::format("{} character(s) with an engine override (Assign NPC Preset Directly tab){}", Engine::Count(), Env::SPSLoaded() ? "; the schlong stays with Schlong Physics Swapper" : "") :
 				                  std::string("none (all regions Auto)"));
 		}
 	}
@@ -488,7 +488,7 @@ namespace NBCPP::SelfTest
 			msg = Shape::PreviewExtreme(a_actor, a_id == "shape_large", 8.0f);
 		} else if (a_id == "measure") {
 			Shape::MeasureNow(a_actor);
-			msg = "Measuring " + name + " - see the Shape page (Measured characters) in a moment.";
+			msg = "Measuring " + name + " - see the Adaptive Physics to Shape tab (Measured characters) in a moment.";
 		} else if (a_id == "ultra") {
 			const auto problem = GT::UltraProblem();
 			if (!problem.empty()) {

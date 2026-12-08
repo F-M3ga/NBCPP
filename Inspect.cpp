@@ -20,7 +20,7 @@ namespace NBCPP::Inspect
 	{
 		std::mutex g_lock;
 		Report g_report;
-		Report g_side;  // quiet report for the NPCs tab "Current:" labels (does not disturb the Inspect page)
+		Report g_side;  // quiet report for the Assign NPC Preset Directly tab "Current:" labels (does not disturb the Troubleshoot: Inspect Body Physics tab)
 		struct EngineEntry
 		{
 			std::map<std::string, std::string> engines;
@@ -290,7 +290,7 @@ namespace NBCPP::Inspect
 				rep.notes.push_back("Futa (female with schlong bones): Schlong (Genitals) presets apply; rules / groups can filter futa.");
 			}
 			for (auto& [region, mode] : Engine::For(a_key)) {
-				rep.notes.push_back(std::format("{}: engine set to '{}' for this character (NPCs tab).", RegionLabel(region), Engine::ModeName(mode)));
+				rep.notes.push_back(std::format("{}: engine set to '{}' for this character (Assign NPC Preset Directly tab).", RegionLabel(region), Engine::ModeName(mode)));
 			}
 			if (Perf::IsCulled(actor->GetFormID())) {
 				rep.notes.push_back("Performance: this character is far away - its physics are switched off (culling) until you come closer.");

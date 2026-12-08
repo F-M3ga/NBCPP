@@ -51,6 +51,8 @@ namespace NBCPP
 		bool labKeepLive{ true };       // re-apply the live SMP Lab tuning after loading a save
 		bool labInvertUpDown{ false };  // swap up / down of the SMP Lab sliders (meshes with a flipped X axis)
 		bool labWatchdog{ true };       // put the live tuning back when SPS / an equip switches the file back
+		// [UI]
+		bool showAdvanced{ false };     // menu: show the advanced settings (off = only the basics)
 
 		std::vector<Region> regions;
 

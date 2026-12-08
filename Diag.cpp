@@ -105,7 +105,7 @@ namespace NBCPP::Diag
 	{
 		const auto head = a_text.substr(0, std::min<std::size_t>(a_text.size(), 600));
 		if (head.find(kMarker) != std::string::npos) {
-			return head.find("SMP Lab") != std::string::npos ? "NBCPP SMP Lab file" : "NBCPP file";
+			return head.find("SMP Editor") != std::string::npos ? "NBCPP SMP Editor file" : "NBCPP file";
 		}
 		bool lag = false;
 		float maxDamp = 0.0f;
@@ -194,7 +194,7 @@ namespace NBCPP::Diag
 		}
 		if (shaky) {
 			out.push_back({ Level::Warn, std::format("{} joint(s) with damping much higher than the bone's inertia (worst x{:.0f}, {}). "
-													 "Light bones with strong damping tremble every frame - SMP Lab: raise Inertia or lower Damping, or use a GT-style base.",
+													 "Light bones with strong damping tremble every frame - SMP Editor: raise Inertia or lower Damping, or use a GT-style base.",
 											 shaky, worst, example) });
 		}
 
@@ -233,7 +233,7 @@ namespace NBCPP::Diag
 			out.push_back({ Level::Warn, std::format("schlong bone masses differ a lot ({} .. {}) - the heavy bone yanks the light ones.", Fmt(mn), Fmt(mx)) });
 		}
 		if (gravCount && gravZero == gravCount) {
-			out.push_back({ Level::Info, "gravity 0 on every schlong bone - it does not hang by itself, only springs (SMP Lab: Gravity 0.5-0.8 for more sag)." });
+			out.push_back({ Level::Info, "gravity 0 on every schlong bone - it does not hang by itself, only springs (SMP Editor: Gravity 0.5-0.8 for more sag)." });
 		}
 
 		// collision
@@ -407,7 +407,7 @@ namespace NBCPP::Diag
 		if (Shape::ShapePhysicsPresent()) {
 			const auto ss = Shape::Get();
 			out.push_back({ ss.enabled && !ss.yieldToShapePhysics ? Level::Warn : Level::Info,
-				ss.enabled && !ss.yieldToShapePhysics ? "The Shape Physics mod is installed and NBCPP shape mode also drives breasts/butt/belly/thighs - both change the same physics (twitches). Turn on 'Leave ... to the Shape Physics mod' (Shape > Advanced) or disable one."
+				ss.enabled && !ss.yieldToShapePhysics ? "The Shape Physics mod is installed and NBCPP shape mode also drives breasts/butt/belly/thighs - both change the same physics (twitches). Turn on 'Leave ... to the Shape Physics mod' (Adaptive Physics to Shape > Advanced) or disable one."
 													 : "The Shape Physics mod is installed: NBCPP leaves its zones (breasts, butt, belly, thighs) to it. Do not also give those zones NBCPP SMP presets on the same characters." });
 		}
 		if (Shape::Get().enabled && Shape::CbpcApiState() == 0) {
@@ -601,9 +601,9 @@ namespace NBCPP::Diag
 			if (r.phases.size() >= 2) {
 				const auto& b = r.phases[1];
 				if (a.jitter && !b.jitter) {
-					v = "TREMBLING COMES FROM SMP (the physics xml): it stops when SMP is off. Fix it in the SMP Lab (raise Inertia / lower Damping, or a GT-style base like NBCPP_Schlong_Stable_6of6).";
+					v = "TREMBLING COMES FROM SMP (the physics xml): it stops when SMP is off. Fix it in the SMP Editor (raise Inertia / lower Damping, or a GT-style base like NBCPP_Schlong_Stable_6of6).";
 				} else if (a.jitter && b.jitter) {
-					v = "Still trembling with SMP off: not the SMP xml. Look at CBPC (erect / UBEPS config, Inspect tab), the animation or the mesh.";
+					v = "Still trembling with SMP off: not the SMP xml. Look at CBPC (erect / UBEPS config, Troubleshoot: Inspect Body Physics tab), the animation or the mesh.";
 				} else if (b.jitter) {
 					v = "Trembling only with SMP off - CBPC or the animation moves it.";
 				} else {
@@ -870,7 +870,7 @@ namespace NBCPP::Diag
 		out << "\n[Jitter meter]\n";
 		auto j = LastJitter();
 		if (!j.valid) {
-			out << "not run (NBCPP menu > Troubleshoot > Measure trembling, or console: nbcpp jitter ab)\n";
+			out << "not run (NBCPP menu > Troubleshoot: Simple Info > Measure trembling, or console: nbcpp jitter ab)\n";
 		} else {
 			out << j.verdict << "\n";
 			for (auto& p : j.phases) {
@@ -881,7 +881,7 @@ namespace NBCPP::Diag
 			}
 		}
 
-		out << "\n[SMP Lab]\n";
+		out << "\n[SMP Editor]\n";
 		auto s = Lab::Get();
 		out << "file " << s.file << ", base " << (s.base.empty() ? "(game file)" : s.base) << ", live " << (Lab::LiveActive() ? "ON" : "off") << "\n";
 		out << Lab::LiveStatus() << "\n";

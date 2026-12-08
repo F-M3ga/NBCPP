@@ -1,4 +1,4 @@
-// SKSE Menu Framework pages "SMP Lab" and "Troubleshoot".
+// SKSE Menu Framework pages "SMP Editor" and "Troubleshoot".
 #include "UI.h"
 #include "Config.h"
 #include "Data.h"
@@ -253,6 +253,9 @@ namespace NBCPP::UI
 		void __stdcall RenderLab()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("SMP Editor: tune one SMP physics file (for example the soft schlong) live on your character and bake it.")) {
+				return;
+			}
 			if (!g_listsLoaded) {
 				LoadLists();
 			}
@@ -267,7 +270,7 @@ namespace NBCPP::UI
 			TextWrapped("Tune one SMP physics file (e.g. the soft schlong) live on your character, then Bake it so SPS and every NPC use it. "
 						"NBCPP never changes the original file: live files go to NBCPP\\Live (MO2: Overwrite), baked files only into your own output folder.");
 			if (!Env::FSMPLoaded()) {
-				Wrapped(kRed, "Faster HDT-SMP not found - the SMP Lab needs it.");
+				Wrapped(kRed, "Faster HDT-SMP not found - the SMP Editor needs it.");
 			}
 			Wrapped(Lab::LiveActive() ? kGreen : kGrey, "Live: " + Lab::LiveStatus());
 
@@ -540,7 +543,7 @@ namespace NBCPP::UI
 			if (!g_labMsg.empty()) {
 				Wrapped(kYellow, g_labMsg);
 			}
-			NBCPP_TRY_END("UI SMP Lab")
+			NBCPP_TRY_END("UI SMP Editor")
 		}
 
 		// ------------------------------------------------------------ Troubleshoot
@@ -566,117 +569,122 @@ namespace NBCPP::UI
 				RunChecks();
 			}
 			RenderNotificationsSection();
-			SeparatorText("Trembling / twitching meter (your character)");
-			TextWrapped("Stand still with the schlong visible, start a test and close the menu. The meter records the bones every frame: "
-						"trembling = moving back and forth every frame. The A/B test switches the schlong's SMP off halfway to see who causes it.");
-			BeginDisabled(Diag::JitterRunning());
-			if (Button("Measure trembling (5 s)")) {
-				g_diagMsg = Diag::StartJitter(false);
-			}
-			SameLine();
-			if (Button("A/B test: with and without SMP (10 s)")) {
-				g_diagMsg = Diag::StartJitter(true);
-			}
-			EndDisabled();
-			SameLine();
-			BeginDisabled(!Diag::JitterRunning());
-			if (Button("Stop")) {
-				Diag::StopJitter();
-			}
-			EndDisabled();
-			Wrapped(Diag::JitterRunning() ? kYellow : kGrey, Diag::JitterProgress());
-			auto j = Diag::LastJitter();
-			if (j.valid) {
-				Wrapped(std::any_of(j.phases.begin(), j.phases.end(), [](const Diag::JitterPhase& p) { return p.jitter; }) ? kYellow : kGreen, j.verdict);
-				for (auto& p : j.phases) {
-					PushID(p.label.c_str());
-					TextS(std::format("{}: {:.0f} FPS, {} hitch(es) over 100 ms, worst frame {:.0f} ms{}", p.label, p.fps, p.hitches, p.worstMs, p.jitter ? "  - TREMBLING" : ""));
-					if (BeginTable("jit", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
-						TableSetupColumn("Bone");
-						TableSetupColumn("turn-arounds");
-						TableSetupColumn("move / frame");
-						TableSetupColumn("range");
-						TableHeadersRow();
-						for (auto& b : p.bones) {
-							TableNextRow();
-							TableNextColumn();
-							TextS(b.bone);
-							TableNextColumn();
-							TextColored(b.reversals > 0.4f && b.step > 0.02f ? kYellow : kGreen, "%.0f%%", b.reversals * 100.0f);
-							TableNextColumn();
-							TextS(std::format("{:.3f}", b.step));
-							TableNextColumn();
-							TextS(std::format("{:.2f}", b.range));
+			const bool adv = UI::AdvancedOn();
+			if (adv) {
+				SeparatorText("Trembling / twitching meter (your character)");
+				TextWrapped("Stand still with the schlong visible, start a test and close the menu. The meter records the bones every frame: "
+							"trembling = moving back and forth every frame. The A/B test switches the schlong's SMP off halfway to see who causes it.");
+				BeginDisabled(Diag::JitterRunning());
+				if (Button("Measure trembling (5 s)")) {
+					g_diagMsg = Diag::StartJitter(false);
+				}
+				SameLine();
+				if (Button("A/B test: with and without SMP (10 s)")) {
+					g_diagMsg = Diag::StartJitter(true);
+				}
+				EndDisabled();
+				SameLine();
+				BeginDisabled(!Diag::JitterRunning());
+				if (Button("Stop")) {
+					Diag::StopJitter();
+				}
+				EndDisabled();
+				Wrapped(Diag::JitterRunning() ? kYellow : kGrey, Diag::JitterProgress());
+				auto j = Diag::LastJitter();
+				if (j.valid) {
+					Wrapped(std::any_of(j.phases.begin(), j.phases.end(), [](const Diag::JitterPhase& p) { return p.jitter; }) ? kYellow : kGreen, j.verdict);
+					for (auto& p : j.phases) {
+						PushID(p.label.c_str());
+						TextS(std::format("{}: {:.0f} FPS, {} hitch(es) over 100 ms, worst frame {:.0f} ms{}", p.label, p.fps, p.hitches, p.worstMs, p.jitter ? "  - TREMBLING" : ""));
+						if (BeginTable("jit", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+							TableSetupColumn("Bone");
+							TableSetupColumn("turn-arounds");
+							TableSetupColumn("move / frame");
+							TableSetupColumn("range");
+							TableHeadersRow();
+							for (auto& b : p.bones) {
+								TableNextRow();
+								TableNextColumn();
+								TextS(b.bone);
+								TableNextColumn();
+								TextColored(b.reversals > 0.4f && b.step > 0.02f ? kYellow : kGreen, "%.0f%%", b.reversals * 100.0f);
+								TableNextColumn();
+								TextS(std::format("{:.3f}", b.step));
+								TableNextColumn();
+								TextS(std::format("{:.2f}", b.range));
+							}
+							EndTable();
 						}
-						EndTable();
+						PopID();
+					}
+					TextDisabled("turn-arounds: share of movements that reverse the next frame. Smooth swinging ~0-20%%, trembling 40%%+.");
+				}
+
+				SeparatorText("Schlong physics files the game uses");
+				if (SmallButton("Check again")) {
+					RunChecks();
+				}
+				for (auto& c : g_files) {
+					PushID(c.name.c_str());
+					if (!c.found) {
+						TextDisabled("%s: not found as loose file", c.name.c_str());
+						PopID();
+						continue;
+					}
+					const bool bad = std::any_of(c.findings.begin(), c.findings.end(), [](const Diag::Finding& f) { return f.level >= Diag::Level::Warn; });
+					if (TreeNode(std::format("{}  -  {}  -  {}/6 bones move{}###f", c.name, c.fingerprint, c.gens, bad ? "  (!)" : "").c_str())) {
+						for (auto& f : c.findings) {
+							ShowFinding(f);
+						}
+						TreePop();
 					}
 					PopID();
 				}
-				TextDisabled("turn-arounds: share of movements that reverse the next frame. Smooth swinging ~0-20%%, trembling 40%%+.");
-			}
+				TextDisabled("With MO2 this is the winning file (lowest mod in the list). The SMP Editor can make a fixed copy.");
 
-			SeparatorText("Schlong physics files the game uses");
-			if (SmallButton("Check again")) {
-				RunChecks();
-			}
-			for (auto& c : g_files) {
-				PushID(c.name.c_str());
-				if (!c.found) {
-					TextDisabled("%s: not found as loose file", c.name.c_str());
-					PopID();
-					continue;
+				SeparatorText("FSMP settings");
+				for (auto& f : g_fsmp.findings) {
+					ShowFinding(f);
 				}
-				const bool bad = std::any_of(c.findings.begin(), c.findings.end(), [](const Diag::Finding& f) { return f.level >= Diag::Level::Warn; });
-				if (TreeNode(std::format("{}  -  {}  -  {}/6 bones move{}###f", c.name, c.fingerprint, c.gens, bad ? "  (!)" : "").c_str())) {
-					for (auto& f : c.findings) {
-						ShowFinding(f);
+				if (TreeNode(std::format("Values ({} config file(s))", g_fsmp.files.size()).c_str())) {
+					for (auto& [k, v] : g_fsmp.values) {
+						BulletText("%s = %s", k.c_str(), v.c_str());
 					}
 					TreePop();
 				}
-				PopID();
 			}
-			TextDisabled("With MO2 this is the winning file (lowest mod in the list). The SMP Lab can make a fixed copy.");
-
-			SeparatorText("FSMP settings");
-			for (auto& f : g_fsmp.findings) {
-				ShowFinding(f);
-			}
-			if (TreeNode(std::format("Values ({} config file(s))", g_fsmp.files.size()).c_str())) {
-				for (auto& [k, v] : g_fsmp.values) {
-					BulletText("%s = %s", k.c_str(), v.c_str());
-				}
-				TreePop();
-			}
-
 			SeparatorText("Setup checks");
 			for (auto& f : g_setup) {
 				ShowFinding(f);
 			}
 
-			SeparatorText("Shape mode / GT / OStim");
-			Wrapped(kGrey, Shape::Status());
-			for (auto& b : Shape::Bodies()) {
-				Wrapped(b.status.rfind("ok", 0) == 0 ? kGrey : kYellow, "Body " + b.file + ": " + b.status);
-			}
-			for (auto& f : GT::Checks()) {
-				ShowFinding(f);
-			}
-			{
-				std::string why;
-				if (Scenes::OStimInstalled()) {
-					Wrapped(kGrey, std::format("OStim: integration {} | 3BA SMP switch {} | {}", Scenes::Get().enabled ? "on" : "off",
-										Scenes::SmpSwitchAvailable(&why) ? "available" : "not available (" + why + ")", Scenes::LastStatus()));
-				} else {
-					Wrapped(kGrey, "OStim not installed - scene integration off.");
+			if (adv) {
+				SeparatorText("Shape mode / GT / OStim");
+				Wrapped(kGrey, Shape::Status());
+				for (auto& b : Shape::Bodies()) {
+					Wrapped(b.status.rfind("ok", 0) == 0 ? kGrey : kYellow, "Body " + b.file + ": " + b.status);
 				}
+				for (auto& f : GT::Checks()) {
+					ShowFinding(f);
+				}
+				{
+					std::string why;
+					if (Scenes::OStimInstalled()) {
+						Wrapped(kGrey, std::format("OStim: integration {} | 3BA SMP switch {} | {}", Scenes::Get().enabled ? "on" : "off",
+											Scenes::SmpSwitchAvailable(&why) ? "available" : "not available (" + why + ")", Scenes::LastStatus()));
+					} else {
+						Wrapped(kGrey, "OStim not installed - scene integration off.");
+					}
+				}
+			} else {
+				UI::AdvancedHint("trembling meter, schlong / FSMP files, Shape / GT / OStim status");
 			}
-
 			SeparatorText("Report");
 			if (Button("Write Diagnose.txt")) {
 				std::lock_guard g(Store::Get().lock);
 				g_diagMsg = Diag::WriteDiagnose();
 			}
-			Tip("Everything on this page + SMP Lab state in Data\\SKSE\\Plugins\\NBCPP\\Diagnose.txt (MO2: Overwrite).");
+			Tip("Everything on this page + SMP Editor state in Data\\SKSE\\Plugins\\NBCPP\\Diagnose.txt (MO2: Overwrite).");
 			if (!g_diagMsg.empty()) {
 				Wrapped(kYellow, g_diagMsg);
 			}
@@ -686,7 +694,7 @@ namespace NBCPP::UI
 
 	void RegisterLab()
 	{
-		SKSEMenuFramework::AddSectionItem("SMP Lab (Advanced)", RenderLab);
-		SKSEMenuFramework::AddSectionItem("Troubleshoot (Simple)", RenderTroubleshoot);
+		AddPage("lab", RenderLab);
+		AddPage("troubleshoot", RenderTroubleshoot);
 	}
 }

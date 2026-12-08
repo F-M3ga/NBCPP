@@ -47,7 +47,7 @@ namespace NBCPP::Commands
 				   "  nbcpp presets <Region>       - list presets of a region\n"
 				   "  nbcpp test <Region> [cbpc|smp|both] - switch that region's physics off for 6 seconds\n"
 				   "  nbcpp jitter [ab]            - measure schlong trembling on you (ab = also with SMP off), close the console\n"
-				   "  nbcpp lab apply|stop|bake|status - SMP Lab: live on you / stop / bake into the output folder\n"
+				   "  nbcpp lab apply|stop|bake|status - SMP Editor: live on you / stop / bake into the output folder\n"
 				   "  nbcpp diag                   - write NBCPP\\Diagnose.txt (troubleshooting report)\n"
 				   "  nbcpp shape [player|target|scan|profiles] - shape mode: measure / rescan / rewrite CBPC profiles\n"
 				   "  nbcpp ultra [target]         - GT Ultra body on/off (you or the character in front of you)\n"
@@ -201,7 +201,7 @@ namespace NBCPP::Commands
 			if (sub == "bake") {
 				return Lab::Bake();
 			}
-			std::string out = "SMP Lab: " + Lab::LiveStatus();
+			std::string out = "SMP Editor: " + Lab::LiveStatus();
 			for (auto& l : Lab::BakeStatus()) {
 				out += "\nbaked: " + l;
 			}

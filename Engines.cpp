@@ -358,7 +358,7 @@ namespace NBCPP::Engine
 	std::string ToIni(const std::map<std::string, std::map<std::string, int>>& a_map)
 	{
 		std::ostringstream o;
-		o << "; " << kUserMarker << " - NBCPP engine per region (NPCs tab). Survives updates.\n[Engines]\n";
+		o << "; " << kUserMarker << " - NBCPP engine per region (Assign NPC Preset Directly tab). Survives updates.\n[Engines]\n";
 		for (auto& [key, regions] : a_map) {
 			std::string line;
 			for (auto& [region, mode] : regions) {

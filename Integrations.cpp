@@ -682,7 +682,7 @@ namespace NBCPP
 				}
 				out.push_back({ L::Ok, std::format("GT Ultra available ({} character(s) switched).", n) });
 			}
-			out.push_back({ L::Info, "GT's physics-reset hotkey defaults to ~ (console key). NBCPP has its own reset key (GT & Scenes page)." });
+			out.push_back({ L::Info, "GT's physics-reset hotkey defaults to ~ (console key). NBCPP has its own reset key (Softbody and OStim tab)." });
 			return out;
 		}
 

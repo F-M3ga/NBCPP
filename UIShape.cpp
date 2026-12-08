@@ -142,15 +142,20 @@ namespace NBCPP::UI
 				Scheduler::Schedule("ui:enable", 0.0f, [on]() { g_msg = Apply::SetEnabled(on); });
 			}
 			Tip("Global on/off. Off removes NBCPP's CBPC files and puts your normal setup back.");
+			UI::AdvancedToggle();
+			Tip("Off: the menu only shows what most people need (Assign NPC Preset Directly, Simple Distribute Presets, Performance ...).\nOn: every setting and the (Advanced) pages. Nothing changes in the game - it only shows or hides options.");
+			const bool adv = UI::AdvancedOn();
 
 			SeparatorText("Features - switch on only what you want");
-			TextDisabled("Every feature is independent. Greyed out = the mod it needs is not installed.");
+			TextDisabled(adv ? "Every feature is independent. Greyed out = the mod it needs is not installed." : "The main features. More (Shape, GT, OStim, Rules ...) with 'Show advanced settings'.");
 			if (BeginTable("features", 2, ImGuiTableFlags_SizingStretchSame)) {
 				bool cch = false;
 				// --- presets
-				TableNextColumn();
-				cch |= Checkbox("Rules (presets for groups)", &cfg.rulesEnabled);
-				Tip("Presets by sex, race, faction, weight ... (Rules page). Off = only presets you give to one NPC.");
+				if (adv) {
+					TableNextColumn();
+					cch |= Checkbox("Rules (presets for groups)", &cfg.rulesEnabled);
+					Tip("Presets by sex, race, faction, weight ... (Advanced Distribute Preset Rules tab). Off = only presets you give to one NPC.");
+				}
 				TableNextColumn();
 				cch |= Checkbox("Collision presets", &cfg.collisionEnabled);
 				Tip("Collision part of presets. Also needed for adaptive collision.");
@@ -161,12 +166,13 @@ namespace NBCPP::UI
 				Tip(Env::FSMPLoaded() ? "SMP part of presets, per NPC." : "Faster HDT-SMP is not installed.");
 				// --- shape
 				auto shape = Shape::Get();
+				if (adv) {
 				TableNextColumn();
 				if (Checkbox("Shape mode", &shape.enabled)) {
 					Shape::Set(shape);
 					Scheduler::Schedule("ui:profiles", 0.5f, []() { g_msg = Shape::WriteProfiles(); });
 				}
-				Tip("Physics follow each character's body shape (Shape page).");
+				Tip("Physics follow each character's body shape (Adaptive Physics to Shape tab).");
 				TableNextColumn();
 				bool adapt = shape.collisionMode > 0;
 				BeginDisabled(!shape.enabled);
@@ -175,7 +181,7 @@ namespace NBCPP::UI
 					Shape::Set(shape);
 				}
 				EndDisabled();
-				Tip(shape.enabled ? "Collision spheres fitted to each body (Shape > Adaptive collision)." : "Needs Shape mode (it measures the bodies).");
+				Tip(shape.enabled ? "Collision spheres fitted to each body (Adaptive Physics to Shape > Adaptive collision)." : "Needs Shape mode (it measures the bodies).");
 				// --- GT
 				auto gt = GT::Get();
 				TableNextColumn();
@@ -184,7 +190,7 @@ namespace NBCPP::UI
 					GT::Set(gt);
 				}
 				EndDisabled();
-				Tip(GT::Installed() ? "GT presets per character, Ultra switch and GT hotkeys (GT & Scenes page)." : "GT Softbody is not installed.");
+				Tip(GT::Installed() ? "GT presets per character, Ultra switch and GT hotkeys (Softbody and OStim tab)." : "GT Softbody is not installed.");
 				// --- OStim
 				auto sc = Scenes::Get();
 				TableNextColumn();
@@ -193,33 +199,38 @@ namespace NBCPP::UI
 					Scenes::Set(sc);
 				}
 				EndDisabled();
-				Tip(Scenes::OStimInstalled() ? "What NBCPP does during OStim scenes (GT & Scenes page)." : "OStim is not installed.");
+				Tip(Scenes::OStimInstalled() ? "What NBCPP does during OStim scenes (Softbody and OStim tab)." : "OStim is not installed.");
+				}
 				// --- 1.4
 				TableNextColumn();
 				bool dist = Distribute::Get().enabled;
 				if (Checkbox("Quick distribute", &dist)) {
 					Scheduler::Schedule("ui:distenable", 0.0f, [dist]() { Distribute::SetEnabled(dist); });
 				}
-				Tip("Physics for whole groups (women, named NPCs, followers ...) - Quick distribute page.");
+				Tip("Physics for whole groups (women, named NPCs, followers ...) - Simple Distribute Presets tab.");
 				auto perf = Perf::Get();
-				TableNextColumn();
-				if (Checkbox("Distance culling", &perf.cullEnabled)) {
-					perf.level = Perf::kCustom;
-					Perf::Set(perf, false);
+				if (adv) {
+					TableNextColumn();
+					if (Checkbox("Distance culling", &perf.cullEnabled)) {
+						perf.level = Perf::kCustom;
+						Perf::Set(perf, false);
+					}
+					Tip("Physics off for far away characters, on again when you come closer (Performance tab).");
 				}
-				Tip("Physics off for far away characters, on again when you come closer (Performance page).");
 				auto nt = Notify::Get();
 				TableNextColumn();
 				if (Checkbox("Notifications", &nt.enabled)) {
 					Notify::Set(nt);
 				}
-				Tip("Messages top left: which preset a character got and why (Troubleshoot > Notifications).");
+				Tip("Messages top left: which preset a character got and why (Troubleshoot: Simple Info > Notifications).");
 				auto bk = Backup::Get();
-				TableNextColumn();
-				if (Checkbox("Automatic backups", &bk.enabled)) {
-					Backup::Set(bk);
+				if (adv) {
+					TableNextColumn();
+					if (Checkbox("Automatic backups", &bk.enabled)) {
+						Backup::Set(bk);
+					}
+					Tip("Copies of your NBCPP settings after changes (Backups tab).");
 				}
-				Tip("Copies of your NBCPP settings after changes (Backups page).");
 				EndTable();
 				if (cch) {
 					std::string msg;
@@ -244,31 +255,35 @@ namespace NBCPP::UI
 				row(Scenes::OStimInstalled() ? 1 : -1, Scenes::OStimInstalled() ? "OStim found" : "OStim not installed", "");
 				row(Env::SPSLoaded() ? 1 : -1, Env::SPSLoaded() ? "Schlong Physics Swapper found" : "SPS not installed", "NBCPP leaves the soft schlong SMP to SPS.");
 				if (Shape::ShapePhysicsPresent()) {  // only shown when someone has that other mod - it is never needed
-					row(0, "Shape Physics mod found (its zones are left to it)", "Both would change the same physics - NBCPP yields to it (Shape > Advanced).");
+					row(0, "Shape Physics mod found (its zones are left to it)", "Both would change the same physics - NBCPP yields to it (Adaptive Physics to Shape > Advanced).");
 				}
 				EndTable();
 			}
-			TextDisabled("%s", Perf::Status().c_str());
-			TextDisabled("%s", Distribute::Status().c_str());
-			TextDisabled("%s | %s", Backup::Status().c_str(), Notify::Status().c_str());
+			if (adv) {
+				TextDisabled("%s", Perf::Status().c_str());
+				TextDisabled("%s", Distribute::Status().c_str());
+				TextDisabled("%s | %s", Backup::Status().c_str(), Notify::Status().c_str());
+			}
 			if (Shape::ProfilesNeedRestart()) {
 				Wrapped(kYellow, "New CBPC shape / scene profiles were written this session - restart the game once so CBPC reads them.");
 			}
 
-			SeparatorText("Your character");
-			if (auto info = Shape::InfoFor(g_player)) {
-				for (int z = 0; z < Shape::kZones; ++z) {
-					if (info->size[static_cast<std::size_t>(z)] < 0.0f) {
-						continue;
+			if (adv || Shape::Get().enabled) {  // simple view: only with Shape mode on
+				SeparatorText("Your character");
+				if (auto info = Shape::InfoFor(g_player)) {
+					for (int z = 0; z < Shape::kZones; ++z) {
+						if (info->size[static_cast<std::size_t>(z)] < 0.0f) {
+							continue;
+						}
+						TextUnformatted(std::format("{:<8}", Shape::ZoneName(z)).c_str());
+						SameLine(90.0f);
+						ShapeBar(Shape::ZoneName(z), info->t[static_cast<std::size_t>(z)], -1.0f, 220.0f);
+						SameLine();
+						TextDisabled("%s", info->step[static_cast<std::size_t>(z)] >= 0 ? std::format("step {}", info->step[static_cast<std::size_t>(z)]).c_str() : "");
 					}
-					TextUnformatted(std::format("{:<8}", Shape::ZoneName(z)).c_str());
-					SameLine(90.0f);
-					ShapeBar(Shape::ZoneName(z), info->t[static_cast<std::size_t>(z)], -1.0f, 220.0f);
-					SameLine();
-					TextDisabled("%s", info->step[static_cast<std::size_t>(z)] >= 0 ? std::format("step {}", info->step[static_cast<std::size_t>(z)]).c_str() : "");
+				} else {
+					TextDisabled(Shape::Get().enabled ? "Not measured yet - close the menu a moment." : "Turn on Shape mode to see your body zones here.");
 				}
-			} else {
-				TextDisabled(Shape::Get().enabled ? "Not measured yet - close the menu a moment." : "Turn on Shape mode to see your body zones here.");
 			}
 
 			SeparatorText("Quick tools");
@@ -299,6 +314,9 @@ namespace NBCPP::UI
 		void __stdcall RenderShape()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Adaptive Physics to Shape: physics that follow each character's measured body (small preset to large preset) and adaptive collision.")) {
+				return;
+			}
 			RefreshTarget();
 			auto s = Shape::Get();
 			bool ch = false;
@@ -657,6 +675,9 @@ namespace NBCPP::UI
 		void __stdcall RenderIntegrations()
 		{
 			NBCPP_TRY_BEGIN
+			if (!UI::AdvancedPage("Softbody and OStim: GT Softbody tools, GT Ultra and what NBCPP does during OStim scenes.")) {
+				return;
+			}
 			RefreshTarget();
 			if (!g_gtLoaded) {
 				g_gtLoaded = true;
@@ -871,7 +892,12 @@ namespace NBCPP::UI
 			SameLine();
 			RadioButton("On the character in front of me / console selection", &g_stWho, 1);
 			int col = 0;
+			const bool adv = UI::AdvancedOn();
 			for (auto& t : SelfTest::LiveTests()) {
+				const std::string_view tid = t.id;
+				if (!adv && tid != "cbpc_off" && tid != "smp_off" && tid != "coll_off" && tid != "reset") {
+					continue;  // simple view: the four tests most people need
+				}
 				if (col++ % 4) {
 					SameLine();
 				}
@@ -886,6 +912,7 @@ namespace NBCPP::UI
 				Tip(t.help);
 			}
 			TextDisabled("Close the menu after pressing a test - the game must run to see it.");
+			UI::AdvancedHint("more live tests");
 			Wrapped(kYellow, SelfTest::LastLive());
 			const auto ts = Inspect::TestStatus();
 			if (!ts.empty()) {
@@ -905,13 +932,13 @@ namespace NBCPP::UI
 
 	void RegisterExtras()
 	{
-		SKSEMenuFramework::AddSectionItem("Dashboard (Simple)", RenderDashboard);
+		AddPage("dashboard", RenderDashboard);
 	}
 
 	void RegisterExtras2()
 	{
-		SKSEMenuFramework::AddSectionItem("Shape (Advanced)", RenderShape);
-		SKSEMenuFramework::AddSectionItem("GT & Scenes (Advanced)", RenderIntegrations);
-		SKSEMenuFramework::AddSectionItem("Self-test (Simple)", RenderSelfTest);
+		AddPage("shape", RenderShape);
+		AddPage("gt", RenderIntegrations);
+		AddPage("selftest", RenderSelfTest);
 	}
 }
