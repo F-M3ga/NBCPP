@@ -51,6 +51,7 @@ namespace NBCPP::Log
 		W120_Scenes = 120,
 		W121_GT = 121,
 		W122_Ultra = 122,
+		W123_CollisionNumbers = 123,
 		E023_ShapeFiles = 23,
 		E021_OutputFolder = 21,
 		E022_LabBuild = 22,

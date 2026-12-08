@@ -58,6 +58,8 @@ namespace NBCPP::Log
 				return "A CBPC collision config could not be used as a base.";
 			case Code::E018_ConditionUnknown:
 				return "A CBPC condition could not be evaluated by NBCPP (Inspect may be incomplete).";
+			case Code::W123_CollisionNumbers:
+				return "A collision config from another mod or tool has lines CBPC cannot read (often a decimal comma like 1,25 instead of 1.25). NBCPP leaves those lines out of its own copies. Fix or regenerate that file; NBCPP never edits it.";
 			case Code::E023_ShapeFiles:
 				return "NBCPP could not write one of its own CBPC profile files (shape / scene) - check the Data\\SKSE\\Plugins folder rights.";
 			case Code::E021_OutputFolder:

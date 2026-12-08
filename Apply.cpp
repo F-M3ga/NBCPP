@@ -697,6 +697,13 @@ namespace NBCPP::Apply
 					} else {
 						res = Cbpc::BuildCollisionCopy(text, header, conditions, priority, factor);
 					}
+					if (res.malformed > 0) {
+						static std::set<std::string> warned;  // once per source file per session
+						if (warned.insert(Util::Lower(src->file)).second) {
+							Log::Issue(Log::Code::W123_CollisionNumbers, std::format("{}: {} sphere line(s) CBPC cannot read (decimal comma?), left out of NBCPP's copies. First: {}",
+								src->file, res.malformed, res.firstMalformed));
+						}
+					}
 					const auto name = std::format("CBPCollisionConfig_NBCPP_{:016X}.txt", Util::Fnv1a(src->file + "|" + t.conditions + "|" + comboText + "|" + std::to_string(t.rank) + "|" + adaptSig));
 					if (WriteOurFile(name, res.text, a_state)) {
 						++a_state.collision;

@@ -47,6 +47,15 @@ namespace NBCPP::Cbpc
 		constexpr float kMaxCoord = 200.0f;
 		constexpr float kMaxRadius = 60.0f;
 
+		// A sphere line CBPC cannot read must never be copied into an NBCPP file (decimal commas -> wrong / huge values)
+		void SkipMalformed(std::ostringstream& a_out, const std::string& a_raw, const std::string& a_section, CollisionResult& a_r)
+		{
+			if (a_r.malformed++ == 0) {
+				a_r.firstMalformed = "[" + a_section + "] " + Util::Trim(a_raw);
+			}
+			a_out << "# NBCPP left out (not 4 numbers per sphere - decimal comma?): " << Util::Trim(a_raw) << "\n";
+		}
+
 		bool ClampSphere(float (&v)[4])
 		{
 			bool changed = false;
@@ -74,11 +83,14 @@ namespace NBCPP::Cbpc
 				ok = false;
 				return Util::Trim(p);
 			}
-			float r{};
-			if (!Util::ParseFloat(parts[3], r)) {
-				ok = false;
-				return Util::Trim(p);
+			float v[4]{};
+			for (int c = 0; c < 4; ++c) {
+				if (!Util::ParseFloat(Util::Trim(parts[static_cast<std::size_t>(c)]), v[c]) || !std::isfinite(v[c])) {
+					ok = false;  // e.g. "1,25" written with a decimal comma
+					return Util::Trim(p);
+				}
 			}
+			const float r = v[3];
 			return parts[0] + "," + parts[1] + "," + parts[2] + "," + Fmt(std::clamp(r * f, 0.0f, kMaxRadius));
 		}
 
@@ -308,6 +320,8 @@ namespace NBCPP::Cbpc
 					changed.insert(section);
 					continue;
 				}
+				SkipMalformed(out, raw, section, r);
+				continue;
 			}
 			out << raw << "\n";
 		}
@@ -345,10 +359,14 @@ namespace NBCPP::Cbpc
 					continue;
 				}
 			}
-			if (!line.empty() && std::fabs(factor - 1.0f) > 1e-4f && line.find(',') != std::string::npos) {
+			if (!line.empty() && !section.empty() && !IsSpecialSection(section) && line.find(',') != std::string::npos && line.find('=') == std::string::npos) {
 				bool ok = true;
-				auto scaled = ScaleLine(line, factor, ok);
-				if (ok) {
+				auto scaled = ScaleLine(line, std::fabs(factor - 1.0f) > 1e-4f ? factor : 1.0f, ok);
+				if (!ok) {
+					SkipMalformed(out, raw, section, r);
+					continue;
+				}
+				if (std::fabs(factor - 1.0f) > 1e-4f) {
 					auto hash = raw.find('#');
 					out << scaled << (hash != std::string::npos ? " " + raw.substr(hash) : "") << "\n";
 					changed.insert(section);

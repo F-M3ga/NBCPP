@@ -261,5 +261,6 @@ Most of these are not caused by NBCPP but by how CBPC, SMP and your body / armor
 - Schlong stiff, floppy, or switching between two behaviours - Schlong Physics Swapper switches soft (SMP) and erect (CBPC) - tune erect with the Schlong (Genitals) preset and soft with the SMP Editor (Bake).
 - Changes only show after a restart - a new file was added while the game runs (MO2 sees it only at start), or CBPC profiles (shape / scene) - restart once.
 - Everything stopped after an update of another mod - its files changed names or bones - Troubleshoot: Self Tests > Run all checks, then Write Diagnose.txt.
+- Warning NBCPP-W123 (collision config CBPC cannot read) - another mod's or tool's collision file has numbers with a decimal comma (1,25 instead of 1.25) - NBCPP leaves those lines out of its copies but never edits that file; fix or regenerate it, or remove the mod that made it.
 - Still stuck - Write Diagnose.txt (Troubleshoot: Simple Info) and send it with NBCPP.log when you ask for help.
 

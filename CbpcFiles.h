@@ -51,6 +51,8 @@ namespace NBCPP::Cbpc
 		std::string text;
 		int changedNodes{ 0 };
 		int clamped{ 0 };  // spheres limited to sane values
+		int malformed{ 0 };  // sphere lines from the source that are not 4 numbers each - left out (commented)
+		std::string firstMalformed;
 	};
 	CollisionResult BuildCollisionCopy(const std::string& a_source, const std::string& a_header,
 		const std::string& a_conditions, int a_priority, const std::function<float(const std::string&)>& a_radiusFactor);
