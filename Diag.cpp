@@ -930,6 +930,8 @@ namespace NBCPP::Diag
 			const auto sc = Scenes::Get();
 			std::string why;
 			out << std::format("installed {} enabled {} mode {} smp-switch {}{}\n", Scenes::OStimInstalled(), sc.enabled, static_cast<int>(sc.mode), Scenes::SmpSwitchAvailable(&why), why.empty() ? "" : " (" + why + ")");
+			out << std::format("complete ignore in scenes {} | pre-NBCPP physics {} | CBPC reloads held now {} | scene guard: tracked {}\n", sc.ignoreNbcpp, sc.preNbcpp,
+				Scenes::HoldCbpcReload(), Scenes::ActiveActors().size());
 			out << "last: " << Scenes::LastStatus() << "\n";
 		}
 

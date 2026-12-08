@@ -1,4 +1,5 @@
 #include "Perf.h"
+#include "Integrations.h"
 #include "Backup.h"
 #include "CBPCApi.h"
 #include "CbpcData.h"
@@ -244,6 +245,9 @@ namespace NBCPP::Perf
 					const bool want = CullDecision(culled, d, c.cullDistance, c.cullHysteresis);
 					if (want == culled || actions >= c.cullPerCheck) {
 						continue;
+					}
+					if (want && Scenes::IgnoreFor(id)) {
+						continue;  // complete ignore in OStim scenes: never switch a scene character off
 					}
 					if (want) {
 						if (a->IsDead() || !Affected(a, c.cullOnlyAffected)) {

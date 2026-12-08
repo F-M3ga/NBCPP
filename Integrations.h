@@ -62,6 +62,8 @@ namespace NBCPP::Scenes
 		bool playerScenesOnly{ false };
 		bool ultra{ false };                                  // GT Ultra body during scenes (leave off if GT's own OStim option does it)
 		std::map<std::string, std::string> presets;           // region -> preset used during scenes (KeepCbpc mode)
+		bool ignoreNbcpp{ false };                            // complete ignore: NBCPP changes nothing for characters in a scene
+		bool preNbcpp{ false };                               // (with ignoreNbcpp) their physics as without NBCPP during the scene
 	};
 	Settings Get();
 	void Set(const Settings& a_settings);
@@ -76,9 +78,25 @@ namespace NBCPP::Scenes
 		RE::FormID id{ 0 };
 		std::string name;
 		bool cbpcScene{ false }, toggledSmp{ false }, ultra{ false };
+		bool acted{ false };  // the integration did something for this character (else only tracked)
 	};
 	std::vector<Active> ActiveActors();
-	bool InScene(RE::FormID a_id);  // thread safe: character is in an OStim scene NBCPP tracks
+	// thread safe: character is in an OStim scene. NBCPP always tracks scenes when OStim is installed,
+	// also with the integration off or on "Do nothing" - the SMP guard needs it.
+	bool InScene(RE::FormID a_id);
+	// InScene, or the scene ended less than a few seconds ago (OStim still redresses): no SMP swaps now.
+	bool SceneBusy(RE::FormID a_id);
+	// false = the scene state may be old; a check is started and the caller should try again in a moment.
+	// Always true without OStim or when OStim does not answer (never blocks SMP for good).
+	bool SceneStateFresh(float a_maxAgeSeconds);
+	// "Complete ignore NBCPP in OStim scenes" is on and this character is in a scene
+	bool IgnoreFor(RE::FormID a_id);
+	// ... and "Use pre-NBCPP physics in scenes": NBCPP's CBPC files exclude it, its SMP files are the originals
+	bool PreNbcppFor(RE::FormID a_id);
+	// CBPC reloads wait while a scene runs (complete ignore on); Apply writes its files but reloads after the scene
+	bool HoldCbpcReload();
+	// CBPC condition part that leaves out the characters in pre-NBCPP mode ("" = none)
+	std::string PreNbcppExclusion();
 	std::string WriteProfiles();
 	std::string LastStatus();
 

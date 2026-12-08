@@ -1,4 +1,5 @@
 #include "Engines.h"
+#include "Integrations.h"
 #include "Apply.h"
 #include "Backup.h"
 #include "CBPCApi.h"
@@ -264,7 +265,7 @@ namespace NBCPP::Engine
 				return;  // culling holds everything off; it calls Reapply when it switches back on
 			}
 			std::map<std::string, int> modes;
-			if (Config().enabled) {
+			if (Config().enabled && !Scenes::PreNbcppFor(id)) {  // pre-NBCPP physics in an OStim scene: all Auto
 				std::lock_guard l(g_lock);
 				if (auto it = g_map.find(Game::KeyFor(a_actor)); it != g_map.end()) {
 					modes = it->second;

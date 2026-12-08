@@ -456,6 +456,9 @@ namespace NBCPP::SMP
 					                                                                          ": genital SMP is left to Schlong Physics Swapper ([SMP] SkipGenitalsWhenSPS)"));
 				}
 			}
+			if (Scenes::PreNbcppFor(a_actorId)) {
+				params.clear();  // OStim scene with pre-NBCPP physics: the original file
+			}
 			std::string target = original;
 			if (!params.empty()) {
 				// the settings / regions must not change while the xml is generated (Reload runs on the main thread)
@@ -487,10 +490,12 @@ namespace NBCPP::SMP
 				while (!q.empty() && now - q.front() > std::chrono::seconds(60)) {
 					q.pop_front();
 				}
-				if (q.size() > 4 && !Util::IEquals(target, original)) {
+				if (q.size() > 3 && !Util::IEquals(target, original)) {
+					// every swap reloads the physics (reset, short T-pose): 4 in a minute means another mod
+					// (GT Softbody, SPS, an outfit script) keeps putting its file back
 					pausedUntil[id] = now + std::chrono::minutes(10);
 					q.clear();
-					Log::Issue(Log::Code::W102_SPSGenitalsSkipped, std::format("{}: {} keeps being switched back by another mod (5 times in a minute) - NBCPP stops swapping it for 10 minutes", a_key, original));
+					Log::Issue(Log::Code::W113_SmpPingPong, std::format("{}: {} keeps being switched back by another mod (4 times in a minute) - NBCPP stops swapping it for 10 minutes (no fight, no resets)", a_key, original));
 					return;
 				}
 			}
@@ -544,9 +549,14 @@ namespace NBCPP::SMP
 					if (!had && !Perf::SmpAllowedFor(actor)) {
 						return;  // Performance: followers only / radius / culled (restored characters are scheduled again)
 					}
-					if (Scenes::InScene(actor->GetFormID())) {
+					if (!Scenes::SceneStateFresh(20.0f)) {
+						Schedule(a_key, 1.5f);  // first ask OStim who is in a scene (missed events / settings changed)
+						return;
+					}
+					if (Scenes::SceneBusy(actor->GetFormID()) && !(had && Scenes::PreNbcppFor(actor->GetFormID()))) {
 						// during an OStim scene undressing fires equip events: reloading a body xml then resets the
-						// physics (and flashes a T-pose). Wait for the scene to end.
+						// physics (and flashes a T-pose). Wait until the scene ended and OStim redressed.
+						// (pre-NBCPP physics: the one restore of the original files at the scene start is allowed)
 						Schedule(a_key, 5.0f);
 						return;
 					}
@@ -556,6 +566,10 @@ namespace NBCPP::SMP
 					}
 					ApplyActorNow(actor);
 				}
+				return;
+			}
+			if (!Scenes::SceneStateFresh(20.0f)) {
+				Schedule("*", 1.5f);  // first ask OStim who is in a scene
 				return;
 			}
 			// all loaded actors (rules may apply to anybody) + overridden ones
@@ -600,7 +614,7 @@ namespace NBCPP::SMP
 					std::lock_guard l(g_stateLock);
 					had = g_overridden.count(Game::KeyFor(a)) > 0;
 				}
-				if (Scenes::InScene(a->GetFormID())) {
+				if (Scenes::SceneBusy(a->GetFormID())) {
 					Schedule(Game::KeyFor(a), 5.0f);  // after the OStim scene
 					continue;
 				}

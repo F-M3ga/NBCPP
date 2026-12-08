@@ -103,6 +103,9 @@ Page Softbody and OStim. Only active when HDT SMP Object - Simple.esp (GT Softbo
 - Console: nbcpp ultra / nbcpp ultra target / nbcpp resetphysics / nbcpp resetphysics target / nbcpp gt
 
 # Softbody and OStim: OStim scenes
+- Always on, whatever you choose here: NBCPP watches OStim scenes and never swaps SMP physics files during a scene or in the first seconds after it (a swap reloads the physics: reset and a short T-pose). Waiting swaps happen after the scene.
+- Complete ignore NBCPP in OStim scenes: NBCPP changes nothing for the characters in a scene - no SMP swaps, no CBPC reloads (an Apply during the scene saves its files, CBPC reloads when the scene ends), no culling, none of the scene options below.
+- Use pre-NBCPP physics in scenes (under it): during the scene those characters have the physics they would have without NBCPP. NBCPP's CBPC files leave them out, their original SMP files come back, engine choices and shape profiles pause - only OStim, Schlong Physics Swapper and your other mods move them. It costs one short reset at the start and one at the end of the scene, none during it. Good test: if something still looks odd with this on, NBCPP is not the cause.
 Only active when OStim is installed (otherwise the page says "not installed" and nothing happens). Off by default.
 - Keep CBPC: scene characters get your scene presets per region (for example softer breasts) through CBPC profiles; shape mode pauses for them and comes back after the scene.
 - Switch 3BA to SMP: casts 3BA's own physics toggle spell on the scene characters and switches back afterwards (needs 3BBB.esp with the toggle spells).

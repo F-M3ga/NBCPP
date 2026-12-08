@@ -30,4 +30,10 @@ namespace NBCPP::Apply
 	void EvaluateRuntime(RE::Actor* a_actor);
 
 	std::string LastStatus();
+
+	// Main thread. OStim scene with "pre-NBCPP physics" started / ended: rewrite the files (the scene characters left
+	// out or back in) and reload CBPC even while CBPC reloads are held for the scene.
+	void ApplySceneSwitch();
+	// A CBPC reload was held back during a scene ("complete ignore"): do it now (thread safe, no-op otherwise).
+	void ReleaseHeldReload();
 }

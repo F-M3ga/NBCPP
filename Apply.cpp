@@ -20,6 +20,9 @@ namespace NBCPP::Apply
 {
 	namespace
 	{
+		std::atomic<bool> g_heldReload{ false };  // a CBPC reload waits for the end of an OStim scene (complete ignore)
+		bool g_bypassHold{ false };                // (main thread) ApplySceneSwitch: reload even during the scene
+		std::string g_sceneExclusion;              // (main thread, during ApplyAll) leaves pre-NBCPP scene characters out
 		std::mutex g_statusLock;
 		std::string g_lastStatus = "Not applied yet";
 		std::set<std::string> g_warnedOnce;
@@ -468,7 +471,7 @@ namespace NBCPP::Apply
 				std::ostringstream out;
 				out << "# " << kMarker << " - do not edit, NBCPP rewrites or removes this file\n";
 				out << "# " << t.describe << "\n";
-				out << "Conditions = " << t.conditions << "\n";
+				out << "Conditions = " << AndConditions(t.conditions, g_sceneExclusion) << "\n";
 				out << "Priority = " << priority << "\n\n";
 				for (auto& [alias, params] : values) {
 					if (alias.find_first_of(" \t") != std::string::npos) {
@@ -666,7 +669,7 @@ namespace NBCPP::Apply
 					// keep CBPC's own order: managed above rules, conditional files above the base file
 					const int srcOffset = src->isBase ? 0 : 1 + std::clamp(src->priority, 0, 98);
 					const int priority = cfg.collisionPriority + (t.rank + 1) * 100 + srcOffset;
-					const auto conditions = src->isBase ? t.conditions : AndConditions(src->cond.text, t.conditions);
+					const auto conditions = AndConditions(src->isBase ? t.conditions : AndConditions(src->cond.text, t.conditions), g_sceneExclusion);
 					const auto header = std::format("# {} - do not edit, NBCPP rewrites or removes this file\n# copy of {} for {} ({})", kMarker, src->file, t.describe, comboText);
 					Cbpc::CollisionResult res;
 					std::string adaptSig;
@@ -801,6 +804,7 @@ namespace NBCPP::Apply
 		auto& store = Store::Get();
 		std::lock_guard g(store.lock);
 		const auto& cfg = Config();
+		g_sceneExclusion = Scenes::PreNbcppExclusion();  // OStim scene characters with pre-NBCPP physics
 
 		if (Env::OldNbppLoaded() && WarnOnce("oldnbpp")) {
 			Log::Issue(Log::Code::W110_OldNbppActive, "NBPP.dll (the old mod) is also active - disable it in your mod manager, both change the same physics");
@@ -861,11 +865,22 @@ namespace NBCPP::Apply
 		std::string cbpcPart;
 		const bool somethingChanged = state.changed > 0 || state.removed > 0;
 		if (auto cbpc = CBPC::GetInterface()) {
-			if (somethingChanged || a_forceReload) {
+			if ((somethingChanged || a_forceReload) && !g_bypassHold && Scenes::HoldCbpcReload()) {
+				// "Complete ignore NBCPP in OStim scenes": the files are written, CBPC reloads when the scene ends
+				g_heldReload = true;
+				cbpcPart = std::format("CBPC: {} changed, {} removed - the reload waits until the OStim scene ends (complete ignore in scenes).", state.changed, state.removed);
+				Notify::SendGlobal(Notify::Type::Reload, "NBCPP: saved - CBPC reloads after the OStim scene");
+			} else if (somethingChanged || a_forceReload) {
 				// a CBPC reload resets every CBPC bone for a moment (small twitch) - only when needed
+				g_heldReload = false;
 				cbpc->ReloadConfig();
 				Perf::CountCbpcReload();
 				Notify::SendGlobal(Notify::Type::Reload, std::format("NBCPP: CBPC reloaded ({} file(s) changed, {} removed)", state.changed, state.removed));
+				if (auto pc = RE::PlayerCharacter::GetSingleton(); pc && !g_bypassHold && Scenes::InScene(pc->GetFormID())) {
+					// a reload in a scene resets the CBPC bones (erect schlong, breasts ...) for a moment
+					Notify::SendGlobal(Notify::Type::Reload, "NBCPP: Apply during a scene - CBPC physics reset for a moment. Change presets outside scenes to avoid it.");
+					Log::Info("Apply: CBPC reloaded during an OStim scene (physics reset for a moment)");
+				}
 				cbpcPart = cfg.enabled ?
 				               std::format("CBPC: {} physics + {} collision file(s), {} changed, {} removed - reloaded.", state.bounce, state.collision, state.changed, state.removed) :
 				               std::format("NBCPP is OFF: {} file(s) removed, CBPC reloaded with your normal setup.", state.removed);
@@ -889,6 +904,24 @@ namespace NBCPP::Apply
 		}
 		SetStatus(msg);
 		return msg;
+	}
+
+	void ApplySceneSwitch()
+	{
+		g_bypassHold = true;
+		const auto msg = ApplyAll(true);
+		g_bypassHold = false;
+		Log::Info("Scenes: " + msg);
+	}
+
+	void ReleaseHeldReload()
+	{
+		if (g_heldReload.exchange(false)) {
+			Scheduler::Schedule("apply:held", 0.5f, []() {
+				Log::Info("Apply: the OStim scene ended - the held CBPC reload runs now");
+				ApplyAll(true);
+			});
+		}
 	}
 
 	void Request(float a_delaySeconds)

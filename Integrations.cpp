@@ -1,5 +1,6 @@
 #include "Notify.h"
 #include "Integrations.h"
+#include "Apply.h"
 #include "CbpcData.h"
 #include "Config.h"
 #include "Data.h"
@@ -79,7 +80,9 @@ namespace NBCPP
 					o << k << " = on\n";
 				}
 				o << "\n[Scenes]\nEnabled = " << Bool(g_sc.enabled) << "\nMode = " << ModeName(g_sc.mode) << "\nPlayerScenesOnly = " << Bool(g_sc.playerScenesOnly)
-				  << "\nUltra = " << Bool(g_sc.ultra) << "\n\n[Scenes.Presets]\n; region = preset used during scenes (Mode = CBPC)\n";
+				  << "\nUltra = " << Bool(g_sc.ultra) << "\n; IgnoreNBCPP = true: NBCPP changes nothing for characters in an OStim scene (no swaps, no CBPC reloads until it ends)"
+				  << "\nIgnoreNBCPP = " << Bool(g_sc.ignoreNbcpp) << "\n; PreNBCPPPhysics = true (with IgnoreNBCPP): their physics as without NBCPP during the scene (one reload at the start and the end)"
+				  << "\nPreNBCPPPhysics = " << Bool(g_sc.preNbcpp) << "\n\n[Scenes.Presets]\n; region = preset used during scenes (Mode = CBPC)\n";
 				for (auto& [r, p] : g_sc.presets) {
 					o << r << " = " << p << "\n";
 				}
@@ -131,6 +134,8 @@ namespace NBCPP
 					else if (Util::IEquals(k, "Mode")) g_sc.mode = Util::IEquals(v, "SMP") ? Scenes::Mode::SwitchToSmp : Util::IEquals(v, "Nothing") ? Scenes::Mode::Nothing : Scenes::Mode::KeepCbpc;
 					else if (Util::IEquals(k, "PlayerScenesOnly")) g_sc.playerScenesOnly = Util::ParseBool(v, false);
 					else if (Util::IEquals(k, "Ultra")) g_sc.ultra = Util::ParseBool(v, false);
+					else if (Util::IEquals(k, "IgnoreNBCPP")) g_sc.ignoreNbcpp = Util::ParseBool(v, false);
+					else if (Util::IEquals(k, "PreNBCPPPhysics")) g_sc.preNbcpp = Util::ParseBool(v, false);
 				} else if (Util::IEquals(e.section, "Scenes.Presets")) {
 					if (!v.empty()) {
 						g_sc.presets[Util::Trim(k)] = v;
@@ -460,6 +465,16 @@ namespace NBCPP
 			if (want.empty()) {
 				return;
 			}
+			if (Scenes::SceneBusy(a_actor->GetFormID())) {
+				// a GT preset is an SMP reload (reset / T-pose flash): after the OStim scene
+				const auto sid = a_actor->GetFormID();
+				Scheduler::Schedule(std::format("gt:after:{:08X}", sid), 10.0f, [sid]() {
+					if (auto a = RE::TESForm::LookupByID<RE::Actor>(sid)) {
+						ApplyPreset(a);
+					}
+				});
+				return;
+			}
 			auto dh = RE::TESDataHandler::GetSingleton();
 			if (auto exclude = dh ? dh->LookupForm<RE::SpellItem>(0x838, kPlugin) : nullptr; exclude && a_actor->HasSpell(exclude)) {
 				return;  // GT's own "exclude" spell
@@ -753,6 +768,15 @@ namespace NBCPP
 			std::string g_status = "-";
 			std::atomic<bool> g_scanning{ false };
 			std::atomic<bool> g_sinkAdded{ false };
+			using SceneClock = std::chrono::steady_clock;
+			std::map<RE::FormID, SceneClock::time_point> g_endedAt;  // (g_activeLock) when a tracked scene ended
+			SceneClock::time_point g_lastScanDone{};                  // (g_activeLock) last finished check
+			SceneClock::time_point g_scanStarted{};                   // (g_activeLock) running check started
+			SceneClock::time_point g_staleSince{};                    // (g_activeLock) first time a check was missing
+			bool g_haveScan{ false };                                 // (g_activeLock)
+			constexpr auto kAfterSceneQuiet = std::chrono::seconds(8);  // OStim redresses after the end
+			std::set<RE::FormID> g_ignored;                           // (g_activeLock) complete ignore: in a scene now
+			std::map<RE::FormID, std::string> g_pre;                  // (g_activeLock) pre-NBCPP physics now: id -> key
 			RE::SpellItem* g_togglePlayer{ nullptr };
 			RE::SpellItem* g_toggleNpc{ nullptr };
 			std::vector<std::string> g_sceneProfiles;  // regions with a scene profile file
@@ -815,12 +839,11 @@ namespace NBCPP
 				}
 			}
 
-			void Start(RE::Actor* a_actor)
+			// what the integration does when a scene starts (only when it is on); fills a_rec's flags
+			void StartActions(RE::Actor* a_actor, Active& rec)
 			{
 				const auto s = Get();
-				Active rec;
-				rec.id = a_actor->GetFormID();
-				rec.name = Game::NameFor(a_actor);
+				rec.acted = true;
 				if (s.mode == Mode::KeepCbpc && !g_sceneProfiles.empty() && Shape::CbpcApiState() != 0) {
 					Shape::SuspendCbpc(rec.id, true);
 					for (auto& region : g_sceneProfiles) {
@@ -858,8 +881,6 @@ namespace NBCPP
 					rec.ultra = GT::UltraOn(a_actor);
 				}
 				Notify::Send(Notify::Type::Scene, a_actor, std::format("NBCPP: {} - scene started{}{}", rec.name, rec.cbpcScene ? ", scene physics on" : "", rec.ultra ? ", GT Ultra on" : ""));
-				std::lock_guard l(g_activeLock);
-				g_active[rec.id] = rec;
 			}
 
 			void End(const Active& a_rec)
@@ -892,52 +913,152 @@ namespace NBCPP
 				if (a_rec.ultra) {
 					GT::SetUltra(actor, false, false);
 				}
-				Notify::Send(Notify::Type::Scene, actor, std::format("NBCPP: {} - scene ended, physics back to normal", a_rec.name));
+				if (a_rec.acted) {
+					Notify::Send(Notify::Type::Scene, actor, std::format("NBCPP: {} - scene ended, physics back to normal", a_rec.name));
+				}
+			}
+
+			// the integration should act for this character now (tracking itself always runs)
+			bool WantsActions(const Settings& s, int a_thread, int a_playerThread)
+			{
+				return Config().enabled && !s.ignoreNbcpp && s.enabled && (s.mode != Mode::Nothing || s.ultra) && (!s.playerScenesOnly || a_thread == a_playerThread);
+			}
+
+			// pre-NBCPP physics on / off for characters entering / leaving a scene: one CBPC reload (their exclusion in
+			// NBCPP's files), original SMP files back (on) or NBCPP's again after the quiet time (off)
+			void SwitchPreNbcpp(const std::vector<std::pair<RE::FormID, std::string>>& a_on, const std::vector<std::pair<RE::FormID, std::string>>& a_off)
+			{
+				for (auto& [id, key] : a_on) {
+					Shape::SuspendCbpc(id, true);
+					Engine::Reapply(id, 0.2f);
+					SMP::Schedule(key, 0.3f);  // restores the original files (PreNbcppFor)
+					Log::Info("Scenes: " + key + " - pre-NBCPP physics for the scene");
+				}
+				for (auto& [id, key] : a_off) {
+					Shape::SuspendCbpc(id, false);
+					Engine::Reapply(id, 9.0f);
+					SMP::Schedule(key, 9.0f);  // after OStim redressed (SceneBusy)
+					Log::Info("Scenes: " + key + " - NBCPP physics back after the scene");
+				}
+				Notify::SendGlobal(Notify::Type::Scene, a_on.empty() ? "NBCPP: scene ended - NBCPP physics back" : "NBCPP: scene - physics as without NBCPP");
+				Scheduler::Schedule("scenes:prenbcpp", 0.0f, []() { Apply::ApplySceneSwitch(); });
 			}
 
 			void Process(const std::map<RE::FormID, int>& a_threads)
 			{
-				const auto s = Get();
 				int playerThread = -1;
 				if (auto p = RE::PlayerCharacter::GetSingleton()) {
 					if (auto it = a_threads.find(p->GetFormID()); it != a_threads.end()) {
 						playerThread = it->second;
 					}
 				}
-				std::set<RE::FormID> inScene;
+				std::map<RE::FormID, int> inScene;  // every character in any scene (tracking)
 				for (auto& [id, thread] : a_threads) {
-					if (thread >= 0 && (!s.playerScenesOnly || thread == playerThread)) {
-						inScene.insert(id);
+					if (thread >= 0) {
+						inScene[id] = thread;
 					}
 				}
 				std::vector<Active> ended;
 				std::vector<RE::FormID> started;
+				std::vector<RE::FormID> toAct;  // tracked, integration wants to act, not done yet
+				std::vector<std::pair<RE::FormID, std::string>> preOn, preOff;  // pre-NBCPP physics switched on / off
+				const auto settings = Get();  // (not under g_activeLock)
 				{
 					std::lock_guard l(g_activeLock);
+					const auto now = SceneClock::now();
+					g_lastScanDone = now;
+					g_haveScan = true;
+					g_staleSince = {};
 					for (auto it = g_active.begin(); it != g_active.end();) {
 						if (!inScene.count(it->first)) {
 							ended.push_back(it->second);
+							g_endedAt[it->first] = now;
 							it = g_active.erase(it);
 						} else {
 							++it;
 						}
 					}
-					for (auto id : inScene) {
-						if (!g_active.count(id)) {
+					for (auto& [id, thread] : inScene) {
+						auto it = g_active.find(id);
+						if (it == g_active.end()) {
 							started.push_back(id);
+							Active rec;
+							rec.id = id;
+							if (auto a = RE::TESForm::LookupByID<RE::Actor>(id)) {
+								rec.name = Game::NameFor(a);
+							}
+							g_active[id] = rec;  // tracked from now on (SMP guard), before any action
+							g_endedAt.erase(id);
+							it = g_active.find(id);
+						}
+						if (!it->second.acted && WantsActions(settings, thread, playerThread)) {
+							toAct.push_back(id);
 						}
 					}
+					for (auto e = g_endedAt.begin(); e != g_endedAt.end();) {
+						e = now - e->second > std::chrono::minutes(2) ? g_endedAt.erase(e) : std::next(e);
+					}
+					// complete ignore / pre-NBCPP physics (respects "Only scenes with the player")
+					g_ignored.clear();
+					std::map<RE::FormID, std::string> wantPre;
+					if (settings.ignoreNbcpp) {
+						for (auto& [id, thread] : inScene) {
+							if (settings.playerScenesOnly && thread != playerThread) {
+								continue;
+							}
+							g_ignored.insert(id);
+							if (settings.preNbcpp && Config().enabled) {
+								if (auto a = RE::TESForm::LookupByID<RE::Actor>(id)) {
+									wantPre[id] = Game::KeyFor(a);
+								}
+							}
+						}
+					}
+					for (auto& [id, key] : wantPre) {
+						if (!g_pre.count(id)) {
+							preOn.push_back({ id, key });
+						}
+					}
+					for (auto& [id, key] : g_pre) {
+						if (!wantPre.count(id)) {
+							preOff.push_back({ id, key });
+						}
+					}
+					g_pre = std::move(wantPre);
 				}
 				for (auto& r : ended) {
 					End(r);
 				}
-				for (auto id : started) {
-					if (auto a = RE::TESForm::LookupByID<RE::Actor>(id)) {
-						Start(a);
+				for (auto id : toAct) {
+					auto a = RE::TESForm::LookupByID<RE::Actor>(id);
+					if (!a) {
+						continue;
 					}
+					Active rec;
+					{
+						std::lock_guard l(g_activeLock);
+						auto it = g_active.find(id);
+						if (it == g_active.end() || it->second.acted) {
+							continue;
+						}
+						rec = it->second;
+					}
+					StartActions(a, rec);
+					std::lock_guard l(g_activeLock);
+					if (auto it = g_active.find(id); it != g_active.end()) {
+						const bool toggled = it->second.toggledSmp;  // may be set already by the async toggle
+						it->second = rec;
+						it->second.toggledSmp = it->second.toggledSmp || toggled;
+					}
+				}
+				if (!preOn.empty() || !preOff.empty()) {
+					SwitchPreNbcpp(preOn, preOff);
 				}
 				if (!started.empty() || !ended.empty()) {
 					SetStatus(std::format("{} character(s) in OStim scenes ({} started, {} ended)", inScene.size(), started.size(), ended.size()));
+				}
+				if (!HoldCbpcReload()) {
+					Apply::ReleaseHeldReload();  // an Apply during the scene: CBPC reloads now
 				}
 				bool any = false;
 				{
@@ -1029,13 +1150,20 @@ namespace NBCPP
 
 		void EndAllNow()
 		{
+			// undo what the integration did, but keep tracking who is in a scene (SMP guard)
 			std::vector<Active> all;
 			{
 				std::lock_guard l(g_activeLock);
 				for (auto& [_, r] : g_active) {
-					all.push_back(r);
+					if (r.acted) {
+						all.push_back(r);
+					}
+					const auto id = r.id;
+					const auto name = r.name;
+					r = Active{};
+					r.id = id;
+					r.name = name;
 				}
-				g_active.clear();
 			}
 			for (auto& r : all) {
 				End(r);
@@ -1051,11 +1179,13 @@ namespace NBCPP
 			}
 			SaveSoon();
 			WriteProfiles();
-			if (old.enabled && (!a_settings.enabled || old.mode != a_settings.mode || old.ultra != a_settings.ultra || old.presets != a_settings.presets)) {
+			if (old.enabled && (!a_settings.enabled || old.mode != a_settings.mode || old.ultra != a_settings.ultra || old.presets != a_settings.presets ||
+								   (a_settings.ignoreNbcpp && !old.ignoreNbcpp))) {
 				EndAll();
-				if (a_settings.enabled) {
-					Scheduler::Schedule("scenes:rescan", 0.5f, []() { Rescan(); });
-				}
+			}
+			if (old.enabled != a_settings.enabled || old.mode != a_settings.mode || old.ultra != a_settings.ultra || old.presets != a_settings.presets ||
+				old.playerScenesOnly != a_settings.playerScenesOnly || old.ignoreNbcpp != a_settings.ignoreNbcpp || old.preNbcpp != a_settings.preNbcpp) {
+				Scheduler::Schedule("scenes:rescan", 0.5f, []() { Rescan(); });  // act (again) with the new settings
 			}
 		}
 
@@ -1092,6 +1222,67 @@ namespace NBCPP
 		{
 			std::lock_guard l(g_activeLock);
 			return g_active.count(a_id) > 0;
+		}
+
+		bool SceneBusy(RE::FormID a_id)
+		{
+			std::lock_guard l(g_activeLock);
+			if (g_active.count(a_id)) {
+				return true;
+			}
+			auto it = g_endedAt.find(a_id);
+			return it != g_endedAt.end() && SceneClock::now() - it->second < kAfterSceneQuiet;
+		}
+
+		bool IgnoreFor(RE::FormID a_id)
+		{
+			std::lock_guard l(g_activeLock);
+			return g_ignored.count(a_id) > 0;
+		}
+
+		bool PreNbcppFor(RE::FormID a_id)
+		{
+			std::lock_guard l(g_activeLock);
+			return g_pre.count(a_id) > 0;
+		}
+
+		bool HoldCbpcReload()
+		{
+			std::lock_guard l(g_activeLock);
+			return !g_ignored.empty();
+		}
+
+		std::string PreNbcppExclusion()
+		{
+			std::vector<std::string> keys;
+			{
+				std::lock_guard l(g_activeLock);
+				for (auto& [_, key] : g_pre) {
+					keys.push_back(key);
+				}
+			}
+			return keys.empty() ? std::string{} : Futa::ExcludeConditionFor(keys);
+		}
+
+		bool SceneStateFresh(float a_maxAgeSeconds)
+		{
+			if (!OStimInstalled()) {
+				return true;
+			}
+			const auto now = SceneClock::now();
+			{
+				std::lock_guard l(g_activeLock);
+				if (g_haveScan && now - g_lastScanDone < std::chrono::duration<float>(a_maxAgeSeconds)) {
+					return true;
+				}
+				if (g_staleSince == SceneClock::time_point{}) {
+					g_staleSince = now;
+				} else if (now - g_staleSince > std::chrono::seconds(15)) {
+					return true;  // OStim does not answer: do not block SMP for good
+				}
+			}
+			Scheduler::Schedule("scenes:fresh", 0.0f, []() { Rescan(); });
+			return false;
 		}
 
 		std::vector<Active> ActiveActors()
@@ -1185,12 +1376,18 @@ namespace NBCPP
 
 		void Rescan()
 		{
-			const auto s = Get();
-			if (!Config().enabled || !s.enabled || !OStimInstalled() || (s.mode == Mode::Nothing && !s.ultra)) {
+			// tracking always runs with OStim installed (SMP guard); WantsActions() decides what the integration does
+			if (!OStimInstalled()) {
 				return;
 			}
-			if (g_scanning.exchange(true)) {
-				return;
+			{
+				std::lock_guard l(g_activeLock);
+				const auto now = SceneClock::now();
+				if (g_scanning && now - g_scanStarted < std::chrono::seconds(10)) {
+					return;  // a check is running
+				}
+				g_scanning = true;  // (also takes over a check that never answered)
+				g_scanStarted = now;
 			}
 			std::vector<RE::Actor*> candidates;
 			auto player = RE::PlayerCharacter::GetSingleton();
@@ -1234,6 +1431,7 @@ namespace NBCPP
 			};
 			if (candidates.empty()) {
 				g_scanning = false;
+				Process({});
 				return;
 			}
 			for (auto* a : candidates) {
@@ -1285,7 +1483,18 @@ namespace NBCPP
 				g_active.clear();
 			}
 			g_scanning = false;
-			if (Get().enabled && OStimInstalled()) {
+			{
+				std::lock_guard l(g_activeLock);
+				g_endedAt.clear();
+				g_ignored.clear();
+				if (!g_pre.empty()) {
+					Apply::Request(2.0f);  // files may still leave out characters of the old scene
+				}
+				g_pre.clear();
+				g_haveScan = false;
+				g_staleSince = {};
+			}
+			if (OStimInstalled()) {
 				Scheduler::Schedule("scenes:scan", 6.0f, []() { Rescan(); });
 			}
 		}

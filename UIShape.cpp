@@ -783,7 +783,24 @@ namespace NBCPP::UI
 				TextDisabled("OStim is not installed - nothing to do here.");
 			}
 			BeginDisabled(!Scenes::OStimInstalled());
+			sch |= Checkbox("Complete ignore NBCPP in OStim scenes", &sc.ignoreNbcpp);
+			Tip("NBCPP changes nothing for characters in a scene: no SMP swaps, no CBPC reloads, no culling, no scene options.\n"
+				"An Apply or other change during a scene writes its files but CBPC reloads after the scene.\n"
+				"Overrides 'Use OStim integration' below while a scene runs.");
+			Indent();
+			BeginDisabled(!sc.ignoreNbcpp);
+			sch |= Checkbox("Use pre-NBCPP physics in scenes", &sc.preNbcpp);
+			Tip("During a scene these characters have the physics they would have without NBCPP: NBCPP's CBPC files leave them out,\n"
+				"their original SMP files come back, engine choices and shape profiles pause. Only OStim, SPS and your other mods move them.\n"
+				"Costs one physics reload at the start and one at the end of the scene (a short reset) - none during it.");
+			EndDisabled();
+			Unindent();
+			if (sc.ignoreNbcpp) {
+				TextDisabled(sc.preNbcpp ? "Scenes: physics as without NBCPP." : "Scenes: NBCPP waits until the scene ends.");
+			}
+			BeginDisabled(sc.ignoreNbcpp);
 			sch |= Checkbox("Use OStim integration", &sc.enabled);
+			Tip("What NBCPP does in scenes (the options below).\nAlways on, also when this is off: NBCPP never swaps SMP files during a scene or right after it (no resets / T-pose flash).");
 			int mode = static_cast<int>(sc.mode);
 			if (RadioButton("Keep CBPC", &mode, 0)) {
 				sch = true;
@@ -825,6 +842,7 @@ namespace NBCPP::UI
 				}
 				TreePop();
 			}
+			EndDisabled();  // ignore NBCPP
 			EndDisabled();
 			if (sch) {
 				Scenes::Set(sc);
