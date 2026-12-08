@@ -3,6 +3,7 @@
 #include "CbpcData.h"
 #include "Config.h"
 #include "Data.h"
+#include "Engines.h"
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
@@ -359,9 +360,34 @@ namespace NBCPP
 			return ModActive(kPlugin);
 		}
 
+		// The skin decides it too: with clothes on the "Softbody" node is not there yet
+		bool SkinIsGT(RE::Actor* a_actor)
+		{
+			auto base = a_actor ? a_actor->GetActorBase() : nullptr;
+			if (!base) {
+				return false;
+			}
+			auto skin = base->skin ? base->skin : (base->race ? base->race->skin : nullptr);
+			if (!skin) {
+				return false;
+			}
+			for (auto arma : skin->armorAddons) {
+				if (!arma) {
+					continue;
+				}
+				for (int i = 0; i < 2; ++i) {
+					const char* m = arma->bipedModels[i].GetModel();
+					if (m && Util::Lower(m).find("softbody") != std::string::npos) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
 		bool IsGTBody(RE::Actor* a_actor)
 		{
-			return HasNode(a_actor, "Softbody") || HasNode(a_actor, "GTC");
+			return HasNode(a_actor, "Softbody") || HasNode(a_actor, "GTC") || SkinIsGT(a_actor);
 		}
 
 		bool IsUltraBody(RE::Actor* a_actor)
@@ -802,6 +828,9 @@ namespace NBCPP
 					}
 					RefreshCbpc(a_actor);
 					rec.cbpcScene = true;
+				} else if (s.mode == Mode::SwitchToSmp && Env::SPSLoaded() && (!IsFemale(a_actor) || Futa::IsFuta(a_actor))) {
+					// The 3BA toggle swaps the body mesh: Schlong Physics Swapper then rebuilds the schlong (reset / T-pose flash)
+					Log::Info("Scenes: " + rec.name + " not switched to 3BA SMP - has a schlong, left to Schlong Physics Swapper");
 				} else if (s.mode == Mode::SwitchToSmp && !GT::IsGTBody(a_actor)) {
 					if ((a_actor->IsPlayerRef() ? g_togglePlayer : g_toggleNpc) && Env::FSMPLoaded()) {
 						const auto id = rec.id;
