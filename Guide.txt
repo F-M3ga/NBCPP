@@ -15,6 +15,7 @@ NBCPP gives NPCs (and you) their own body physics: one preset per body region (b
 - Adaptive Physics to Shape: measures each character's real body and blends between a small and a large preset per zone, plus collision spheres that fit the body.
 - SMP Editor: tune one SMP physics file (for example the soft schlong) live on your character, then bake it into your output mod.
 - Softbody and OStim: GT Softbody presets per character, GT Ultra, and what NBCPP does during OStim scenes.
+- (Auto) Reset Physics: NBCPP's own physics reset - a button and your own hotkey, automatic resets after events (scene end, loading screens, save load ...) and a guard that resets physics that flew away.
 - Troubleshoot: Simple Info: notifications, setup checks for your mod list and the Diagnose.txt report to send with a bug report.
 - Troubleshoot: Self Tests: checks every part of NBCPP on your setup, and short live tests (switch CBPC, SMP or collision off for a few seconds).
 - Troubleshoot: Inspect Body Physics: shows exactly which mod and which file moves each body part of a character. For finding conflicts.

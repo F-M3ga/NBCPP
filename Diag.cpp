@@ -10,6 +10,7 @@
 #include "Json.h"
 #include "Lab.h"
 #include "Integrations.h"
+#include "Reset.h"
 #include "Shape.h"
 #include "Log.h"
 #include "SMP.h"
@@ -933,6 +934,22 @@ namespace NBCPP::Diag
 			out << std::format("complete ignore in scenes {} | pre-NBCPP physics {} | CBPC reloads held now {} | scene guard: tracked {}\n", sc.ignoreNbcpp, sc.preNbcpp,
 				Scenes::HoldCbpcReload(), Scenes::ActiveActors().size());
 			out << "last: " << Scenes::LastStatus() << "\n";
+		}
+		out << "\n[(Auto) Reset Physics]\n";
+		{
+			const auto rs = Reset::Get();
+			std::string evs;
+			for (int i = 0; i < Reset::kEventCount; ++i) {
+				if (rs.events[i].on) {
+					evs += std::format("{}{} ({:.1f} s)", evs.empty() ? "" : ", ", Reset::EventName(static_cast<Reset::Event>(i)), rs.events[i].delay);
+				}
+			}
+			out << std::format("hotkey {} | automatic {} | paused {:.0f} s | schlong too {} | guard blowout {} jitter {} stuck {}\n", rs.hotkey, rs.autoEnabled,
+				Reset::PausedSecondsLeft(), rs.schlongToo, rs.guardBlowout, rs.guardJitter, rs.guardStuck);
+			out << "events on: " << (evs.empty() ? "none" : evs) << "\n";
+			for (auto& h : Reset::History()) {
+				out << h.time << " " << h.text << "\n";
+			}
 		}
 
 		out << "\n[Recent issues]\n";

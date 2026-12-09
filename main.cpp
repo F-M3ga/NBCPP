@@ -14,6 +14,7 @@
 #include "Game.h"
 #include "Log.h"
 #include "Papyrus.h"
+#include "Reset.h"
 #include "SMP.h"
 #include "UI.h"
 
@@ -64,6 +65,7 @@ namespace
 			NBCPP::Shape::Init();
 			NBCPP::GT::Init();
 			NBCPP::Scenes::Init();
+			NBCPP::Reset::Init();
 			NBCPP::Commands::Install();
 			NBCPP::Commands::InstallHotkey();
 			NBCPP::UI::Register();
@@ -80,6 +82,7 @@ namespace
 			NBCPP::GT::OnGameLoaded();
 			NBCPP::Shape::OnGameLoaded();
 			NBCPP::Scenes::OnGameLoaded();
+			NBCPP::Reset::OnGameLoaded();
 			if (NBCPP::Config().smpEnabled && NBCPP::Config().smpAutoApply) {
 				NBCPP::SMP::ScheduleAll(NBCPP::Config().smpApplyDelaySeconds);
 			}

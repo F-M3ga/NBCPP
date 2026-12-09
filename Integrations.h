@@ -42,6 +42,10 @@ namespace NBCPP::GT
 	std::string ToggleUltra(RE::Actor* a_actor);
 
 	std::string ResetPhysics(RE::Actor* a_actor);  // reloads every SMP file on the character (fresh simulation)
+	// Fresh simulation: reloads the character's SMP files (a_smp) and / or its CBPC settings (a_cbpc). a_skipGenitals: with
+	// Schlong Physics Swapper loaded, files that move schlong bones are left alone (male / futa). Main thread.
+	// a_done(reloaded, skippedSchlongFiles) runs later on the Papyrus thread (or at once without SMP).
+	std::string ResetPhysicsEx(RE::Actor* a_actor, bool a_smp, bool a_cbpc, bool a_skipGenitals, std::function<void(int, int)> a_done = {});
 	RE::Actor* TargetActor();                      // console selection, else the character right in front of you
 
 	int WeightModeState();  // -1 unknown, 0 off, 1 on (GT's own weight based preset choice)

@@ -3,7 +3,7 @@ NBCPP gives NPCs (and you) their own body physics: one preset per body region, s
 NBCPP never edits other mods' files. It writes its own CBPC files (CBPConfig_NBCPP_*.txt, CBPCollisionConfig_NBCPP_*.txt, CBPCBounceinterpolationconfig_NBCPP_*.txt) and its own data in SKSE\Plugins\NBCPP. With MO2 all of that lands in Overwrite. Only the SMP Editor's Bake writes somewhere else: into the empty output mod you choose.
 
 # Simple and advanced view
-The tabs are in the order you use them: Dashboard, assigning (one NPC, groups, rules), making physics (presets, shape, SMP Editor, Softbody and OStim), the three Troubleshoot tabs, then Performance, Backups, Settings and Help. All tabs are always there - nothing needs a restart. 'Show advanced settings' (Dashboard, off by default) decides how much you see: off = only the basics on every page and a short intro on the advanced tabs, on = every setting. It only shows or hides options; nothing changes in the game.
+The tabs are in the order you use them: Dashboard, assigning (one NPC, groups, rules), making physics (presets, shape, SMP Editor, Softbody and OStim, (Auto) Reset Physics), the three Troubleshoot tabs, then Performance, Backups, Settings and Help. All tabs are always there - nothing needs a restart. 'Show advanced settings' (Dashboard, off by default) decides how much you see: off = only the basics on every page and a short intro on the advanced tabs, on = every setting. It only shows or hides options; nothing changes in the game.
 
 # Quick start (one NPC): Assign NPC Preset Directly
 - Assign NPC Preset Directly tab: choose an NPC (Player, Console selection or the nearby list).
@@ -49,7 +49,7 @@ Levels Low / Medium / High (default) / Unlimited / Custom. Choosing a level sets
 Copies of NBCPP's own settings (Settings, Shape, Quick distribute, Performance, Notifications, Softbody and OStim, NPC assignments, rules, your presets, SMP Editor settings) and its generated CBPC files.
 - Where: <output folder>\NBCPP_Backups\<date_time> (the empty "NBCPP Output" mod you set on the SMP Editor tab). Without an output folder: NBCPP\Backups (MO2: Overwrite).
 - Automatic after Quick distribute, after an SMP Editor bake and after saving settings (bundled: one backup when nothing was saved for 30 s). "Backup now" any time. A backup identical to the newest one is skipped. Keep the newest N (default 20); older ones are removed - only the files listed in that backup's own manifest.
-- Restore: Preview restore shows what would be added / replaced / kept; Restore makes a "before restore" backup first, writes only NBCPP's own settings files (never a file without NBCPP's marker), then reloads NBCPP's data and applies. Generated CBPC files are rebuilt from the restored settings. Softbody and OStim settings are read at the next start.
+- Restore: Preview restore shows what would be added / replaced / kept; Restore makes a "before restore" backup first, writes only NBCPP's own settings files (never a file without NBCPP's marker), then reloads NBCPP's data and applies. Generated CBPC files are rebuilt from the restored settings. Softbody and OStim settings are read at the next start; (Auto) Reset Physics settings at once.
 - Profiles: export your settings (no generated files) under a name, import (= restore) or delete them. Shareable.
 - Files that must live in MO2's Overwrite (live CBPC files, SMP copies) stay there; the backup is an archive copy. Exports (presets, SMP files) are also copied into <output folder>\NBCPP_Exports (option).
 - The output folder must be its own empty mod: NBCPP only writes NBCPP-marked files into it and never touches anything else.
@@ -95,12 +95,12 @@ CBPC collision spheres follow each body. NBCPP compares the character's body (th
 # Softbody and OStim: GT Softbody
 Page Softbody and OStim. Only active when HDT SMP Object - Simple.esp (GT Softbody) is loaded.
 - "Use GT Softbody tools" (also on the Dashboard) switches every GT feature on or off at once: presets, Ultra and the GT hotkeys. Off = NBCPP leaves GT Softbody alone; Ultra characters get their own skin back.
-- Checks: GT found, GT's xml files present, GT's weight-based preset choice (set it to Disable in GT's MCM when you use NBCPP's GT presets), Ultra available, the GT reset key (= console key).
+- Checks: GT found, GT's xml files present, GT's weight-based preset choice (set it to Disable in GT's MCM when you use NBCPP's GT presets), Ultra available, the GT reset key (= console key). NBCPP's own reset (manual, automatic and guard) is on its own tab: (Auto) Reset Physics.
 - GT presets per character: give the player, an NPC or a whole race (race:NordRace) another GT xml (softbody_preset*.xml or your own). NBCPP switches it for that character only, through DynamicHDT. Files stay as they are.
 - SMP Editor: "What to tune" = GT Softbody body tunes the GT xml (Breasts, Butt, Vagina, Belly, Thighs). Ignore schlong collision when the schlong pushes the body around.
 - GT Ultra: Ultra on/off for you or the character in front of you (only you and unique NPCs). NBCPP gives that character a combined skin in memory (your hands / feet / head + the GT Ultra body); nothing is written to a plugin. It is remembered in Integrations.ini and put back after loading a save.
-- Hotkeys (DirectX scan codes, 0 = off): Ultra me, Ultra character in front, Reset physics (a fresh SMP simulation for you - use this instead of GT's ~ key, which is also the console key).
-- Console: nbcpp ultra / nbcpp ultra target / nbcpp resetphysics / nbcpp resetphysics target / nbcpp gt
+- Hotkeys (DirectX scan codes, 0 = off): Ultra me, Ultra character in front, Reset physics (a fresh SMP simulation of the character in front of you, else you; also reloads schlong files). The (Auto) Reset Physics tab has NBCPP's newer reset with its own hotkey, events and guard - use one of the two keys.
+- Console: nbcpp ultra / nbcpp ultra target / nbcpp gt (nbcpp resetphysics: see (Auto) Reset Physics)
 
 # Softbody and OStim: OStim scenes
 - Always on, whatever you choose here: NBCPP watches OStim scenes and never swaps SMP physics files during a scene or in the first seconds after it (a swap reloads the physics: reset and a short T-pose). Waiting swaps happen after the scene.
@@ -112,6 +112,15 @@ Only active when OStim is installed (otherwise the page says "not installed" and
 - Do nothing: NBCPP does not touch scene physics (choose this when another mod handles scenes, or you use CBPC in scenes as it is).
 - Only scenes with the player, and GT Ultra during scenes (leave off when GT's own OStim option already does this).
 - Console: nbcpp scenes
+
+# (Auto) Reset Physics (1.7)
+NBCPP's own physics reset. It does not need GT Softbody or GT's reset key. A reset gives a fresh simulation: SMP = FSMP reloads the character's physics files (body, hair, clothes), CBPC = CBPC reads the character's settings again. SMP + CBPC (default) does both.
+- Manual: "Reset physics now" (or your own hotkey, a DirectX scan code; 0 = off). Who: the target (console selection, else the character in front of you, else you), you, you + followers, or everyone nearby. The manual reset always works, also when the automatic resets are paused.
+- Schlong physics too (off by default): with Schlong Physics Swapper installed, SMP files that move schlong bones are never reloaded - SPS switches those itself (soft SMP / erect CBPC) and a reload in between makes it fight. Without SPS this option changes nothing.
+- Automatic resets after events, each on / off (advanced view: who, delay and SMP / CBPC per event). On by default: OStim scene ended (8 s), cell loaded after a loading screen (3 s), save loaded (5 s), RaceMenu closed (2 s), teleport without a loading screen (2 s). Off by default: scene started, scene changed, body armor equipped / removed (slot 32 / 52), inventory / container / trade menus closed, got up from furniture, follower appeared, sleep / wait. Equip, furniture and follower events only reset you and your followers.
+- Guard (you + followers): checks breast, butt and belly bones 4 times a second. Blowout (on): a bone much further from the body than possible (default 50 units) or a broken position. Shaking (off): fast back and forth while standing still. Stuck (off): far from its learned normal place for 8 s while standing still. In OStim scenes only blowouts count. "Test: show what the guard measures" lists the distances for you and the target.
+- Safety: an automatic reset at most once per 20 s per character; at most 3 automatic resets in 2 minutes - then they pause for 10 minutes with a message (something keeps breaking the physics; look at the log). Never for characters NBCPP ignores in OStim scenes ("Complete ignore NBCPP in OStim scenes"). A reset waits while NBCPP is about to switch that character's SMP file, so it never undoes NBCPP's own physics. Every reset is written to NBCPP.log ("Reset: ...") and shown under Recent resets.
+- Settings: NBCPP\Reset.ini (user file, kept in backups). Console: nbcpp resetphysics / nbcpp resetphysics target.
 
 # Edit CBPC Presets
 A preset only says what is DIFFERENT from your normal physics. Everything it does not mention stays as your CBPC configs (3BA, CBBE, Softbody, SPS ...) set it.
@@ -256,6 +265,8 @@ Most of these are not caused by NBCPP but by how CBPC, SMP and your body / armor
 - Moves far too much / explodes / stretches - preset too strong for this body, or CBPC and SMP both move the same bones - try a calmer preset; if the label says "CBPC + SMP", set that region's engine to "CBPC only" or "SMP only".
 - Shaking, trembling or twitching while standing still - two engines fight over the same bones, or an SMP file with too little damping - Troubleshoot: Simple Info > A/B test shows if SMP causes it; Inspect shows who moves the bones; raise damping / lower stiffness in the preset.
 - Physics reset, snap back or a short T-pose - an SMP file was reloaded (clothes changed, a mod swapped the xml, Reset physics) - normal for one moment; if it keeps happening, check NBCPP.log for "SMP swap" and do not press Apply during scenes.
+- Physics stuck, flew away or keep shaking after a scene, a door or a teleport - the simulation kept forces from the moment before - (Auto) Reset Physics: press your reset hotkey, or switch on the event that matches (scene end, cell load, teleport) and the guard.
+- Automatic resets paused ("too many") - something resets or breaks the physics again and again (a mod swapping SMP files, collision that keeps exploding) - read "Recent resets" and NBCPP.log for the reason, fix that first; the manual reset keeps working.
 - Physics stop after changing clothes - the armor has its own SMP / CBPC setup or no body physics bones - test without the armor; NBCPP re-applies SMP after an equip change ("SMP: apply when NPCs load / change clothes").
 - Hands go through the body - collision spheres too small, collision off, or the armor / body has no collision nodes - Troubleshoot: Self Tests > Collision x1.6; if nothing changes, CBPC collision does not reach that body. Try a preset with a bigger collision factor or Adaptive collision.
 - Hands bounce off before touching - collision spheres too big - a preset with a smaller collision factor (x0.7 - x0.9), or Adaptive collision.

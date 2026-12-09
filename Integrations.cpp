@@ -9,6 +9,7 @@
 #include "Log.h"
 #include "Papyrus.h"
 #include "Presets.h"
+#include "Reset.h"
 #include "Resolve.h"
 #include "SMP.h"
 #include "Shape.h"
@@ -620,6 +621,54 @@ namespace NBCPP
 			return "Resetting physics on " + name + " (close the menu).";
 		}
 
+		std::string ResetPhysicsEx(RE::Actor* a_actor, bool a_smp, bool a_cbpc, bool a_skipGenitals, std::function<void(int, int)> a_done)
+		{
+			if (!a_actor) {
+				if (a_done) a_done(0, 0);
+				return "No character.";
+			}
+			const auto id = a_actor->GetFormID();
+			const auto name = Game::NameFor(a_actor);
+			// schlong files belong to Schlong Physics Swapper: reloading them hands the bones back to SMP mid-erection
+			const bool skipGen = a_skipGenitals && Env::SPSLoaded() && (!IsFemale(a_actor) || Futa::IsFuta(a_actor));
+			bool queried = false;
+			if (a_smp && Env::FSMPLoaded()) {
+				queried = true;
+				SMP::QueryPhysicsFiles(a_actor, [id, name, skipGen, a_done](std::vector<SMP::PhysicsFile> files) {
+					NBCPP_TRY_BEGIN
+					auto actor = RE::TESForm::LookupByID<RE::Actor>(id);
+					int reloaded = 0, skipped = 0;
+					for (auto& f : files) {
+						if (f.file.empty() || f.armaId == 0) {
+							continue;
+						}
+						if (skipGen && SMP::MovesGenitals(f.file)) {
+							++skipped;
+							continue;
+						}
+						if (actor) {
+							Reload(actor, f.armaId, f.file, [](bool) {});
+							++reloaded;
+						}
+					}
+					Log::Debug(std::format("Reset: {} - {} SMP file(s) reloaded, {} schlong file(s) left to SPS", name, reloaded, skipped));
+					if (a_done) a_done(reloaded, skipped);
+					NBCPP_TRY_END("ResetPhysicsEx")
+				});
+			}
+			if (a_cbpc) {
+				RefreshCbpc(a_actor);
+			}
+			if (!queried && a_done) {
+				a_done(0, 0);
+			}
+			std::string what = a_smp && a_cbpc ? "SMP + CBPC" : a_smp ? "SMP" : "CBPC";
+			if (a_smp && !Env::FSMPLoaded()) {
+				what += " (no FSMP: SMP skipped)";
+			}
+			return "Physics reset on " + name + " (" + what + ")";
+		}
+
 		RE::Actor* TargetActor()
 		{
 			if (auto ref = RE::Console::GetSelectedRef(); ref) {
@@ -697,7 +746,7 @@ namespace NBCPP
 				}
 				out.push_back({ L::Ok, std::format("GT Ultra available ({} character(s) switched).", n) });
 			}
-			out.push_back({ L::Info, "GT's physics-reset hotkey defaults to ~ (console key). NBCPP has its own reset key (Softbody and OStim tab)." });
+			out.push_back({ L::Info, "GT's physics-reset hotkey defaults to ~ (console key). NBCPP has its own reset: tab (Auto) Reset Physics (button, hotkey, automatic)." });
 			return out;
 		}
 
@@ -1029,6 +1078,16 @@ namespace NBCPP
 				for (auto& r : ended) {
 					End(r);
 				}
+				if (!started.empty()) {
+					Reset::OnScene(Reset::Event::SceneStart, started);
+				}
+				if (!ended.empty()) {
+					std::vector<RE::FormID> endedIds;
+					for (auto& r : ended) {
+						endedIds.push_back(r.id);
+					}
+					Reset::OnScene(Reset::Event::SceneEnd, endedIds);
+				}
 				for (auto id : toAct) {
 					auto a = RE::TESForm::LookupByID<RE::Actor>(id);
 					if (!a) {
@@ -1092,6 +1151,9 @@ namespace NBCPP
 							const auto l = Util::Lower(n);
 							if (l.find("start") != std::string::npos || l.find("end") != std::string::npos || l.find("actorschanged") != std::string::npos) {
 								Scheduler::Schedule("scenes:scan", 0.5f, []() { Rescan(); });
+							}
+							if (l.find("scenechanged") != std::string::npos) {
+								Reset::OnScene(Reset::Event::SceneChange, {});  // (Auto) Reset Physics: everyone in a scene
 							}
 						}
 					}

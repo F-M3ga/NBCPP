@@ -36,6 +36,9 @@ namespace NBCPP::SMP
 	// Original physics xml path on disk for an FSMP path (resolves NBCPP copies).
 	std::filesystem::path DiskPathFor(const std::string& a_fsmpPath);
 
+	// Does this physics file move schlong bones (file of Schlong Physics Swapper)? Cached per file.
+	bool MovesGenitals(const std::string& a_fsmpPath);
+
 	// ---- tuning helpers (pure) ----
 	SmpParams Combine(const SmpParams& a, const SmpParams& b);
 	std::map<std::string, Num> BoneValues(const EntryMap& a_bones, const std::string& a_bone);

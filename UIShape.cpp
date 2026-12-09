@@ -771,7 +771,7 @@ namespace NBCPP::UI
 			SameLine();
 			KeyInput("Ultra: in front", gt.ultraTargetKey, gch, "e.g. 72 = Num8");
 			SameLine();
-			KeyInput("Reset physics", gt.resetKey, gch, "e.g. 73 = Num9 - resets the character in front of you, else you");
+			KeyInput("Reset physics", gt.resetKey, gch, "e.g. 73 = Num9 - resets the character in front of you, else you.\nNBCPP's newer reset (own hotkey, events, guard, leaves schlong files to SPS): tab (Auto) Reset Physics.");
 			if (gch) {
 				GT::Set(gt);
 			}

@@ -2266,6 +2266,7 @@ namespace NBCPP::UI
 			{ "shape", "Adaptive Physics to Shape" },
 			{ "lab", "SMP Editor" },
 			{ "gt", "Softbody and OStim" },
+			{ "reset", "(Auto) Reset Physics" },
 			{ "troubleshoot", "Troubleshoot: Simple Info" },
 			{ "selftest", "Troubleshoot: Self Tests" },
 			{ "inspect", "Troubleshoot: Inspect Body Physics" },
@@ -2335,6 +2336,7 @@ namespace NBCPP::UI
 		RegisterLab();
 		RegisterQuickDistribute();
 		RegisterPerformanceBackups();
+		RegisterReset();
 		for (auto& [id, title] : kPageOrder) {
 			if (auto it = g_pages.find(id); it != g_pages.end()) {
 				SKSEMenuFramework::AddSectionItem(title, it->second);

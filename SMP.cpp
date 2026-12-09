@@ -824,6 +824,12 @@ namespace NBCPP::SMP
 		return DiskPath(OriginalOf(Normalize(a_fsmpPath), ours));
 	}
 
+	bool MovesGenitals(const std::string& a_fsmpPath)
+	{
+		bool ours = false;
+		return FileMovesGenitals(OriginalOf(Normalize(a_fsmpPath), ours));
+	}
+
 	// ------------------------------------------------------------------ installed SMP files
 	namespace
 	{

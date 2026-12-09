@@ -1,4 +1,5 @@
 #include "Backup.h"
+#include "Reset.h"
 #include "Apply.h"
 #include "Config.h"
 #include "Data.h"
@@ -19,7 +20,7 @@ namespace NBCPP::Backup
 		const std::filesystem::path kFallbackDir = kRootDir / "Backups";
 		const std::filesystem::path kFallbackProfiles = kRootDir / "Profiles";
 		constexpr auto kManifest = "NBCPP_Backup.txt";
-		constexpr auto kVersion = "1.6.3";
+		constexpr auto kVersion = "1.7.0";
 
 		std::mutex g_lock;
 		Settings g_cfg;
@@ -48,7 +49,7 @@ namespace NBCPP::Backup
 
 		// NBCPP's own settings files (relative to Data/)
 		const char* kSettingsFiles[] = { "Settings.ini", "Shape.ini", "Notify.ini", "Performance.ini", "Distribute.ini", "DistributeActive.ini", "DistributeBody.ini",
-			"Integrations.ini", "Backup.ini", "EngineOverrides.ini", "Futa.ini", "ManagedNPCs.json", "UserRules.json" };
+			"Integrations.ini", "Reset.ini", "Backup.ini", "EngineOverrides.ini", "Futa.ini", "ManagedNPCs.json", "UserRules.json" };
 		const char* kSettingsDirs[] = { "UserPresets", "SmpLab" };
 		const char* kGeneratedPrefixes[] = { "cbpconfig_nbcpp_", "cbpcollisionconfig_nbcpp_", "cbpcbounceinterpolationconfig_nbcpp_" };
 
@@ -565,6 +566,7 @@ namespace NBCPP::Backup
 		Distribute::Init();
 		Notify::Init();
 		Perf::Init();
+		Reset::ReloadSettings();
 		Init();
 		Apply::Request(0.2f);
 		msg = std::format("Restored {} from {}: {} file(s) written, {} unchanged, {} kept (newer), {} failed/blocked. Safety backup: {} "

@@ -9,6 +9,7 @@ namespace NBCPP::UI
 	void RegisterExtras2();  // "Shape" + "GT & Scenes" + "Self-test" (UIShape.cpp)
 	void RegisterQuickDistribute();    // "Quick distribute" (UI14.cpp)
 	void RegisterPerformanceBackups(); // "Performance" + "Backups" (UI14.cpp)
+	void RegisterReset();              // "(Auto) Reset Physics" (UIReset.cpp)
 	// The Register* functions only collect the pages; Register() adds them to the menu in one fixed order.
 	using PageFn = void (*)();  // = SKSE Menu Framework RenderFunction (__stdcall is ignored on x64)
 	void AddPage(const char* a_id, PageFn a_fn);

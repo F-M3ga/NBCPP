@@ -1,4 +1,5 @@
 #include "Commands.h"
+#include "Reset.h"
 #include "Apply.h"
 #include "Config.h"
 #include "Backup.h"
@@ -51,7 +52,7 @@ namespace NBCPP::Commands
 				   "  nbcpp diag                   - write NBCPP\\Diagnose.txt (troubleshooting report)\n"
 				   "  nbcpp shape [player|target|scan|profiles] - shape mode: measure / rescan / rewrite CBPC profiles\n"
 				   "  nbcpp ultra [target]         - GT Ultra body on/off (you or the character in front of you)\n"
-				   "  nbcpp resetphysics [target]  - fresh SMP simulation (instead of GT's ~ key)\n"
+				   "  nbcpp resetphysics [target]  - fresh SMP + CBPC simulation (own reset, see the (Auto) Reset Physics tab)\n"
 				   "  nbcpp gt | nbcpp scenes      - apply GT presets nearby / check OStim scenes now\n"
 				   "  nbcpp selftest               - check everything, writes NBCPP\\SelfTest.txt after a few seconds\n"
 				   "  nbcpp live <test> [target]   - live test: cbpc_off smp_off both_off coll_off coll_big shape_small shape_large measure ultra smp3ba reset jitter\n"
@@ -91,7 +92,8 @@ namespace NBCPP::Commands
 				const auto key = Config().disableHotkey;
 				const auto gt = GT::Get();
 				const auto distKey = Distribute::Hotkey();
-				if ((key == 0 && distKey == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
+				const auto resetKey = Reset::Get().hotkey;
+				if ((key == 0 && distKey == 0 && resetKey == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				NBCPP_TRY_BEGIN
@@ -104,7 +106,7 @@ namespace NBCPP::Commands
 						continue;
 					}
 					const auto code = btn->GetIDCode();
-					if (code == 0 || (code != key && code != distKey && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
+					if (code == 0 || (code != key && code != distKey && code != resetKey && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
 						continue;
 					}
 					auto ui = RE::UI::GetSingleton();
@@ -113,6 +115,13 @@ namespace NBCPP::Commands
 					}
 					if (code == key) {
 						Apply::ToggleEnabled();
+					} else if (code == resetKey) {
+						// NBCPP's own physics reset ((Auto) Reset Physics tab) - before GT's key if both are the same
+						Scheduler::Schedule("hotkey:reset", 0.0f, []() {
+							auto msg = Reset::ResetManual();
+							auto args = RE::MakeFunctionArguments(RE::BSFixedString("NBCPP: " + msg.substr(0, 90)));
+							Papyrus::Call("Debug", "Notification", args, [](const RE::BSScript::Variable&) {});
+						});
 					} else if (code == distKey) {
 						Scheduler::Schedule("hotkey:dist", 0.0f, []() {
 							auto msg = Distribute::DistributeNow("hotkey");
@@ -265,8 +274,9 @@ namespace NBCPP::Commands
 			return GT::ToggleUltra(a);
 		}
 		if (cmd == "resetphysics") {
-			RE::Actor* a = words.size() > 1 && Util::IEquals(words[1], "target") ? GT::TargetActor() : RE::PlayerCharacter::GetSingleton();
-			return GT::ResetPhysics(a);
+			// NBCPP's own reset ((Auto) Reset Physics tab): SMP + CBPC, schlong files as set there
+			const bool target = words.size() > 1 && Util::IEquals(words[1], "target");
+			return Reset::ResetNow(target ? Reset::Who::Involved : Reset::Who::Player, Reset::What::Both, Reset::Get().schlongToo, "console");
 		}
 		if (cmd == "gt") {
 			return GT::ApplyPresetsNearby() + " " + GT::LastStatus();
