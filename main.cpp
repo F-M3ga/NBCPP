@@ -60,7 +60,11 @@ namespace
 			}
 			NBCPP::Scheduler::Start();
 			NBCPP::Store::Get().LoadAll();
-			NBCPP::Yield::Init();       // 1.8: body parts other physics mods take over (before the first apply)
+			try {
+				NBCPP::Yield::Init();   // 1.8: body parts other physics mods take over (before the first apply)
+			} catch (const std::exception& e) {
+				NBCPP::Log::Info(std::string("Other physics mods could not start (NBCPP keeps going): ") + e.what());
+			}
 			NBCPP::Backup::Init();
 			NBCPP::Notify::Init();
 			NBCPP::Perf::Init();        // frame budget + pauses before the first jobs run

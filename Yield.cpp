@@ -125,9 +125,12 @@ namespace NBCPP::Yield
 	void Init()
 	{
 		auto files = ReadFiles();
-		std::lock_guard l(g_lock);
-		g_fileClaims = std::move(files);
-		Rebuild();
+		{
+			std::lock_guard l(g_lock);
+			g_fileClaims = std::move(files);
+			Rebuild();
+		}
+		// Status() takes the lock itself: log only after it is released (1.8.0 bug: deadlock exception at data loaded)
 		Log::Info("Other physics mods: " + Status());
 	}
 
