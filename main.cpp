@@ -17,6 +17,7 @@
 #include "Reset.h"
 #include "SMP.h"
 #include "UI.h"
+#include "Yield.h"
 
 namespace
 {
@@ -33,6 +34,12 @@ namespace
 		log->flush_on(spdlog::level::debug);
 		log->set_pattern("[%H:%M:%S.%e] [%l] %v");
 		spdlog::set_default_logger(std::move(log));
+	}
+
+	// 1.8: messages from other SKSE plugins (any sender): "NBCPP, step aside for these body parts"
+	void OnAnyMessage(SKSE::MessagingInterface::Message* a_msg)
+	{
+		NBCPP::Yield::OnMessage(a_msg);
 	}
 
 	void OnMessage(SKSE::MessagingInterface::Message* a_msg)
@@ -53,6 +60,7 @@ namespace
 			}
 			NBCPP::Scheduler::Start();
 			NBCPP::Store::Get().LoadAll();
+			NBCPP::Yield::Init();       // 1.8: body parts other physics mods take over (before the first apply)
 			NBCPP::Backup::Init();
 			NBCPP::Notify::Init();
 			NBCPP::Perf::Init();        // frame budget + pauses before the first jobs run
@@ -104,6 +112,9 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 	if (!messaging || !messaging->RegisterListener(OnMessage)) {
 		logger::error("Could not register the SKSE messaging listener");
 		return false;
+	}
+	if (!messaging->RegisterListener(nullptr, OnAnyMessage)) {
+		logger::warn("Could not register the listener for other plugins (other physics mods cannot ask NBCPP to step aside by message)");
 	}
 	return true;
 }

@@ -9,6 +9,7 @@ namespace NBCPP
 	{
 		Settings g_settings;
 		std::vector<Region> g_userRegions;  // [Region.*] sections from Settings.ini (kept when saving)
+		std::vector<Util::IniEntry> g_userLists;  // [Standard] / [Looks] lines from Settings.ini (kept when saving)
 
 		std::vector<Region> DefaultRegions()
 		{
@@ -69,6 +70,48 @@ namespace NBCPP
 					else if (Util::IEquals(k, "DisableHotkey")) s.disableHotkey = static_cast<std::uint32_t>(std::clamp(f(e.value, 0), 0.0f, 255.0f));
 				} else if (Util::IEquals(e.section, "UI")) {
 					if (Util::IEquals(k, "ShowAdvanced")) s.showAdvanced = Util::ParseBool(e.value, false);
+					else if (Util::IEquals(k, "MenuStyle")) s.newMenu = !Util::IEquals(Util::Trim(e.value), "Classic");
+					else if (Util::IEquals(k, "PresetList")) s.allShipped = Util::IEquals(Util::Trim(e.value), "All");
+					else if (Util::IEquals(k, "LivePanelHotkey")) s.liveHotkey = static_cast<std::uint32_t>(std::clamp(f(e.value, 0), 0.0f, 255.0f));
+					else if (Util::IEquals(k, "LiveMouseKey")) s.liveMouseKey = static_cast<std::uint32_t>(std::clamp(f(e.value, 56), 0.0f, 255.0f));
+				} else if (Util::IEquals(e.section, "OtherPhysicsMods")) {
+					if (Util::IEquals(k, "StepAside")) s.yieldOn = Util::ParseBool(e.value, true);
+				} else if (Util::IEquals(e.section, "Standard")) {
+					auto list = Util::SplitList(e.value);
+					std::vector<std::string> clean;
+					for (auto& x : list) {
+						auto t = Util::Trim(x);
+						if (!t.empty() && clean.size() < 9) {
+							clean.push_back(t);
+						}
+					}
+					s.standard[Util::Trim(k)] = clean;
+				} else if (Util::IEquals(e.section, "Looks")) {
+					Settings::Look look;
+					look.name = Util::Trim(k);
+					for (auto& part : Util::SplitList(e.value)) {
+						auto colon = part.find(':');
+						if (colon == std::string::npos) {
+							continue;
+						}
+						auto region = Util::Trim(part.substr(0, colon));
+						auto names = part.substr(colon + 1);
+						auto gt = names.find('>');
+						auto lo = Util::Trim(gt == std::string::npos ? names : names.substr(0, gt));
+						auto hi = gt == std::string::npos ? lo : Util::Trim(names.substr(gt + 1));
+						if (!region.empty() && !lo.empty()) {
+							look.parts.push_back({ region, { lo, hi.empty() ? lo : hi } });
+						}
+					}
+					if (look.name.empty()) {
+						continue;
+					}
+					auto it = std::find_if(s.looks.begin(), s.looks.end(), [&](const Settings::Look& l) { return Util::IEquals(l.name, look.name); });
+					if (it != s.looks.end()) {
+						*it = look;  // Settings.ini wins over NBCPP.ini
+					} else {
+						s.looks.push_back(look);
+					}
 				} else if (Util::IEquals(e.section, "Live")) {
 					if (Util::IEquals(k, "AutoApplyWhileEditing")) s.autoApply = Util::ParseBool(e.value, false);
 					else if (Util::IEquals(k, "AutoApplyDelayMs")) s.autoApplyDelayMs = std::clamp(static_cast<int>(f(e.value, 750)), 200, 10000);
@@ -149,6 +192,33 @@ namespace NBCPP
 		return ByKeyword(regions, a_alias, &Region::cbpcKeywords);
 	}
 
+	std::vector<std::string> Settings::StandardFor(const std::string& a_region, const std::vector<std::string>& a_all) const
+	{
+		std::vector<std::string> out;
+		for (auto& [region, list] : standard) {
+			if (!Util::IEquals(region, a_region)) {
+				continue;
+			}
+			for (auto& n : list) {
+				// only presets that exist (a renamed / removed preset simply drops out)
+				for (auto& x : a_all) {
+					if (Util::IEquals(x, n) && std::find(out.begin(), out.end(), x) == out.end()) {
+						out.push_back(x);
+					}
+				}
+			}
+		}
+		if (out.empty()) {
+			for (auto& x : a_all) {
+				if (out.size() >= 9) {
+					break;
+				}
+				out.push_back(x);
+			}
+		}
+		return out;
+	}
+
 	const Region* Settings::RegionForBone(const std::string& a_bone) const
 	{
 		return ByKeyword(regions, a_bone, &Region::smpKeywords);
@@ -179,6 +249,12 @@ namespace NBCPP
 		std::vector<std::string> userOrder;
 		ApplyEntries(s, user, userRegions, userOrder);
 		g_userRegions = userRegions;
+		g_userLists.clear();
+		for (auto& e : user) {
+			if (Util::IEquals(e.section, "Standard") || Util::IEquals(e.section, "Looks")) {
+				g_userLists.push_back(e);
+			}
+		}
 
 		// user regions replace shipped regions with the same name, or are added
 		s.regions = shippedRegions;
@@ -219,7 +295,17 @@ namespace NBCPP
 		out << "DisableHotkey = " << s.disableHotkey << "\n\n";
 		out << "[UI]\n";
 		out << "; false = the menu only shows the basics, true = every setting\n";
-		out << "ShowAdvanced = " << (s.showAdvanced ? "true" : "false") << "\n\n";
+		out << "ShowAdvanced = " << (s.showAdvanced ? "true" : "false") << "\n";
+		out << "; New = grouped pages (1.8), Classic = the old tab list\n";
+		out << "MenuStyle = " << (s.newMenu ? "New" : "Classic") << "\n";
+		out << "; Standard = max 9 presets per body part in lists, All = every shipped preset\n";
+		out << "PresetList = " << (s.allShipped ? "All" : "Standard") << "\n";
+		out << "; live preview panel: open/close key and the key you hold for the mouse (DirectX scan codes, 0 = none / always)\n";
+		out << "LivePanelHotkey = " << s.liveHotkey << "\n";
+		out << "LiveMouseKey = " << s.liveMouseKey << "\n\n";
+		out << "[OtherPhysicsMods]\n";
+		out << "; true = NBCPP steps aside for body parts another physics mod takes over (NBCPP/Yield/*.ini or an SKSE message)\n";
+		out << "StepAside = " << (s.yieldOn ? "true" : "false") << "\n\n";
 		out << "[Live]\n";
 		out << "AutoApplyWhileEditing = " << (s.autoApply ? "true" : "false") << "\n";
 		out << "AutoApplyDelayMs = " << s.autoApplyDelayMs << "\n\n";
@@ -242,6 +328,19 @@ namespace NBCPP
 		out << "KeepLive = " << (s.labKeepLive ? "true" : "false") << "\n";
 		out << "InvertUpDown = " << (s.labInvertUpDown ? "true" : "false") << "\n";
 		out << "Watchdog = " << (s.labWatchdog ? "true" : "false") << "\n";
+		for (const char* sec : { "Standard", "Looks" }) {
+			bool head = false;
+			for (auto& e : g_userLists) {
+				if (!Util::IEquals(e.section, sec)) {
+					continue;
+				}
+				if (!head) {
+					out << "\n[" << sec << "]\n";
+					head = true;
+				}
+				out << e.key << " = " << e.value << "\n";
+			}
+		}
 		for (auto& r : g_userRegions) {
 			out << "\n[Region." << r.name << "]\n";
 			out << "CBPCAliases = " << Join(r.cbpcAliases) << "\n";

@@ -1,4 +1,5 @@
 #include "Apply.h"
+#include "Yield.h"
 #include "CBPCApi.h"
 #include "CbpcData.h"
 #include "Config.h"
@@ -353,6 +354,9 @@ namespace NBCPP::Apply
 			for (std::size_t i = 0; i < a_targets.size(); ++i) {
 				const auto& t = a_targets[i];
 				for (auto& [region, presetName] : t.presets) {
+					if (Yield::RegionYielded(region)) {
+						continue;  // 1.8: another physics mod took this body part over
+					}
 					if (t.blend) {
 						// Quick distribute: low end / high end blended per value
 						auto aliases = data.AliasesForRegion(region);
@@ -518,6 +522,9 @@ namespace NBCPP::Apply
 			auto comboOf = [&](const std::map<std::string, std::string>& a_presets) {
 				std::map<std::string, std::string> combo;
 				for (auto& [region, name] : a_presets) {
+					if (Yield::RegionYielded(region)) {
+						continue;
+					}
 					if (auto p = lib.Find(region, name); p && !p->collision.empty()) {
 						combo[region] = name;
 					}

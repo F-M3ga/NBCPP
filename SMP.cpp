@@ -1,4 +1,5 @@
 #include "SMP.h"
+#include "Yield.h"
 #include "Shape.h"
 #include "Config.h"
 #include "Backup.h"
@@ -213,6 +214,9 @@ namespace NBCPP::SMP
 				}
 			}
 			Shape::AdjustSmp(a_actor, out);  // shape mode: blend small/large presets by body size
+			for (auto it = out.begin(); it != out.end();) {
+				it = Yield::RegionYielded(it->first) ? out.erase(it) : std::next(it);  // 1.8: other physics mod
+			}
 			return out;
 		}
 

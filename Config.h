@@ -53,6 +53,24 @@ namespace NBCPP
 		bool labWatchdog{ true };       // put the live tuning back when SPS / an equip switches the file back
 		// [UI]
 		bool showAdvanced{ false };     // menu: show the advanced settings (off = only the basics)
+		bool newMenu{ true };           // 1.8: MenuStyle = New (grouped pages) | Classic (the 1.7 tab list)
+		bool allShipped{ false };       // 1.8: PresetList = Standard (max 9 per body part) | All (every shipped preset)
+		std::uint32_t liveHotkey{ 0 };  // 1.8: opens / closes the live preview panel (DirectX scan code, 0 = none)
+		std::uint32_t liveMouseKey{ 56 };  // 1.8: hold for the mouse in the live panel (56 = Left Alt, 0 = always mouse)
+		// [Standard] 1.8: region -> the standard presets (max 9; the first 3 are "recommended")
+		std::map<std::string, std::vector<std::string>> standard;
+		// [Looks] 1.8: one look for everyone (Quick setup). region -> small body preset > large body preset
+		struct Look
+		{
+			std::string name;
+			std::vector<std::pair<std::string, std::pair<std::string, std::string>>> parts;  // region -> (small, large)
+		};
+		std::vector<Look> looks;        // in file order, the first 3 are "recommended"
+		// [OtherPhysicsMods] 1.8
+		bool yieldOn{ true };           // step aside for body parts other physics mods take over (Yield/*.ini, SKSE messages)
+
+		// Standard list of a region: [Standard], else the first 9 presets (pure helper; a_all = every name in that region)
+		std::vector<std::string> StandardFor(const std::string& a_region, const std::vector<std::string>& a_all) const;
 
 		std::vector<Region> regions;
 

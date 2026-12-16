@@ -1,4 +1,5 @@
 #include "Shape.h"
+#include "Yield.h"
 
 #include <condition_variable>
 
@@ -453,6 +454,9 @@ namespace NBCPP::Shape
 
 		bool ZoneYielded(const Settings& a_s, int a_zone)
 		{
+			if (a_zone >= 0 && a_zone < kZones && Yield::RegionYielded(a_s.zones[static_cast<std::size_t>(a_zone)].region)) {
+				return true;  // 1.8: another physics mod took this body part over
+			}
 			return a_zone <= kThighs && a_s.yieldToShapePhysics && ShapePhysicsPresent();
 		}
 

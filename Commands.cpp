@@ -1,4 +1,6 @@
 #include "Commands.h"
+#include "Yield.h"
+#include "UI.h"
 #include "Reset.h"
 #include "Apply.h"
 #include "Config.h"
@@ -58,7 +60,9 @@ namespace NBCPP::Commands
 				   "  nbcpp live <test> [target]   - live test: cbpc_off smp_off both_off coll_off coll_big shape_small shape_large measure ultra smp3ba reset jitter\n"
 				   "  nbcpp distribute [preview|clear] - Quick distribute now / count who would change / remove it from the game\n"
 				   "  nbcpp backup                 - make a backup of NBCPP's settings now\n"
-				   "  nbcpp perf                   - performance level and live statistics";
+				   "  nbcpp perf                   - performance level and live statistics\n"
+				   "  nbcpp live                   - open / close the live preview panel\n"
+				   "  nbcpp yield                  - body parts NBCPP leaves to other physics mods";
 		}
 
 		bool Execute(const RE::SCRIPT_PARAMETER*, RE::SCRIPT_FUNCTION::ScriptData*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script* a_script, RE::ScriptLocals*, double&, std::uint32_t&)
@@ -93,7 +97,10 @@ namespace NBCPP::Commands
 				const auto gt = GT::Get();
 				const auto distKey = Distribute::Hotkey();
 				const auto resetKey = Reset::Get().hotkey;
-				if ((key == 0 && distKey == 0 && resetKey == 0 && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
+				const auto liveKey = Config().liveHotkey;      // 1.8 live preview panel
+				const auto mouseKey = Config().liveMouseKey;
+				const bool liveOpen = UI::LivePanelOpen();
+				if ((key == 0 && distKey == 0 && resetKey == 0 && liveKey == 0 && !liveOpen && gt.ultraPlayerKey == 0 && gt.ultraTargetKey == 0 && gt.resetKey == 0) || !a_event) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				NBCPP_TRY_BEGIN
@@ -106,6 +113,20 @@ namespace NBCPP::Commands
 						continue;
 					}
 					const auto code = btn->GetIDCode();
+					if (code != 0 && code == liveKey) {
+						auto ui0 = RE::UI::GetSingleton();
+						if (!ui0 || !ui0->IsMenuOpen(RE::Console::MENU_NAME)) {
+							UI::ToggleLivePanel();
+						}
+						continue;
+					}
+					if (code != 0 && liveOpen && code == mouseKey && !UI::LiveMouseOn()) {
+						auto ui0 = RE::UI::GetSingleton();
+						if (!ui0 || !ui0->IsMenuOpen(RE::Console::MENU_NAME)) {
+							UI::SetLiveMouse(true);  // off again: same key inside the panel, or its button
+						}
+						continue;
+					}
 					if (code == 0 || (code != key && code != distKey && code != resetKey && (!gt.enabled || (code != gt.ultraPlayerKey && code != gt.ultraTargetKey && code != gt.resetKey)))) {
 						continue;
 					}
@@ -198,6 +219,13 @@ namespace NBCPP::Commands
 				return "Jitter meter stopped.";
 			}
 			return Diag::StartJitter(words.size() > 1 && Util::IEquals(words[1], "ab")) + " Result: NBCPP menu > Troubleshoot, or 'nbcpp jitter result'.";
+		}
+		if (cmd == "live") {
+			UI::ToggleLivePanel();
+			return UI::LivePanelOpen() ? "Live preview panel open (close the console)." : "Live preview panel closed.";
+		}
+		if (cmd == "yield") {
+			return "Other physics mods: " + Yield::Status();
 		}
 		if (cmd == "lab") {
 			const auto sub = words.size() > 1 ? Util::Lower(words[1]) : std::string("status");

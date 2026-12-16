@@ -135,6 +135,7 @@ namespace NBCPP::UI
 			TextUnformatted("NBCPP - NPC Body and Collision Physics Presets");
 			PopStyleColor();
 			TextDisabled("Status of everything NBCPP works with. Missing mods are fine: their features simply stay off.");
+			UI::TopBar();  // 1.8: menu style, view, preset lists, live panel
 
 			SeparatorText("NBCPP");
 			bool on = cfg.enabled;

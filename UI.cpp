@@ -2293,6 +2293,7 @@ namespace NBCPP::UI
 		if (Checkbox("Show advanced settings", &cfg.showAdvanced)) {
 			std::string msg;
 			SaveUserSettings(msg);
+			UpdateMenuLayout();  // 1.8: new menu shows / hides its advanced pages
 		}
 		SameLine();
 		TextDisabled(cfg.showAdvanced ? "(everything is shown)" : "(off = only the basics)");
@@ -2337,18 +2338,26 @@ namespace NBCPP::UI
 		RegisterQuickDistribute();
 		RegisterPerformanceBackups();
 		RegisterReset();
+		RegisterHome();  // 1.8: Quick Setup, Live Preview Panel, Other Physics Mods + the live window
+		// classic menu: the 1.7 tab list in the order a player uses them, the 1.8 pages at the end
+		std::vector<std::pair<std::string, std::string>> classic;
 		for (auto& [id, title] : kPageOrder) {
-			if (auto it = g_pages.find(id); it != g_pages.end()) {
-				SKSEMenuFramework::AddSectionItem(title, it->second);
-				g_pages.erase(it);
-			} else {
+			if (!g_pages.count(id)) {
 				Log::Info(std::string("Menu: page '") + id + "' missing");
+				continue;
+			}
+			classic.push_back({ id, title });
+		}
+		classic.push_back({ "live", "Live Preview Panel" });
+		classic.push_back({ "othermods", "Other Physics Mods" });
+		for (auto& [id, fn] : g_pages) {  // a page not in any list still shows up (at the end)
+			const bool listed = std::any_of(classic.begin(), classic.end(), [&](const auto& c) { return c.first == id; }) || id == "quick";
+			if (!listed) {
+				classic.push_back({ id, id });
 			}
 		}
-		for (auto& [id, fn] : g_pages) {  // a page not in the list still shows up (at the end)
-			SKSEMenuFramework::AddSectionItem(id, fn);
-		}
+		AddMenuItems(g_pages, classic);
 		g_pages.clear();
-		Log::Info("Menu registered in SKSE Menu Framework");
+		Log::Info(std::string("Menu registered in SKSE Menu Framework (") + (Config().newMenu ? "new" : "classic") + " menu)");
 	}
 }

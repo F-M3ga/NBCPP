@@ -32,4 +32,19 @@ namespace NBCPP::UI
 	void AdvancedHint(const char* a_what);
 	// Notifications block of the Troubleshoot page (UI14.cpp)
 	void RenderNotificationsSection();
+
+	// ---- 1.8 (UIHome.cpp) ----
+	// Top of the main pages: Menu New | Classic, View Simple | Advanced, Preset lists Standard 9 | All shipped, Live panel button.
+	void TopBar();
+	// "Quick Setup", "Live Preview Panel", "Other Physics Mods" pages + the live panel window.
+	void RegisterHome();
+	// Adds every page twice (new grouped layout + classic list) when SKSE Menu Framework can hide pages, then shows one.
+	void AddMenuItems(const std::map<std::string, PageFn>& a_pages, const std::vector<std::pair<std::string, std::string>>& a_classic);
+	void UpdateMenuLayout();  // after MenuStyle / ShowAdvanced changed
+	// Live preview panel: a SKSE Menu Framework window that does not pause the game.
+	void OpenLivePanel(bool a_open);
+	void ToggleLivePanel();
+	bool LivePanelOpen();
+	void SetLiveMouse(bool a_on);  // mouse + keyboard go to the panel (on) or to the game (off)
+	bool LiveMouseOn();
 }
