@@ -1403,7 +1403,7 @@ namespace NBCPP::UI
 		}
 		auto classic = a_classic;
 		if (!g_layoutBoth) {
-			classic.insert(classic.begin(), { "quick", "Quick Setup" });
+			classic.insert(classic.begin(), std::pair<std::string, std::string>("quick", "Quick Setup"));
 		}
 		for (auto& [id, title] : classic) {
 			if (auto p = a_pages.find(id); p != a_pages.end()) {

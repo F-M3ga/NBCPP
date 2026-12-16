@@ -2350,10 +2350,11 @@ namespace NBCPP::UI
 		}
 		classic.push_back({ "live", "Live Preview Panel" });
 		classic.push_back({ "othermods", "Other Physics Mods" });
-		for (auto& [id, fn] : g_pages) {  // a page not in any list still shows up (at the end)
-			const bool listed = std::any_of(classic.begin(), classic.end(), [&](const auto& c) { return c.first == id; }) || id == "quick";
+		for (auto& page : g_pages) {  // a page not in any list still shows up (at the end)
+			const std::string pid = page.first;  // plain name: no structured binding captured by the lambda
+			const bool listed = std::any_of(classic.begin(), classic.end(), [&pid](const std::pair<std::string, std::string>& c) { return c.first == pid; }) || pid == "quick";
 			if (!listed) {
-				classic.push_back({ id, id });
+				classic.push_back({ pid, pid });
 			}
 		}
 		AddMenuItems(g_pages, classic);

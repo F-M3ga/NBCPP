@@ -1,6 +1,12 @@
 # What NBCPP does
 NBCPP gives NPCs (and you) their own body physics: one preset per body region (breasts, butt, belly, legs, schlong, vagina, hands), with CBPC bounce, CBPC collision and optionally SMP. It never edits other mods' files: everything it writes is its own (MO2: Overwrite, or your output mod).
 
+# New in 1.8
+- The menu is grouped: Start > Quick Setup is the easiest way in. 'Menu New | Classic' at the top switches back to the old tab list; 'View Simple | Advanced' shows or hides the advanced pages and options.
+- 'Preset lists Standard 9 | All shipped': short lists (3 recommended + 6 more) or every shipped preset. Your own presets are always there.
+- Live preview panel (green button): stays open while the game runs. Pick an NPC, play an animation, click presets and drag sliders - you see it right away. Press Left Alt for the mouse, again to play.
+- Other physics mods: NBCPP steps aside for body parts another physics mod takes over (More > Other Physics Mods).
+
 # Quick start
 - One character: Assign NPC Preset Directly > pick the character > a preset per region > Apply.
 - Many characters: Simple Distribute Presets > a group (e.g. All women) > a low end and a high end preset per body part > Distribute now.
