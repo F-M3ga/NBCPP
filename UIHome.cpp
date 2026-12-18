@@ -836,7 +836,9 @@ namespace NBCPP::UI
 		{
 			std::string name;
 			std::vector<std::pair<std::string, std::string>> items;  // label -> event
+			std::string source;                                      // where the list came from (tooltip)
 		};
+		char g_animFilter[48]{};
 		std::vector<AnimGroup> g_anims;
 		bool g_animsLoaded{ false };
 		int g_animGroup{ 0 }, g_animItem{ 0 };
@@ -846,12 +848,119 @@ namespace NBCPP::UI
 		std::atomic<bool> g_animPlaying{ false };
 		std::string g_animNow;
 
+		// 1.8.2: every installed FNIS idle list (pose packs such as GSPoses, Sonder's Variety Poses, any other idle pack).
+		// Data/meshes/actors/character/animations/<Mod>/FNIS_<Mod>_List.txt, lines "b -opts Event File.hkx" or "o ... Prop".
+		// Only basic (b) and animated-object (o) idles: no paired, sequence, furniture or sex-scene entries.
+		std::string FnisGroupName(const std::string& a_folder)
+		{
+			static const std::pair<const char*, const char*> kNames[] = {
+				{ "GSPoser", "GSPoses" },
+				{ "SDB_Variety_Poses", "Sonder's Variety Poses" },
+			};
+			for (auto& [folder, name] : kNames) {
+				if (Util::IEquals(a_folder, folder)) {
+					return name;
+				}
+			}
+			return "FNIS: " + a_folder;
+		}
+
+		bool FnisKnownPosePack(const std::string& a_folder)
+		{
+			return Util::IEquals(a_folder, "GSPoser") || Util::IEquals(a_folder, "SDB_Variety_Poses") || Util::IContains(a_folder, "pose");
+		}
+
+		std::vector<AnimGroup> ScanFnisLists(const std::vector<std::string>& a_hidden)
+		{
+			std::vector<std::pair<bool, AnimGroup>> found;  // (pose pack, group)
+			const std::filesystem::path root{ "Data/meshes/actors/character/animations" };
+			std::error_code ec;
+			if (!std::filesystem::exists(root, ec)) {
+				return {};
+			}
+			for (std::filesystem::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
+				if (!it->is_directory(ec)) {
+					continue;
+				}
+				const auto folder = it->path().filename().string();
+				if (std::any_of(a_hidden.begin(), a_hidden.end(), [&](const std::string& h) { return Util::IEquals(h, folder); })) {
+					continue;
+				}
+				std::error_code ec2;
+				for (std::filesystem::directory_iterator f(it->path(), ec2), fend; !ec2 && f != fend; f.increment(ec2)) {
+					const auto fname = f->path().filename().string();
+					if (!f->is_regular_file(ec2) || !Util::IStartsWith(fname, "FNIS_") || !Util::IContains(fname, "_List") || !Util::IEquals(f->path().extension().string(), ".txt")) {
+						continue;
+					}
+					std::ifstream in(f->path());
+					if (!in) {
+						continue;
+					}
+					AnimGroup g;
+					g.name = FnisGroupName(folder);
+					g.source = "FNIS list: " + folder + "\\" + fname;
+					std::string line;
+					while (std::getline(in, line)) {
+						if (!line.empty() && line.back() == '\r') {
+							line.pop_back();
+						}
+						std::istringstream ls(line);
+						std::vector<std::string> tok;
+						for (std::string t; ls >> t;) {
+							tok.push_back(t);
+						}
+						if (tok.size() < 3) {
+							continue;
+						}
+						const bool basic = Util::IEquals(tok[0], "b");
+						const bool prop = Util::IEquals(tok[0], "o");
+						if (!basic && !prop) {
+							continue;  // paired / sequence / furniture / chair ... entries
+						}
+						const std::size_t ev = tok[1].starts_with("-") ? 2 : 1;
+						if (ev >= tok.size()) {
+							continue;
+						}
+						g.items.push_back({ tok[ev] + (prop ? "  (with prop)" : ""), tok[ev] });
+					}
+					if (!g.items.empty()) {
+						found.push_back({ FnisKnownPosePack(folder), std::move(g) });
+					}
+				}
+			}
+			std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+				if (a.first != b.first) {
+					return a.first;  // pose packs first
+				}
+				return Util::Lower(a.second.name) < Util::Lower(b.second.name);
+			});
+			std::vector<AnimGroup> out;
+			for (auto& [_, g] : found) {
+				out.push_back(std::move(g));
+			}
+			return out;
+		}
+
 		void LoadAnims()
 		{
 			g_animsLoaded = true;
 			g_anims.clear();
+			bool scanFnis = true;
+			std::vector<std::string> hidden;
 			for (auto file : { kRootDir / "Animations.ini", kRootDir / "UserAnimations.ini" }) {
 				for (auto& e : Util::ParseIni(file)) {
+					if (Util::IEquals(e.section, "Settings")) {
+						if (Util::IEquals(e.key, "ScanFnisLists")) {
+							scanFnis = Util::ParseBool(e.value, true);
+						} else if (Util::IEquals(e.key, "HideFnisFolders")) {
+							for (auto& h : Util::SplitList(e.value)) {
+								if (!Util::Trim(h).empty()) {
+									hidden.push_back(Util::Trim(h));
+								}
+							}
+						}
+						continue;
+					}
 					if (e.section.empty() || e.key.empty() || Util::Trim(e.value).empty()) {
 						continue;
 					}
@@ -861,7 +970,19 @@ namespace NBCPP::UI
 						it = g_anims.end() - 1;
 					}
 					it->items.push_back({ e.key, Util::Trim(e.value) });
+					it->source = file.filename().string();
 				}
+			}
+			if (scanFnis) {
+				NBCPP_TRY_BEGIN
+				auto fnis = ScanFnisLists(hidden);
+				std::size_t n = 0;
+				for (auto& g : fnis) {
+					n += g.items.size();
+					g_anims.push_back(std::move(g));
+				}
+				Log::Info(std::format("Live panel: {} animation group(s), {} idle(s) from FNIS lists", fnis.size(), n));
+				NBCPP_TRY_END("LoadAnims FNIS scan")
 			}
 			g_animGroup = 0;
 			g_animItem = 0;
@@ -1151,10 +1272,14 @@ namespace NBCPP::UI
 						SetNextItemWidth(170.0f);
 						if (BeginCombo("##agrp", grp.name.c_str())) {
 							for (int i = 0; i < static_cast<int>(g_anims.size()); ++i) {
-								if (Selectable(g_anims[static_cast<std::size_t>(i)].name.c_str(), i == g_animGroup)) {
+								const auto& gi = g_anims[static_cast<std::size_t>(i)];
+								auto label = std::format("{}  ({})##ag{}", gi.name, gi.items.size(), i);
+								if (Selectable(label.c_str(), i == g_animGroup)) {
 									g_animGroup = i;
 									g_animItem = 0;
+									g_animFilter[0] = 0;
 								}
+								Tip(gi.source);
 							}
 							EndCombo();
 						}
@@ -1163,14 +1288,38 @@ namespace NBCPP::UI
 						SetNextItemWidth(190.0f);
 						g_animItem = std::clamp(g_animItem, 0, std::max(0, static_cast<int>(grp.items.size()) - 1));
 						if (BeginCombo("##aitem", grp.items.empty() ? "(empty)" : grp.items[static_cast<std::size_t>(g_animItem)].first.c_str())) {
+							SetNextItemWidth(170.0f);
+							InputText("search##afilter", g_animFilter, sizeof(g_animFilter));
+							const std::string filter = Util::Trim(g_animFilter);
 							for (int i = 0; i < static_cast<int>(grp.items.size()); ++i) {
-								if (Selectable(grp.items[static_cast<std::size_t>(i)].first.c_str(), i == g_animItem)) {
+								const auto& lbl = grp.items[static_cast<std::size_t>(i)].first;
+								if (!filter.empty() && !Util::IContains(lbl, filter)) {
+									continue;
+								}
+								auto id = std::format("{}##ai{}", lbl, i);
+								if (Selectable(id.c_str(), i == g_animItem)) {
 									g_animItem = i;
+									if (g_animPlaying && !g_animCycle) {
+										StartAnim();  // pick = play right away while previewing
+									}
 								}
 							}
 							EndCombo();
 						}
 						EndDisabled();
+						SameLine();
+						BeginDisabled(g_animCycle || grp.items.size() < 2);
+						if (Button("<##aprev")) {
+							g_animItem = (g_animItem + static_cast<int>(grp.items.size()) - 1) % static_cast<int>(grp.items.size());
+							StartAnim();
+						}
+						SameLine(0.0f, 2.0f);
+						if (Button(">##anext")) {
+							g_animItem = (g_animItem + 1) % static_cast<int>(grp.items.size());
+							StartAnim();
+						}
+						EndDisabled();
+						Tip("Previous / next pose, played right away.");
 						Checkbox("Cycle through the group", &g_animCycle);
 						SameLine();
 						SetNextItemWidth(120.0f);
@@ -1332,9 +1481,9 @@ namespace NBCPP::UI
 			}
 			TextWrapped("While the mouse is on, your key presses go to the panel. Whether the world also pauses then depends on SKSE Menu Framework's own settings; with the mouse off the game always runs.");
 			SeparatorText("Animations");
-			TextWrapped("The list comes from NBCPP\\Animations.ini (shipped) and NBCPP\\UserAnimations.ini (yours, never overwritten). "
-						"Each line is  Name = animation event  under a [Group]. Add the events of your pose or idle mods (for example GSPoses) there. "
-						"Not every event works on every NPC; Stop sends IdleForceDefaultState.");
+			TextWrapped("Pose and idle packs with an FNIS list (GSPoses, Sonder's Variety Poses and most other pose mods) are found automatically, one group per mod. "
+						"More events: NBCPP\\UserAnimations.ini (yours, never overwritten), one  Name = animation event  per line under a [Group]. "
+						"Leave packs out: [Settings] HideFnisFolders in that file. Not every event works on every NPC; Stop sends IdleForceDefaultState.");
 			if (Button("Read the animation lists again")) {
 				LoadAnims();
 			}

@@ -2,7 +2,7 @@
 includes("lib/commonlibsse-ng")
 
 set_project("NBCPP")
-set_version("1.8.1")
+set_version("1.8.2")
 set_license("MIT")
 set_languages("c++23")
 
